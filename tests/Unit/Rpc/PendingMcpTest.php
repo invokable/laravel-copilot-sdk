@@ -24,10 +24,87 @@ use Revolution\Copilot\Types\Rpc\McpSetEnvValueModeParams;
 use Revolution\Copilot\Types\Rpc\McpStartServerRequest;
 use Revolution\Copilot\Types\Rpc\McpToolTokenBreakdownResult;
 use Revolution\Copilot\Types\Rpc\MoveMcpLoadingToBackgroundResult;
+use Revolution\Copilot\Types\Rpc\SessionMcpCallToolRequest;
 use Revolution\Copilot\Types\Rpc\SessionMcpOauthCancelLoginRequest;
 use Revolution\Copilot\Types\Rpc\SessionMcpOauthPrepareLoginRequest;
 
 describe('PendingMcp', function () {
+    it('calls a session MCP tool with a typed request', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.mcp.callTool', [
+                'serverName' => 'my-server',
+                'toolName' => 'read',
+                'arguments' => ['path' => 'README.md', 'options' => ['verbose' => true]],
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn(['content' => [['type' => 'text', 'text' => 'found']], 'isError' => false]);
+
+        $result = (new PendingMcp($client, 'session-abc'))->callTool(new SessionMcpCallToolRequest(
+            serverName: 'my-server',
+            toolName: 'read',
+            arguments: ['path' => 'README.md', 'options' => ['verbose' => true]],
+        ));
+
+        expect($result)->toBe(['content' => [['type' => 'text', 'text' => 'found']], 'isError' => false]);
+    });
+
+    it('calls a session MCP tool with array params and the bound session ID', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.mcp.callTool', [
+                'serverName' => 'my-server',
+                'toolName' => 'read',
+                'arguments' => ['path' => 'README.md'],
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn(['custom' => ['value' => 42]]);
+
+        $result = (new PendingMcp($client, 'session-abc'))->callTool([
+            'serverName' => 'my-server',
+            'toolName' => 'read',
+            'arguments' => ['path' => 'README.md'],
+            'sessionId' => 'other-session',
+        ]);
+
+        expect($result)->toBe(['custom' => ['value' => 42]]);
+    });
+
+    it('returns null when the session MCP tool response is null', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.mcp.callTool', [
+                'serverName' => 'my-server',
+                'toolName' => 'read',
+                'arguments' => null,
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturnNull();
+
+        expect((new PendingMcp($client, 'session-abc'))->callTool([
+            'serverName' => 'my-server',
+            'toolName' => 'read',
+            'arguments' => null,
+        ]))->toBeNull();
+    });
+
+    it('round trips JSON values in session MCP tool requests', function (mixed $arguments) {
+        $data = ['serverName' => 'my-server', 'toolName' => 'read', 'arguments' => $arguments];
+
+        expect(SessionMcpCallToolRequest::fromArray($data)->toArray())->toBe($data);
+    })->with([
+        'null' => [null],
+        'boolean' => [false],
+        'number' => [42],
+        'string' => ['value'],
+        'array' => [[1, ['nested' => true]]],
+        'empty object' => [(object) []],
+        'empty array' => [[]],
+    ]);
+
     it('calls session.mcp.list and returns result', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')
