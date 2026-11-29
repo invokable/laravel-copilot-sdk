@@ -95,6 +95,16 @@ use Revolution\Copilot\Types\Rpc\McpListToolsRequest;
 $result = $session->rpc()->mcp()->listTools(new McpListToolsRequest(serverName: 'my-server'));
 // $result->tools - McpTools の配列（name, description）
 
+// MCPサーバーの許可ポリシーを通してツールを直接呼び出す
+use Revolution\Copilot\Types\Rpc\SessionMcpCallToolRequest;
+
+$result = $session->rpc()->mcp()->callTool(new SessionMcpCallToolRequest(
+    serverName: 'my-server',
+    toolName: 'read', // プレフィックスなしのツール名
+    arguments: ['path' => 'README.md'],
+));
+// $result - 自由形式の配列。IDEが切断されている場合はnull
+
 // MCPプロンプトの一覧と取得（experimental）
 use Revolution\Copilot\Types\Rpc\McpPromptsGetRequest;
 use Revolution\Copilot\Types\Rpc\McpPromptsListRequest;

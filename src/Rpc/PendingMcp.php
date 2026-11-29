@@ -37,6 +37,7 @@ use Revolution\Copilot\Types\Rpc\McpStartServerRequest;
 use Revolution\Copilot\Types\Rpc\McpStopServerRequest;
 use Revolution\Copilot\Types\Rpc\McpToolTokenBreakdownResult;
 use Revolution\Copilot\Types\Rpc\MoveMcpLoadingToBackgroundResult;
+use Revolution\Copilot\Types\Rpc\SessionMcpCallToolRequest;
 
 /**
  * Pending MCP server RPC operations for a session.
@@ -299,6 +300,21 @@ class PendingMcp
         return McpListToolsResult::fromArray(
             $this->client->request('session.mcp.listTools', $paramsArray),
         );
+    }
+
+    /**
+     * Call a tool on a session MCP server through the server's permission policy.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @experimental This API group is experimental and may change or be removed.
+     */
+    public function callTool(SessionMcpCallToolRequest|array $params): ?array
+    {
+        $paramsArray = ($params instanceof SessionMcpCallToolRequest ? $params : SessionMcpCallToolRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return $this->client->request('session.mcp.callTool', $paramsArray);
     }
 
     /**
