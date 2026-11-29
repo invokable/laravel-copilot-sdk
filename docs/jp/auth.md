@@ -218,7 +218,7 @@ $accounts = $session->rpc()->accounts();
 $identities = $accounts->loginList(new AuthLoginListRequest(provider: LoginProviderKind::ENTRA));
 
 if (isset($identities[0])) {
-    $accounts->begin(new AuthLoginBeginRequest(
+    $login = $accounts->begin(new AuthLoginBeginRequest(
         kind: LoginProviderKind::ENTRA,
         mode: AuthLoginMode::Default,
         accountId: $identities[0]->accountId,
