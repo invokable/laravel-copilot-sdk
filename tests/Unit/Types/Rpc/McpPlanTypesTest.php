@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\McpPlanConfigurationOperation;
+use Revolution\Copilot\Enums\McpPlanEnumValueType;
 use Revolution\Copilot\Enums\McpPlanInstallSourceCandidateKind;
 use Revolution\Copilot\Enums\McpPlanPackageInstallMethod;
 use Revolution\Copilot\Enums\McpPlanPackageTransport;
@@ -10,7 +11,9 @@ use Revolution\Copilot\Enums\McpPlanPolicyDecision;
 use Revolution\Copilot\Enums\McpPlanPolicySource;
 use Revolution\Copilot\Enums\McpPlanRemoteInstallMethod;
 use Revolution\Copilot\Enums\McpPlanRemoteTransport;
+use Revolution\Copilot\Enums\McpPlanRequiredValueEnumKind;
 use Revolution\Copilot\Enums\McpPlanScope;
+use Revolution\Copilot\Enums\McpPlanValueCategory;
 use Revolution\Copilot\Types\Rpc\CardDigest;
 use Revolution\Copilot\Types\Rpc\CatalogClientContract;
 use Revolution\Copilot\Types\Rpc\CatalogNegotiationRefusedError;
@@ -97,18 +100,75 @@ describe('McpPlanRequiredValueScalar', function () {
 });
 
 describe('McpPlanRequiredValueEnum', function () {
-    it('can be created from array', function () {
+    it('can be created from array with all fields', function () {
         $v = McpPlanRequiredValueEnum::fromArray([
             'kind' => 'enum',
             'key' => 'LEVEL',
             'category' => 'environment-variable',
             'valueType' => 'enum',
             'required' => true,
-            'isRepeated' => false,
+            'isRepeated' => true,
             'enumValues' => ['debug', 'info', 'warn'],
+            'defaultValue' => 'info',
+            'title' => 'Log level',
+            'description' => 'The minimum log level.',
         ]);
 
-        expect($v->enumValues)->toBe(['debug', 'info', 'warn']);
+        expect($v->kind)->toBe(McpPlanRequiredValueEnumKind::Enum)
+            ->and($v->key)->toBe('LEVEL')
+            ->and($v->category)->toBe(McpPlanValueCategory::EnvironmentVariable)
+            ->and($v->valueType)->toBe(McpPlanEnumValueType::Enum)
+            ->and($v->required)->toBeTrue()
+            ->and($v->isRepeated)->toBeTrue()
+            ->and($v->enumValues)->toBe(['debug', 'info', 'warn'])
+            ->and($v->defaultValue)->toBe('info')
+            ->and($v->title)->toBe('Log level')
+            ->and($v->description)->toBe('The minimum log level.');
+    });
+
+    it('uses defaults for omitted optional fields', function () {
+        $v = McpPlanRequiredValueEnum::fromArray([
+            'kind' => 'enum',
+            'key' => 'LEVEL',
+            'category' => 'environment-variable',
+            'valueType' => 'enum',
+        ]);
+
+        expect($v->required)->toBeFalse()
+            ->and($v->isRepeated)->toBeFalse()
+            ->and($v->enumValues)->toBe([])
+            ->and($v->defaultValue)->toBeNull()
+            ->and($v->title)->toBeNull()
+            ->and($v->description)->toBeNull()
+            ->and($v->toArray())->toBe([
+                'kind' => 'enum',
+                'key' => 'LEVEL',
+                'category' => 'environment-variable',
+                'valueType' => 'enum',
+                'required' => false,
+                'isRepeated' => false,
+                'enumValues' => [],
+            ]);
+    });
+
+    it('serializes optional fields and round-trips through arrays', function () {
+        $data = [
+            'kind' => 'enum',
+            'key' => 'LEVEL',
+            'category' => 'environment-variable',
+            'valueType' => 'enum',
+            'required' => true,
+            'isRepeated' => false,
+            'enumValues' => ['debug', 'info'],
+            'defaultValue' => 'debug',
+            'title' => 'Log level',
+            'description' => 'Choose a log level.',
+        ];
+
+        $value = McpPlanRequiredValueEnum::fromArray($data);
+
+        expect($value->toArray())->toBe($data)
+            ->and(McpPlanRequiredValueEnum::fromArray($value->toArray())->toArray())->toBe($data);
     });
 });
 
