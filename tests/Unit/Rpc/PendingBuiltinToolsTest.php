@@ -60,6 +60,39 @@ describe('built-in session tool RPCs', function () {
             ->and($result->toArray())->toBe(['success' => true, 'summary' => 'done']);
     })->with([[true, []], [false, (object) []], [false, null], [true, ['x' => 1]]]);
 
+    it('sends an empty mcpMeta object rather than an array', function (bool $typed) {
+        $finalResult = ['textResultForLlm' => 'done', 'resultType' => 'success', 'mcpMeta' => []];
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('session.tools.taskCompleteEventData', Mockery::on(function (array $params): bool {
+                $json = json_encode($params, JSON_THROW_ON_ERROR);
+
+                return str_contains($json, '"toolArgs":[]')
+                    && str_contains($json, '"mcpMeta":{}')
+                    && $params['sessionId'] === 'actual';
+            }))
+            ->andReturn([]);
+        $params = $typed
+            ? new ToolsTaskCompleteEventDataRequest([], ToolResultExpanded::fromArray($finalResult))
+            : ['toolArgs' => [], 'finalResult' => $finalResult];
+
+        expect((new PendingTools($client, 'actual'))->taskCompleteEventData($params))->toBeInstanceOf(TaskCompleteData::class);
+    })->with([true, false]);
+
+    it('accepts explicit metadata objects in array parameters', function (stdClass $metadata) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('session.tools.taskCompleteEventData', Mockery::on(function (array $params) use ($metadata): bool {
+                return json_encode($params['finalResult']['mcpMeta'], JSON_THROW_ON_ERROR) === json_encode($metadata, JSON_THROW_ON_ERROR);
+            }))
+            ->andReturn([]);
+
+        expect((new PendingTools($client, 'actual'))->taskCompleteEventData([
+            'toolArgs' => null,
+            'finalResult' => ['textResultForLlm' => 'done', 'resultType' => 'success', 'mcpMeta' => $metadata],
+        ]))->toBeInstanceOf(TaskCompleteData::class);
+    })->with([[(object) []], [(object) ['nested' => (object) [], 'list' => []]], [(object) ['0' => 'label']]]);
+
     it('propagates RPC exceptions from each operation', function (string $method) {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')->once()->andThrow(new JsonRpcException(-32000, 'failed'));
@@ -67,7 +100,7 @@ describe('built-in session tool RPCs', function () {
         match ($method) {
             'getBuiltinDescriptors' => $tools->getBuiltinDescriptors(),
             'getBuiltinAgentFlagOverrides' => $tools->getBuiltinAgentFlagOverrides(),
-            'taskCompleteEventData' => $tools->taskCompleteEventData(['toolArgs' => null, 'finalResult' => ['textResultForLlm' => 'done']]),
+            'taskCompleteEventData' => $tools->taskCompleteEventData(['toolArgs' => null, 'finalResult' => ['textResultForLlm' => 'done', 'resultType' => 'success']]),
         };
     })->with(['getBuiltinDescriptors', 'getBuiltinAgentFlagOverrides', 'taskCompleteEventData'])->throws(JsonRpcException::class, 'failed');
 });

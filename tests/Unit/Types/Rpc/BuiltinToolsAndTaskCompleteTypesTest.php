@@ -11,6 +11,7 @@ use Revolution\Copilot\Types\Rpc\BuiltinToolFormat;
 use Revolution\Copilot\Types\Rpc\BuiltinToolInputSchema;
 use Revolution\Copilot\Types\Rpc\BuiltinToolSafeTelemetryFields;
 use Revolution\Copilot\Types\Rpc\TaskCompleteData;
+use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinAgentFlagOverridesResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsResult;
@@ -71,8 +72,114 @@ describe('built-in tool types', function () {
         expect(BuiltinToolDescriptor::fromArray($tool)->toArray())->toBe($tool);
     });
 
+    it('restores schema object keywords recursively without rewriting arbitrary JSON arrays', function () {
+        $json = <<<'JSON'
+        {
+          "type": "object",
+          "properties": {
+            "empty": {},
+            "nested": {
+              "type": "object",
+              "properties": {},
+              "patternProperties": {},
+              "$defs": {"inner": {"properties": {}}},
+              "additionalProperties": {},
+              "required": [],
+              "default": [],
+              "enum": [[], {}]
+            },
+            "array": {
+              "items": {"properties": {}},
+              "prefixItems": [{}, {"properties": {}}],
+              "allOf": [{}, {"not": {}}],
+              "dependentRequired": {},
+              "dependencies": {}
+            }
+          },
+          "custom": []
+        }
+        JSON;
+        $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        $decoded['properties']['nested']['enum'][1] = (object) [];
+        $actual = BuiltinToolInputSchema::fromArray($decoded)->toArray();
+
+        expect(json_decode(json_encode($actual, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR))
+            ->toEqual(json_decode($json, flags: JSON_THROW_ON_ERROR));
+    });
+
+    it('keeps ambiguous items and arbitrary JSON values unchanged', function () {
+        $schema = BuiltinToolInputSchema::fromArray([
+            'type' => 'object',
+            'items' => [],
+            'custom' => [],
+            'default' => [],
+            'required' => [],
+        ])->toArray();
+
+        expect($schema)->toBe(['type' => 'object', 'items' => [], 'custom' => [], 'default' => [], 'required' => []]);
+    });
+
+    it('preserves numeric object keys, schema lists and explicit JSON objects', function () {
+        $explicitObject = (object) ['properties' => (object) [], 'default' => []];
+        $schema = BuiltinToolInputSchema::fromArray([
+            'type' => 'object',
+            'properties' => [
+                0 => ['properties' => [], 'required' => []],
+                1 => [],
+                2 => $explicitObject,
+            ],
+            'items' => [[], ['properties' => []]],
+            'anyOf' => [],
+            'enum' => [[], (object) []],
+            'x-extension' => ['properties' => [], 'customArray' => []],
+        ])->toArray();
+        $json = json_decode(json_encode($schema, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+
+        expect($json->properties)->toBeInstanceOf(stdClass::class)
+            ->and($json->properties->{'0'}->properties)->toEqual((object) [])
+            ->and($json->properties->{'0'}->required)->toBe([])
+            ->and($json->properties->{'1'})->toEqual((object) [])
+            ->and($schema['properties']->{'2'})->toBe($explicitObject)
+            ->and($json->items[0])->toEqual((object) [])
+            ->and($json->items[1]->properties)->toEqual((object) [])
+            ->and($json->anyOf)->toBe([])
+            ->and($json->enum[0])->toBe([])
+            ->and($json->enum[1])->toEqual((object) [])
+            ->and($schema['x-extension'])->toBe(['properties' => [], 'customArray' => []]);
+    });
+
+    it('preserves empty result metadata as a JSON object for typed and array inputs', function (bool $typed) {
+        $finalResult = ['textResultForLlm' => 'done', 'resultType' => 'success', 'mcpMeta' => []];
+        $request = $typed
+            ? new ToolsTaskCompleteEventDataRequest([], ToolResultExpanded::fromArray($finalResult))
+            : ToolsTaskCompleteEventDataRequest::fromArray(['toolArgs' => [], 'finalResult' => $finalResult]);
+        $encoded = json_encode($request->toArray(), JSON_THROW_ON_ERROR);
+
+        expect($encoded)->toContain('"toolArgs":[]')
+            ->toContain('"mcpMeta":{}');
+    })->with([true, false]);
+
+    it('preserves numeric metadata keys as object properties', function () {
+        $request = ToolsTaskCompleteEventDataRequest::fromArray([
+            'toolArgs' => null,
+            'finalResult' => ['textResultForLlm' => 'done', 'resultType' => 'success', 'mcpMeta' => [0 => 'label']],
+        ]);
+        $json = json_decode(json_encode($request->toArray(), JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+
+        expect($json->finalResult->mcpMeta)->toBeInstanceOf(stdClass::class)
+            ->and($json->finalResult->mcpMeta->{'0'})->toBe('label');
+    });
+
+    it('accepts explicit metadata objects in a typed request containing an array result', function () {
+        $request = new ToolsTaskCompleteEventDataRequest(null, [
+            'textResultForLlm' => 'done', 'resultType' => 'success', 'mcpMeta' => (object) [],
+        ]);
+
+        expect(json_encode($request->toArray(), JSON_THROW_ON_ERROR))->toContain('"mcpMeta":{}');
+    });
+
     it('preserves each arbitrary JSON tool argument value', function (mixed $args) {
-        $data = ['toolArgs' => $args, 'finalResult' => ['textResultForLlm' => 'done']];
+        $data = ['toolArgs' => $args, 'finalResult' => ['textResultForLlm' => 'done', 'resultType' => 'success']];
         expect(ToolsTaskCompleteEventDataRequest::fromArray($data)->toArray())->toBe($data);
     })->with([[null], [[]], [(object) []], [['x' => [1, false]]], ['string'], [3], [false]]);
 });

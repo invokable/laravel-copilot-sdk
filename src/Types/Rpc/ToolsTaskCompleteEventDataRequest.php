@@ -22,15 +22,29 @@ readonly class ToolsTaskCompleteEventDataRequest implements Arrayable
     {
         return new self(
             toolArgs: $data['toolArgs'] ?? null,
-            finalResult: ToolResultExpanded::fromArray($data['finalResult']),
+            finalResult: self::expandedResultFromArray($data['finalResult']),
         );
     }
 
     public function toArray(): array
     {
+        $finalResult = is_array($this->finalResult) ? self::expandedResultFromArray($this->finalResult)->toArray() : $this->finalResult->toArray();
+        if (isset($finalResult['mcpMeta']) && array_is_list($finalResult['mcpMeta'])) {
+            $finalResult['mcpMeta'] = (object) $finalResult['mcpMeta'];
+        }
+
         return [
             'toolArgs' => $this->toolArgs,
-            'finalResult' => is_array($this->finalResult) ? ToolResultExpanded::fromArray($this->finalResult)->toArray() : $this->finalResult->toArray(),
+            'finalResult' => $finalResult,
         ];
+    }
+
+    private static function expandedResultFromArray(array $result): ToolResultExpanded
+    {
+        if (($result['mcpMeta'] ?? null) instanceof \stdClass) {
+            $result['mcpMeta'] = (array) $result['mcpMeta'];
+        }
+
+        return ToolResultExpanded::fromArray($result);
     }
 }
