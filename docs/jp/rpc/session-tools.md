@@ -6,6 +6,37 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 ```php
 // tools (プロトコルv3+: external_tool.requestedイベントへの応答)
+// 組み込みツールの定義と、組み込みエージェントのフラグを取得（experimental）
+use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
+use Revolution\Copilot\Types\Rpc\ToolsShellDescriptorConfig;
+use Revolution\Copilot\Types\Rpc\ToolsTaskCompleteEventDataRequest;
+use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
+
+$descriptors = $session->rpc()->tools()->getBuiltinDescriptors(new ToolsGetBuiltinDescriptorsRequest(
+    includeAuthor: true,
+    shellConfig: new ToolsShellDescriptorConfig(
+        shellType: 'bash',
+        displayName: 'Bash',
+        shellToolName: 'bash',
+        readShellToolName: 'read_bash',
+        stopShellToolName: 'stop_bash',
+        listShellsToolName: 'list_bash',
+        descriptionLines: ['Use Bash commands.'],
+    ),
+));
+foreach ($descriptors->tools as $tool) {
+    dump($tool->name, $tool->inputSchema?->toArray());
+}
+$flags = $session->rpc()->tools()->getBuiltinAgentFlagOverrides();
+dump($flags->removeTaskSubagent);
+
+// task_complete の引数と結果からイベント用データを取得（experimental）
+$eventData = $session->rpc()->tools()->taskCompleteEventData(new ToolsTaskCompleteEventDataRequest(
+    toolArgs: ['summary' => '完了'],
+    finalResult: new ToolResultExpanded(textResultForLlm: '完了'),
+));
+dump($eventData->success, $eventData->summary, $eventData->blocker);
+
 // runtime tool setを送信前に初期化・検証（experimental。subagent sessionなどで使用）
 $session->rpc()->tools()->initializeAndValidate();
 // 空の ToolsInitializeAndValidateResult が返る
