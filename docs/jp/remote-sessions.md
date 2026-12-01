@@ -132,7 +132,7 @@ $svg = $writer->writeString($result->url ?? '');
 
 ## 参考
 
-- 公式ドキュメント: https://github.com/github/copilot-sdk/blob/main/docs/features/remote-sessions.md
+- 公式ドキュメント: https://github.com/microsoft/copilot-sdk/blob/main/docs/features/remote-sessions.md
 - [Cloud Sessions](./cloud-sessions.md)
 - [RPC](./rpc.md)
 - [TCPモード](./tcp-mode.md)

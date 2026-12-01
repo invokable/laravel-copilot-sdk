@@ -431,6 +431,6 @@ session.idle (ephemeral)
 
 ## 関連ドキュメント
 
-- 公式ドキュメント: https://github.com/github/copilot-sdk/blob/main/docs/features/streaming-events.md
+- 公式ドキュメント: https://github.com/microsoft/copilot-sdk/blob/main/docs/features/streaming-events.md
 - Laravel版のイベントクラス解説: [SessionEvent](./session-event.md)
 - ストリーミングの実装パターン: [Streaming](./streaming.md)
