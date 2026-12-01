@@ -7,6 +7,8 @@ namespace Revolution\Copilot\Rpc;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Types\Rpc\RemoteEnableRequest;
 use Revolution\Copilot\Types\Rpc\RemoteEnableResult;
+use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlRequest;
+use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlResult;
 use Revolution\Copilot\Types\Rpc\RemoteNotifySteerableChangedRequest;
 
 /**
@@ -52,6 +54,23 @@ class PendingRemote
         $this->client->request('session.remote.disable', [
             'sessionId' => $this->sessionId,
         ]);
+    }
+
+    /**
+     * Get the Mission Control frontend URL for this session, if attached.
+     *
+     * @experimental This API may change or be removed.
+     */
+    public function getFrontendUrl(RemoteGetFrontendUrlRequest|array|null $params = null): RemoteGetFrontendUrlResult
+    {
+        $paramsArray = $params === null
+            ? []
+            : ($params instanceof RemoteGetFrontendUrlRequest ? $params : RemoteGetFrontendUrlRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return RemoteGetFrontendUrlResult::fromArray(
+            $this->client->request('session.remote.getFrontendUrl', $paramsArray),
+        );
     }
 
     /**

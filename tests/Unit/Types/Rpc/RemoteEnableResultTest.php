@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Types\Rpc\RemoteEnableResult;
+use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlRequest;
+use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlResult;
 
 describe('RemoteEnableResult', function () {
     it('can be created from array with all fields', function () {
@@ -13,6 +15,31 @@ describe('RemoteEnableResult', function () {
 
         expect($result->remoteSteerable)->toBeTrue()
             ->and($result->url)->toBe('https://github.com/mission-control/session/123');
+    });
+
+    describe('RemoteGetFrontendUrlRequest', function () {
+        it('round trips the optional attachment ID and ignores unknown fields', function () {
+            $request = RemoteGetFrontendUrlRequest::fromArray(['attachId' => 0, 'unknown' => 'ignored']);
+
+            expect($request->attachId)->toBe(0)
+                ->and($request->toArray())->toBe(['attachId' => 0])
+                ->and(RemoteGetFrontendUrlRequest::fromArray($request->toArray())->attachId)->toBe(0);
+        });
+
+        it('omits an absent attachment ID', function () {
+            expect((new RemoteGetFrontendUrlRequest)->toArray())->toBe([])
+                ->and(RemoteGetFrontendUrlRequest::fromArray([])->attachId)->toBeNull();
+        });
+    });
+
+    describe('RemoteGetFrontendUrlResult', function () {
+        it('round trips the frontend URL including null', function (?string $url) {
+            $result = RemoteGetFrontendUrlResult::fromArray(['frontendUrl' => $url, 'unknown' => 'ignored']);
+
+            expect($result->frontendUrl)->toBe($url)
+                ->and($result->toArray())->toBe(['frontendUrl' => $url])
+                ->and(RemoteGetFrontendUrlResult::fromArray($result->toArray())->frontendUrl)->toBe($url);
+        })->with(['https://example.com/task/1', null]);
     });
 
     it('can be created from array with minimal fields', function () {
