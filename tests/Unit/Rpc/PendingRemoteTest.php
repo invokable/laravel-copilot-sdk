@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Revolution\Copilot\Exceptions\JsonRpcException;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingRemote;
+use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Types\Rpc\RemoteEnableResult;
 use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlRequest;
 use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlResult;
@@ -85,7 +86,7 @@ describe('PendingRemote', function () {
             ->with('session.remote.getFrontendUrl', $wireParams)
             ->andReturn(['frontendUrl' => $frontendUrl]);
 
-        $remote = new PendingRemote($client, 'session-remote-5');
+        $remote = (new SessionRpc($client, 'session-remote-5'))->remote();
         $result = $params === null ? $remote->getFrontendUrl() : $remote->getFrontendUrl($params);
 
         expect($result)->toBeInstanceOf(RemoteGetFrontendUrlResult::class)

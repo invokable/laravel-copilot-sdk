@@ -45,6 +45,19 @@ $connected = $session->rpc()->remote()->connectRemoteSession(new ConnectRemoteSe
 $session->rpc()->remote()->notifySteerableChanged(['remoteSteerable' => true]);
 ```
 
+Mission Control のタスク URL は `getFrontendUrl()` で取得できます。アタッチがない場合、`RemoteGetFrontendUrlResult` の `frontendUrl` は `null` です。
+
+```php
+use Revolution\Copilot\Types\Rpc\RemoteGetFrontendUrlRequest;
+
+$result = $session->rpc()->remote()->getFrontendUrl();
+$url = $result->frontendUrl;
+
+// attachId は信頼されたインプロセス CLI ホストのみが使用可能
+$result = $session->rpc()->remote()->getFrontendUrl(new RemoteGetFrontendUrlRequest(attachId: 1));
+// 配列でも指定可能: ->getFrontendUrl(['attachId' => 1])
+```
+
 詳細は [Remote Sessions](../remote-sessions.md) を参照してください.
 
 ## sandbox (experimental: サンドボックス制御)
