@@ -9,12 +9,17 @@ use Revolution\Copilot\Types\Rpc\HandlePendingToolCallRequest;
 use Revolution\Copilot\Types\Rpc\HandlePendingToolCallResult;
 use Revolution\Copilot\Types\Rpc\PendingExternalToolRequestList;
 use Revolution\Copilot\Types\Rpc\SessionToolsReportProgressRequest;
+use Revolution\Copilot\Types\Rpc\TaskCompleteData;
 use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
 use Revolution\Copilot\Types\Rpc\ToolsExecuteRequest;
+use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinAgentFlagOverridesResult;
+use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
+use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetCurrentMetadataResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetSubagentSettingsResult;
 use Revolution\Copilot\Types\Rpc\ToolsInitializeAndValidateResult;
 use Revolution\Copilot\Types\Rpc\ToolsSetRequest;
+use Revolution\Copilot\Types\Rpc\ToolsTaskCompleteEventDataRequest;
 use Revolution\Copilot\Types\Rpc\ToolsUpdateSubagentSettingsResult;
 use Revolution\Copilot\Types\Rpc\UpdateSubagentSettingsRequest;
 
@@ -30,6 +35,36 @@ class PendingTools
         protected JsonRpcClient $client,
         protected string $sessionId,
     ) {}
+
+    /** @experimental */
+    public function getBuiltinDescriptors(ToolsGetBuiltinDescriptorsRequest|array|null $params = null): ToolsGetBuiltinDescriptorsResult
+    {
+        $paramsArray = ($params instanceof ToolsGetBuiltinDescriptorsRequest ? $params : ToolsGetBuiltinDescriptorsRequest::fromArray($params ?? []))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return ToolsGetBuiltinDescriptorsResult::fromArray(
+            $this->client->request('session.tools.getBuiltinDescriptors', $paramsArray),
+        );
+    }
+
+    /** @experimental */
+    public function getBuiltinAgentFlagOverrides(): ToolsGetBuiltinAgentFlagOverridesResult
+    {
+        return ToolsGetBuiltinAgentFlagOverridesResult::fromArray(
+            $this->client->request('session.tools.getBuiltinAgentFlagOverrides', ['sessionId' => $this->sessionId]),
+        );
+    }
+
+    /** @experimental */
+    public function taskCompleteEventData(ToolsTaskCompleteEventDataRequest|array $params): TaskCompleteData
+    {
+        $paramsArray = ($params instanceof ToolsTaskCompleteEventDataRequest ? $params : ToolsTaskCompleteEventDataRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return TaskCompleteData::fromArray(
+            $this->client->request('session.tools.taskCompleteEventData', $paramsArray),
+        );
+    }
 
     /**
      * Handle a pending tool call by providing its result or error.
