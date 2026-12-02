@@ -46,7 +46,7 @@ Mail::assertQueued(OrderShipped::class);
 Markdown mailables render HTML and plain-text versions from Laravel's mail components and support publishable themes. They suit conventional transactional messages. A custom HTML and text pair may fit a specialized design better.
 
 ```bash
-php vendor/bin/testbench make:mail OrderShipped --markdown=mail.orders.shipped
+php artisan make:mail OrderShipped --markdown=mail.orders.shipped
 ```
 
 ## Separate content and delivery tests
