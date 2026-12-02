@@ -37,8 +37,8 @@ AWS_SECRET_ACCESS_KEY=<your-aws-secret>
 Encrypted environment file:
 
 ```bash
-php vendor/bin/testbench env:encrypt --env=production --readable
-php vendor/bin/testbench env:decrypt --env=production
+php artisan env:encrypt --env=production --readable
+php artisan env:decrypt --env=production
 ```
 
 For hosted deployments, consider the platform's native secret store, such as AWS Secrets Manager or Vault, and inject secrets at runtime.
