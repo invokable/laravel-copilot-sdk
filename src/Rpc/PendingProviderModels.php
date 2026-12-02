@@ -12,6 +12,7 @@ use Revolution\Copilot\Types\Rpc\ModelProviderInstance;
 use Revolution\Copilot\Types\Rpc\ModelProviderInstanceReference;
 use Revolution\Copilot\Types\Rpc\SessionProvidersModelsDiagnoseRequest;
 use Revolution\Copilot\Types\Rpc\SessionProvidersModelsDiagnoseResult;
+use Revolution\Copilot\Types\Rpc\SessionProvidersModelsListDiscoveredResult;
 
 /**
  * Model listing and configuration planning for discovered provider instances.
@@ -35,6 +36,15 @@ class PendingProviderModels
             $this->client->request('session.providers.models.list', [
                 'sessionId' => $this->sessionId,
                 'instance' => $reference,
+            ]),
+        );
+    }
+
+    public function listDiscovered(): SessionProvidersModelsListDiscoveredResult
+    {
+        return SessionProvidersModelsListDiscoveredResult::fromArray(
+            $this->client->request('session.providers.models.listDiscovered', [
+                'sessionId' => $this->sessionId,
             ]),
         );
     }

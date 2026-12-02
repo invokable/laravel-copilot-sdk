@@ -13,11 +13,29 @@ use Revolution\Copilot\Types\Rpc\ModelProviderRef;
 use Revolution\Copilot\Types\Rpc\ModelSwitchToRequest;
 use Revolution\Copilot\Types\Rpc\ModeSetRequest;
 use Revolution\Copilot\Types\Rpc\SessionContextInfo;
+use Revolution\Copilot\Types\Rpc\SessionProvidersModelsListDiscoveredResult;
 use Revolution\Copilot\Types\Rpc\UsageGetMetricsResult;
 use Revolution\Copilot\Types\Rpc\UsageMetricsAgentMetric;
 use Revolution\Copilot\Types\Rpc\UsageMetricsModelMetricTokenDetail;
 use Revolution\Copilot\Types\Rpc\UsageMetricsProviderModelMetric;
 use Revolution\Copilot\Types\Rpc\UsageMetricsTokenDetail;
+
+describe('SessionProvidersModelsListDiscoveredResult', function () {
+    it('round trips discovered selection ids in order', function () {
+        $data = ['selectionIds' => ['ollama/model-b', 'ollama/model-a']];
+        $result = SessionProvidersModelsListDiscoveredResult::fromArray($data);
+
+        expect($result->selectionIds)->toBe($data['selectionIds'])
+            ->and($result->toArray())->toBe($data);
+    });
+
+    it('preserves an empty selection and defaults to an empty list', function () {
+        expect(SessionProvidersModelsListDiscoveredResult::fromArray(['selectionIds' => []])->toArray())
+            ->toBe(['selectionIds' => []])
+            ->and(SessionProvidersModelsListDiscoveredResult::fromArray([])->toArray())
+            ->toBe(['selectionIds' => []]);
+    });
+});
 
 it('round trips model provider selection, auth source, and AI-credit status', function () {
     $current = CurrentModel::fromArray([

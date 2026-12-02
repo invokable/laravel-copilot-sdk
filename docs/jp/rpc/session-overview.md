@@ -50,6 +50,8 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `gitHubAuth()`はセッションの認証状態と資格情報、`provider()`と`providers()`はモデル接続先やプロバイダーアダプター、`connectors()`はセッションのコネクター接続を扱います。使用例は [ログ・シェル・使用量・テレメトリ・認証](session-activity.md) を参照してください。
 
+`providers()->models()->listDiscovered()`は、カタログ探索で登録されたモデルの selection ID を取得します（experimental）。使用例は [プロバイダー（BYOK）](session-provider.md) を参照してください。
+
 ## 履歴・キュー・ログ・使用量
 
 `history()`は会話の圧縮（圧縮設定を含む）・中断・引き継ぎ要約・切り詰め、`queue()`は保留項目の挿入・移動・編集・削除・即時送信を提供します。`log()`、`eventLog()`、`usage()`、`quota()`、`limitPrediction()`でログやイベント、使用量と上限情報を扱います。`schedule()`ではスケジュール済みプロンプトを確認・停止できます。
