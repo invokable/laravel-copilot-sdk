@@ -38,6 +38,7 @@ use Revolution\Copilot\Types\Rpc\ServerAgentList;
 use Revolution\Copilot\Types\Rpc\ServerInstructionSourceList;
 use Revolution\Copilot\Types\Rpc\SessionProvidersModelsDiagnoseRequest;
 use Revolution\Copilot\Types\Rpc\SessionProvidersModelsDiagnoseResult;
+use Revolution\Copilot\Types\Rpc\SessionProvidersModelsListDiscoveredResult;
 use Revolution\Copilot\Types\Rpc\SessionProviderUpdateModelRequest;
 use Revolution\Copilot\Types\Rpc\SessionProviderUpdateProviderRequest;
 use Revolution\Copilot\Types\Rpc\SpawnValidatableAgent;
@@ -521,6 +522,19 @@ describe('PendingProviders', function () {
 });
 
 describe('PendingProviderModels', function () {
+    it('lists discovered model selection ids for the session', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.providers.models.listDiscovered', ['sessionId' => 'session-3'])
+            ->andReturn(['selectionIds' => ['ollama/model-b', 'ollama/model-a']]);
+
+        $result = (new SessionRpc($client, 'session-3'))->providers()->models()->listDiscovered();
+
+        expect($result)->toBeInstanceOf(SessionProvidersModelsListDiscoveredResult::class)
+            ->and($result->selectionIds)->toBe(['ollama/model-b', 'ollama/model-a']);
+    });
+
     it('diagnoses cached model availability with the session and provider ids', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')
