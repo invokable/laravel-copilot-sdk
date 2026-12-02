@@ -45,6 +45,8 @@ $diagnostics = $apps->diagnose(new MCPAppsDiagnoseRequest(serverName: 'my-server
 // mcp (experimental: MCPサーバーの管理)
 $servers = $session->rpc()->mcp()->list();
 // HTTP/SSEサーバーの設定URL: $servers->servers[0]->url
+// サーバーを起動せず、現在のアカウントポリシーがサードパーティ製MCPサーバーを許可するか確認
+$allowed = $session->rpc()->mcp()->getThirdPartyPolicy(); // bool
 $session->rpc()->mcp()->enable(new McpEnableRequest(serverName: 'server-name'));
 $session->rpc()->mcp()->disable(new McpDisableRequest(serverName: 'server-name'));
 $session->rpc()->mcp()->reload();

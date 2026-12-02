@@ -332,6 +332,18 @@ class PendingMcp
     }
 
     /**
+     * Check whether the session's account policy permits third-party MCP servers.
+     *
+     * @experimental This API group is experimental and may change or be removed.
+     */
+    public function getThirdPartyPolicy(): bool
+    {
+        return $this->client->request('session.mcp.getThirdPartyPolicy', [
+            'sessionId' => $this->sessionId,
+        ]);
+    }
+
+    /**
      * Stop a specific MCP server.
      *
      * @experimental This API group is experimental and may change or be removed.

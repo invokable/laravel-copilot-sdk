@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Exceptions\JsonRpcException;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingMcp;
 use Revolution\Copilot\Types\Rpc\McpCancelSamplingExecutionParams;
@@ -174,6 +175,26 @@ describe('PendingMcp', function () {
             ->and($result->servers[0]->tools[0]->tokens)->toBe(42)
             ->and($result->servers[0]->tools[0]->deferred)->toBeFalse();
     });
+
+    it('returns the session third-party MCP policy', function (bool $allowed) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.mcp.getThirdPartyPolicy', ['sessionId' => 'session-abc'])
+            ->andReturn($allowed);
+
+        expect((new PendingMcp($client, 'session-abc'))->getThirdPartyPolicy())->toBe($allowed);
+    })->with([true, false]);
+
+    it('propagates errors when getting the session third-party MCP policy', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.mcp.getThirdPartyPolicy', ['sessionId' => 'session-abc'])
+            ->andThrow(new JsonRpcException(-32000, 'Policy lookup failed'));
+
+        (new PendingMcp($client, 'session-abc'))->getThirdPartyPolicy();
+    })->throws(JsonRpcException::class, 'Policy lookup failed');
 
     it('calls session.mcp.enable with typed params', function () {
         $client = Mockery::mock(JsonRpcClient::class);
