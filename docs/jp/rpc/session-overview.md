@@ -28,7 +28,7 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 ## MCP・Plugins・Extensions・Workflow
 
-`mcp()`はサーバーの一覧・起動・停止・再読み込み、ツール・プロンプト・リソース、OAuth、sampling、動的ヘッダーの更新を扱います。`mcp()->callTool()`はサーバーの許可ポリシーを通してツールを直接呼び出します（experimental）。`plugins()->checkUpdate()`では、インストール済みプラグインの更新有無をキャッシュ済みカタログと比較できます。`plugins()->marketplaces()->checkUpdate()`はマーケットプレイスの更新有無を確認し、`search()`は設定済みマーケットプレイスを横断してプラグインを検索します。`plugins()`と`extensions()`はセッション内の状態を管理し、`customizations()`はカスタマイズの再読み込みを行います。`workflow()`でワークフローを実行・照会し、`diagnostics()`と`connectors()`で診断情報やコネクターを取得できます。
+`mcp()`はサーバーの一覧・起動・停止・再読み込み、ツール・プロンプト・リソース、OAuth、sampling、動的ヘッダーの更新を扱います。`mcp()->getThirdPartyPolicy()`はサードパーティ製MCPサーバーの許可ポリシーを読み取り、`mcp()->callTool()`はサーバーの許可ポリシーを通してツールを直接呼び出します（experimental）。`plugins()->checkUpdate()`では、インストール済みプラグインの更新有無をキャッシュ済みカタログと比較できます。`plugins()->marketplaces()->checkUpdate()`はマーケットプレイスの更新有無を確認し、`search()`は設定済みマーケットプレイスを横断してプラグインを検索します。`plugins()`と`extensions()`はセッション内の状態を管理し、`customizations()`はカスタマイズの再読み込みを行います。`workflow()`でワークフローを実行・照会し、`diagnostics()`と`connectors()`で診断情報やコネクターを取得できます。
 
 ## Tools・Permissions・Commands・UI
 
