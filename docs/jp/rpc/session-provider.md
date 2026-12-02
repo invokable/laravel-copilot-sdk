@@ -42,4 +42,11 @@ $session->rpc()->provider()->updateModel([
 // provider: ホスト管理モデルをBYOKレジストリから取り下げる (experimental)
 $result = $session->rpc()->provider()->withdraw(['models' => ['provider/model']]);
 // $result->withdrawn, $result->providersRemoved, $result->modelDeselected
+
+// providers: カタログ探索で登録されたモデルの selection ID を取得 (experimental)
+$discovered = $session->rpc()->providers()->models()->listDiscovered();
+// $discovered->selectionIds - レジストリへの登録順の文字列配列
 ```
+
+`listDiscovered()` は明示的に設定されたモデル行を含まず、探索でモデルが登録されなかった場合は空配列を返します。
+この API は experimental のため、変更または削除される可能性があります。
