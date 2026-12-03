@@ -8,7 +8,6 @@ use Revolution\Copilot\Rpc\PendingTools;
 use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Types\Rpc\TaskCompleteData;
 use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
-use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinAgentFlagOverridesResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsResult;
 use Revolution\Copilot\Types\Rpc\ToolsTaskCompleteEventDataRequest;
@@ -35,15 +34,12 @@ describe('built-in session tool RPCs', function () {
             ->and($result->tools)->toBe([]);
     })->with([true, false]);
 
-    it('defaults descriptor parameters and retrieves agent flag overrides', function () {
+    it('defaults descriptor parameters', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')->once()->with('session.tools.getBuiltinDescriptors', ['sessionId' => 'actual'])->andReturn(['tools' => []]);
-        $client->shouldReceive('request')->once()->with('session.tools.getBuiltinAgentFlagOverrides', ['sessionId' => 'actual'])->andReturn(['removeTaskSubagent' => true]);
         $tools = new PendingTools($client, 'actual');
 
-        expect($tools->getBuiltinDescriptors())->toBeInstanceOf(ToolsGetBuiltinDescriptorsResult::class)
-            ->and($tools->getBuiltinAgentFlagOverrides())->toBeInstanceOf(ToolsGetBuiltinAgentFlagOverridesResult::class)
-            ->removeTaskSubagent->toBeTrue();
+        expect($tools->getBuiltinDescriptors())->toBeInstanceOf(ToolsGetBuiltinDescriptorsResult::class);
     });
 
     it('projects task completion with typed and array parameters and preserves JSON values', function (bool $typed, mixed $args) {
@@ -99,8 +95,7 @@ describe('built-in session tool RPCs', function () {
         $tools = new PendingTools($client, 'actual');
         match ($method) {
             'getBuiltinDescriptors' => $tools->getBuiltinDescriptors(),
-            'getBuiltinAgentFlagOverrides' => $tools->getBuiltinAgentFlagOverrides(),
             'taskCompleteEventData' => $tools->taskCompleteEventData(['toolArgs' => null, 'finalResult' => ['textResultForLlm' => 'done', 'resultType' => 'success']]),
         };
-    })->with(['getBuiltinDescriptors', 'getBuiltinAgentFlagOverrides', 'taskCompleteEventData'])->throws(JsonRpcException::class, 'failed');
+    })->with(['getBuiltinDescriptors', 'taskCompleteEventData'])->throws(JsonRpcException::class, 'failed');
 });

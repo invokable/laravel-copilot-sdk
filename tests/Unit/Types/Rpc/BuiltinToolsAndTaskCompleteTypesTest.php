@@ -12,7 +12,6 @@ use Revolution\Copilot\Types\Rpc\BuiltinToolInputSchema;
 use Revolution\Copilot\Types\Rpc\BuiltinToolSafeTelemetryFields;
 use Revolution\Copilot\Types\Rpc\TaskCompleteData;
 use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
-use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinAgentFlagOverridesResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsResult;
 use Revolution\Copilot\Types\Rpc\ToolsTaskCompleteEventDataRequest;
@@ -52,8 +51,7 @@ describe('built-in tool types', function () {
             ->and($result->tools[0]->inputSchema)->toBeInstanceOf(BuiltinToolInputSchema::class)
             ->and($result->tools[0]->format)->toBeInstanceOf(BuiltinToolFormat::class)
             ->and($result->tools[0]->safeForTelemetry)->toBeInstanceOf(BuiltinToolSafeTelemetryFields::class)
-            ->and($result->toArray())->toEqual(['tools' => [$tool]])
-            ->and(ToolsGetBuiltinAgentFlagOverridesResult::fromArray(['removeTaskSubagent' => false])->toArray())->toBe(['removeTaskSubagent' => false]);
+            ->and($result->toArray())->toEqual(['tools' => [$tool]]);
     });
 
     it('preserves required nullable fields and the empty telemetry object', function () {

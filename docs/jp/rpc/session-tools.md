@@ -8,7 +8,7 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 ```php
 // tools (プロトコルv3+: external_tool.requestedイベントへの応答)
-// 組み込みツールの定義と、組み込みエージェントのフラグを取得（experimental）
+// 組み込みツールの定義を取得（experimental）
 use Revolution\Copilot\Enums\ToolResultType;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
 use Revolution\Copilot\Types\Rpc\ToolsShellDescriptorConfig;
@@ -30,8 +30,6 @@ $descriptors = $session->rpc()->tools()->getBuiltinDescriptors(new ToolsGetBuilt
 foreach ($descriptors->tools as $tool) {
     dump($tool->name, $tool->inputSchema?->toArray());
 }
-$flags = $session->rpc()->tools()->getBuiltinAgentFlagOverrides();
-dump($flags->removeTaskSubagent);
 
 // task_complete の引数と結果からイベント用データを取得（experimental）
 $eventData = $session->rpc()->tools()->taskCompleteEventData(new ToolsTaskCompleteEventDataRequest(
