@@ -8,7 +8,12 @@ use Revolution\Copilot\Types\Rpc\AccountGetHostUrlRequest;
 use Revolution\Copilot\Types\Rpc\AccountGetHostUrlResult;
 use Revolution\Copilot\Types\Rpc\AccountGetQuotaRequest;
 use Revolution\Copilot\Types\Rpc\AccountGetQuotaResult;
+use Revolution\Copilot\Types\Rpc\AccountLoginRequest;
+use Revolution\Copilot\Types\Rpc\AccountLogoutRequest;
+use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeRequest;
 use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeResult;
+use Revolution\Copilot\Types\Rpc\AuthIdentity;
+use Revolution\Copilot\Types\Rpc\AuthInfo;
 use Revolution\Copilot\Types\Rpc\QuotaSnapshot;
 
 describe('PendingServerAccount', function () {
@@ -101,6 +106,23 @@ describe('PendingServerAccount', function () {
             ->and($result->url)->toBe('https://github.example.com');
     });
 
+    it('calls account.getHostUrl without params and with an array', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.getHostUrl', [])
+            ->andReturn(['url' => 'https://github.com']);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.getHostUrl', ['ghHost' => 'github.example.com'])
+            ->andReturn(['url' => 'https://github.example.com']);
+
+        $pending = new PendingServerAccount($client);
+
+        expect($pending->getHostUrl()->url)->toBe('https://github.com')
+            ->and($pending->getHostUrl(['ghHost' => 'github.example.com'])->url)->toBe('https://github.example.com');
+    });
+
     it('calls account.subscribeCopilotFree and returns the enrollment outcome', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')
@@ -131,6 +153,86 @@ describe('PendingServerAccount', function () {
             ->and($result->kind)->toBe('subscribed')
             ->and($result->status)->toBe('already_subscribed')
             ->and($result->message)->toBe('Already enrolled');
+    });
+
+    it('serializes an identity DTO when subscribing to Copilot Free', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.subscribeCopilotFree', [
+                'identity' => [
+                    'type' => 'token',
+                    'host' => 'https://github.com',
+                    'login' => 'octocat',
+                ],
+            ])
+            ->andReturn(['kind' => 'subscribed', 'status' => 'subscribed']);
+
+        $result = (new PendingServerAccount($client))->subscribeCopilotFree(new AccountSubscribeCopilotFreeRequest(
+            new AuthIdentity(type: 'token', host: 'https://github.com', login: 'octocat'),
+        ));
+
+        expect($result->kind)->toBe('subscribed')
+            ->and($result->status)->toBe('subscribed');
+    });
+
+    it('returns typed current authentication and all authenticated users', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.getCurrentAuth', [])
+            ->andReturn([
+                'authErrors' => ['Previous token expired'],
+                'authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat'],
+            ]);
+        $client->shouldReceive('request')
+            ->twice()
+            ->with('account.getAllUsers', [])
+            ->andReturn([
+                ['authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat'], 'token' => 'gho_example'],
+            ], []);
+
+        $pending = new PendingServerAccount($client);
+        $auth = $pending->getCurrentAuth();
+        $users = $pending->getAllUsers();
+
+        expect($auth->authErrors)->toBe(['Previous token expired'])
+            ->and($auth->authInfo)->toBeInstanceOf(AuthInfo::class)
+            ->and($auth->authInfo->login)->toBe('octocat')
+            ->and($users[0]->authInfo)->toBeInstanceOf(AuthInfo::class)
+            ->and($users[0]->token)->toBe('gho_example')
+            ->and($pending->getAllUsers())->toBe([]);
+    });
+
+    it('stores credentials and logs out using request DTOs or arrays', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.login', ['host' => 'https://github.com', 'login' => 'octocat', 'token' => 'gho_example'])
+            ->andReturn(['storedInVault' => true]);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.login', ['host' => 'https://github.example.com', 'token' => 'ghp_example'])
+            ->andReturn(['storedInVault' => false]);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.logout', ['authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat']])
+            ->andReturn(['hasMoreUsers' => true]);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('account.logout', ['authInfo' => ['type' => 'token', 'host' => 'https://github.example.com']])
+            ->andReturn(['hasMoreUsers' => false]);
+
+        $pending = new PendingServerAccount($client);
+        $login = $pending->login(new AccountLoginRequest('https://github.com', 'gho_example', 'octocat'));
+        $arrayLogin = $pending->login(['host' => 'https://github.example.com', 'token' => 'ghp_example']);
+        $logout = $pending->logout(new AccountLogoutRequest(new AuthInfo('https://github.com', 'token', login: 'octocat')));
+        $arrayLogout = $pending->logout(['authInfo' => ['type' => 'token', 'host' => 'https://github.example.com']]);
+
+        expect($login->storedInVault)->toBeTrue()
+            ->and($arrayLogin->storedInVault)->toBeFalse()
+            ->and($logout->hasMoreUsers)->toBeTrue()
+            ->and($arrayLogout->hasMoreUsers)->toBeFalse();
     });
 
     it('returns the result of signing out the current account', function (bool $result) {
