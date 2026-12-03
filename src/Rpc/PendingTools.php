@@ -12,7 +12,6 @@ use Revolution\Copilot\Types\Rpc\SessionToolsReportProgressRequest;
 use Revolution\Copilot\Types\Rpc\TaskCompleteData;
 use Revolution\Copilot\Types\Rpc\ToolResultExpanded;
 use Revolution\Copilot\Types\Rpc\ToolsExecuteRequest;
-use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinAgentFlagOverridesResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsRequest;
 use Revolution\Copilot\Types\Rpc\ToolsGetBuiltinDescriptorsResult;
 use Revolution\Copilot\Types\Rpc\ToolsGetCurrentMetadataResult;
@@ -44,14 +43,6 @@ class PendingTools
 
         return ToolsGetBuiltinDescriptorsResult::fromArray(
             $this->client->request('session.tools.getBuiltinDescriptors', $paramsArray),
-        );
-    }
-
-    /** @experimental */
-    public function getBuiltinAgentFlagOverrides(): ToolsGetBuiltinAgentFlagOverridesResult
-    {
-        return ToolsGetBuiltinAgentFlagOverridesResult::fromArray(
-            $this->client->request('session.tools.getBuiltinAgentFlagOverrides', ['sessionId' => $this->sessionId]),
         );
     }
 

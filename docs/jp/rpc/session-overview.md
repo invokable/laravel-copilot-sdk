@@ -36,7 +36,7 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `tools()->reportProgress()`は保留中の外部ツール呼び出しの進捗を報告します（experimental）。
 
-`tools()->getBuiltinDescriptors()`はシェル設定などを指定して組み込みツールの定義を取得し、`getBuiltinAgentFlagOverrides()`は組み込みエージェントのセッションフラグを返します。`taskCompleteEventData()`は`task_complete`の引数と実行結果からイベント用の完了データを取得します（いずれもexperimental）。
+`tools()->getBuiltinDescriptors()`はシェル設定などを指定して組み込みツールの定義を取得します。`taskCompleteEventData()`は`task_complete`の引数と実行結果からイベント用の完了データを取得します（いずれもexperimental）。
 
 `permissions()->notifyPendingPromptShown()`は保留中の権限プロンプトの表示をランタイムへ通知します（experimental）。
 
