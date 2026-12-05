@@ -39,6 +39,8 @@ use Revolution\Copilot\Types\Rpc\PermissionsSetRequiredRequest;
 use Revolution\Copilot\Types\Rpc\PermissionsSetRequiredResult;
 use Revolution\Copilot\Types\Rpc\PermissionsUrlsSetUnrestrictedModeResult;
 use Revolution\Copilot\Types\Rpc\PermissionUrlsSetUnrestrictedModeParams;
+use Revolution\Copilot\Types\Rpc\SessionPermissionsCheckSamplingApprovalRequest;
+use Revolution\Copilot\Types\Rpc\SessionPermissionsCheckSamplingApprovalResult;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsGetAllowAllResult;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsManagedReviewRequiredRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsNotifyPendingPromptShownRequest;
@@ -78,6 +80,7 @@ function makePermissionsClient(array &$sentMessages): JsonRpcClient
                     ],
                     'session.permissions.getRequired' => false,
                     'session.permissions.managedReviewRequired' => true,
+                    'session.permissions.checkSamplingApproval' => ['approved' => $request['params']['serverName'] === 'approved-server'],
                     'session.permissions.notifyPendingPromptShown' => ['success' => $request['params']['requestId'] !== 'missing'],
                     default => ['success' => true],
                 };
@@ -323,6 +326,32 @@ describe('PendingSessionPermissions', function () {
                 'request' => $request,
                 'sessionId' => 'session-abc',
             ]);
+    });
+
+    it('checks standing sampling approval with typed and array parameters', function () {
+        $sentMessages = [];
+        $client = makePermissionsClient($sentMessages);
+        $pending = (new SessionRpc($client, 'session-abc'))->permissions();
+
+        $approved = $pending->checkSamplingApproval(new SessionPermissionsCheckSamplingApprovalRequest(
+            serverName: 'approved-server',
+        ));
+        $denied = $pending->checkSamplingApproval([
+            'serverName' => 'other-server',
+            'sessionId' => 'other-session',
+        ]);
+        $typedDecoded = decodePermissionsJsonMessage($sentMessages[0]);
+        $arrayDecoded = decodePermissionsJsonMessage($sentMessages[1]);
+
+        expect($approved)->toBeInstanceOf(SessionPermissionsCheckSamplingApprovalResult::class)
+            ->and($approved->approved)->toBeTrue()
+            ->and($denied)->toBeInstanceOf(SessionPermissionsCheckSamplingApprovalResult::class)
+            ->and($denied->approved)->toBeFalse();
+
+        expect($typedDecoded['method'])->toBe('session.permissions.checkSamplingApproval')
+            ->and($typedDecoded['params'])->toBe(['serverName' => 'approved-server', 'sessionId' => 'session-abc']);
+        expect($arrayDecoded['method'])->toBe('session.permissions.checkSamplingApproval')
+            ->and($arrayDecoded['params'])->toBe(['serverName' => 'other-server', 'sessionId' => 'session-abc']);
     });
 
     it('resetSessionApprovals sends correct method and returns result', function () {
