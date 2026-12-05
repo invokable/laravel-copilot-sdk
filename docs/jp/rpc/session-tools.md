@@ -117,6 +117,7 @@ use Revolution\Copilot\Types\Rpc\PermissionLocationAddToolApprovalParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationApplyParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationResolveParams;
 use Revolution\Copilot\Types\Rpc\PermissionsLocationsAddToolApprovalDetailsCommands;
+use Revolution\Copilot\Types\Rpc\SessionPermissionsCheckSamplingApprovalRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsManagedReviewRequiredRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsNotifyPendingPromptShownRequest;
 
@@ -143,6 +144,15 @@ $allowAll = $session->rpc()->permissions()->getAllowAll();
 // $allowAll->active / $allowAll->baseline->tools
 // 権限要求イベントが必須かを取得
 $required = $session->rpc()->permissions()->getRequired();
+// MCP サーバーの常駐 sampling 承認を確認（experimental）
+$sampling = $session->rpc()->permissions()->checkSamplingApproval(
+    new SessionPermissionsCheckSamplingApprovalRequest(serverName: 'example-server'),
+);
+// $sampling->approved: 現在の権限ポリシーで事前承認されているか
+// サンドボックス限定の条件付き包括承認だけでは事前承認されない。
+// 明示的なサーバー指定またはワイルドカードの sampling 許可は引き続き有効。
+// 配列でも指定可能。sessionId は現在のセッションの値が使われる。
+$session->rpc()->permissions()->checkSamplingApproval(['serverName' => 'example-server']);
 // 管理ポリシーが指定した権限要求のレビューを必要とするかを取得
 $reviewRequired = $session->rpc()->permissions()->managedReviewRequired(
     new SessionPermissionsManagedReviewRequiredRequest(request: ['kind' => 'tool', 'toolName' => 'bash'])

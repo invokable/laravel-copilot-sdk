@@ -40,6 +40,8 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `permissions()->notifyPendingPromptShown()`は保留中の権限プロンプトの表示をランタイムへ通知します（experimental）。
 
+`permissions()->checkSamplingApproval()`は指定したMCPサーバーの常駐sampling承認を現在の権限ポリシーに照らして確認します（experimental）。
+
 `permissions()->folderTrust()->addSessionTrusted()`は保存済みの信頼フォルダ一覧を変更せず、現在の作業ディレクトリをセッション内で信頼します（experimental）。
 
 使用例は [Tools・Permissions・Commands・UI](session-tools.md) を参照してください。
