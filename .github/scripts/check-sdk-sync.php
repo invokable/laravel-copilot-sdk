@@ -342,6 +342,11 @@ final class SdkSyncAudit
 
     private function pythonRpcMethods(string $source, string $root): array
     {
+        // The generated Python RPC file is several megabytes; the class-splitting
+        // regex below needs more backtrack headroom than PHP's 1M default
+        // (it exhausted the limit once the file passed ~6.1MB at SDK 2.0.9-preview.1).
+        ini_set('pcre.backtrack_limit', '100000000');
+
         preg_match_all('/^class\s+(\w+)[^\n]*:\n(.*?)(?=^class\s|\z)/ms', $source, $matches, PREG_SET_ORDER);
         $classes = array_column($matches, 2, 1);
         $queue = [$root];
