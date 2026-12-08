@@ -91,6 +91,7 @@ Copilot::start(function (CopilotSession $session) {
 - [リモート・サンドボックス](rpc/session-remote.md)
 - [セッション情報・ローカルセッション管理](rpc/session-info.md)
 - [セッションメモリ](rpc/session-memory.md)
+- [Next Action Prediction](rpc/session-next-action-prediction.md)
 - [Session canvas](rpc/session-canvas.md)
 - [Feature Flags・Workflow](rpc/session-workflow.md)
 - [SessionFS コールバック](rpc/session-fs.md)

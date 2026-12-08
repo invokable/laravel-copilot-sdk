@@ -66,6 +66,10 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `memory()->importRecord()`は、ユーザーが明示的に指定した1件のメモリをセッションのクラウドメモリサービスに取り込みます（experimental）。使用例とポリシーについては [セッションメモリ](session-memory.md) を参照してください。
 
+## Next Action Prediction
+
+`nextActionPrediction()`は、提案に対する操作を`reportInteraction()`、入力欄の状態を`updateInput()`、外部セッションの一覧を`reportSessions()`で報告します（experimental）。使用例は [Next Action Prediction](session-next-action-prediction.md) を参照してください。
+
 ## ライフサイクル・リモート・ホスト連携
 
 `sendMessages()`は複数メッセージを1ターンで実行し、`suspend()`・`shutdown()`でセッションを停止します。`interruptMainTurn()`はメインターン、`cancelAllBackgroundAgents()`はバックグラウンドエージェントを個別に制御します。`remote()`と`visibility()`はリモート公開・共有状態、`sandbox()`はセッションのサンドボックス、`managedSettings()`はセッションスコープの管理設定、`contentExclusion()`はパス判定、`metadata()`はクライアント所有メタデータ、`canvas()`はCanvas連携を扱います。
