@@ -145,4 +145,20 @@ class PendingSandbox
             $this->client->request('session.sandbox.grantPathForRequest', $paramsArray),
         );
     }
+
+    /**
+     * Accept the sandbox path grant offered on a pending shell command request without
+     * re-running the blocked command, returning its result with a note about the grant.
+     *
+     * @experimental This API is experimental and may change or be removed.
+     */
+    public function grantPathWithoutRerunForRequest(SandboxGrantPathForRequestRequest|array $params): SandboxGrantPathForRequestResult
+    {
+        $paramsArray = ($params instanceof SandboxGrantPathForRequestRequest ? $params : SandboxGrantPathForRequestRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return SandboxGrantPathForRequestResult::fromArray(
+            $this->client->request('session.sandbox.grantPathWithoutRerunForRequest', $paramsArray),
+        );
+    }
 }
