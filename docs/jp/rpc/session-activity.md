@@ -4,6 +4,15 @@
 
 RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してください。
 
+## eventLog（experimental）
+
+`evict()`は永続化済みイベントのインメモリコピーの解放を試みます。履歴の削除やモデルコンテキストの変更は行いません。以後の履歴読み取りでは、再開したセッションと同じ削減されたペイロードが返ることがあります。
+
+```php
+// eventLog: 永続化済みイベントのインメモリコピーを解放
+$session->rpc()->eventLog()->evict();
+```
+
 ```php
 // log: セッションタイムラインへのメッセージ記録
 $session->rpc()->log()->log(new LogRequest(message: '処理を開始しました'));
