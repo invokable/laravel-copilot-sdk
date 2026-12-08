@@ -37,7 +37,9 @@ describe('PendingServerSandbox', function () {
             'blockedReason' => 'unsupported host',
         ];
         $client = Mockery::mock(JsonRpcClient::class);
-        $client->shouldReceive('request')->once()->with('sandbox.checkRequirements', [])->andReturn($payload);
+        $client->shouldReceive('request')->once()
+            ->with('sandbox.checkRequirements', Mockery::on(fn ($params) => $params instanceof stdClass && json_encode($params) === '{}'))
+            ->andReturn($payload);
 
         $result = (new ServerRpc($client))->sandbox()->checkRequirements();
 
@@ -63,7 +65,9 @@ describe('PendingServerSandbox', function () {
             ],
         ];
         $client = Mockery::mock(JsonRpcClient::class);
-        $client->shouldReceive('request')->once()->with('sandbox.verifyRequirements', [], null)->andReturn($payload);
+        $client->shouldReceive('request')->once()
+            ->with('sandbox.verifyRequirements', Mockery::on(fn ($params) => $params instanceof stdClass && json_encode($params) === '{}'), null)
+            ->andReturn($payload);
 
         $result = (new ServerRpc($client))->sandbox()->verifyRequirements();
 

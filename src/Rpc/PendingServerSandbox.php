@@ -44,7 +44,7 @@ class PendingServerSandbox
     public function checkRequirements(): SandboxCheckRequirementsResult
     {
         return SandboxCheckRequirementsResult::fromArray(
-            $this->client->request('sandbox.checkRequirements', []),
+            $this->client->request('sandbox.checkRequirements', (object) []),
         );
     }
 
@@ -58,7 +58,7 @@ class PendingServerSandbox
     public function verifyRequirements(): SandboxVerifyRequirementsResult
     {
         return SandboxVerifyRequirementsResult::fromArray(
-            $this->client->request('sandbox.verifyRequirements', [], null),
+            $this->client->request('sandbox.verifyRequirements', (object) [], null),
         );
     }
 

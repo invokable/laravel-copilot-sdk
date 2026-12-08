@@ -271,6 +271,29 @@ $warning = Copilot::client()->rpc()->sandbox()->getPathGrantWarning(new SandboxP
 ));
 ```
 
+## サンドボックスの要件確認（experimental）
+
+`checkRequirements()` はファイルシステムとネットワークの分離に必要なホスト依存関係を列挙します。ホストは変更せず、インストール可能な依存関係がある場合は `install` にコマンドが入ります。インストール可能な依存関係があるのは Linux のみです。インストールしても利用できない場合は `blockedReason` を確認してください。
+
+```php
+$sandbox = Copilot::client()->rpc()->sandbox();
+$report = $sandbox->checkRequirements();
+
+foreach ($report->requirements as $requirement) {
+    // $requirement->id, $requirement->status, $requirement->fix, $requirement->fixCommand
+}
+// $report->install?->packageManager, $report->install?->packages, $report->install?->argv
+// $report->blockedReason
+
+// 必要な修復を行った後にサンドボックスの実動作を確認
+$verification = $sandbox->verifyRequirements();
+// $verification->passed, $verification->restartRequired, $verification->checks
+```
+
+コマンドは自動実行されません。`argv` はシェルを介さず対話ターミナルで実行するプログラムと引数です。`fixCommand->lowersSecurity` が `true` の変更はマシン全体のセキュリティを弱めるため、個別の同意が必要で、パッケージインストールと一緒に実行しないでください。
+
+`verifyRequirements()` は実際にサンドボックスを起動するため、ネットワークが遅い場合は数十秒かかることがあります。`network` チェックは参考情報であり `passed` を左右しません。`restartRequired` が `true` の場合は、セッションでサンドボックスを使うためにランタイムプロセスを再起動してください。
+
 ## sessions connect・Remote Control（TCP モード）
 
 CLIサーバーから既存のリモートセッションに接続する場合は、`sessions()->connect()`を使います。接続先のリモート`sessionId`を渡すと、SDK側の`sessionId`とリモートセッションのmetadataを含む結果が返ります。
