@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Revolution\Copilot\Rpc;
 
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
+use Revolution\Copilot\Types\Rpc\Account;
 use Revolution\Copilot\Types\Rpc\AccountAllUsers;
 use Revolution\Copilot\Types\Rpc\AccountGetCurrentAuthResult;
 use Revolution\Copilot\Types\Rpc\AccountGetHostUrlRequest;
@@ -26,6 +27,28 @@ class PendingServerAccount
     public function __construct(
         protected JsonRpcClient $client,
     ) {}
+
+    /**
+     * List saved accounts.
+     *
+     * @experimental
+     *
+     * @return array<Account>
+     */
+    public function list(): array
+    {
+        return array_map(Account::fromArray(...), $this->client->request('account.list', []));
+    }
+
+    /**
+     * Authentication provider operations.
+     *
+     * @experimental
+     */
+    public function authProvider(): PendingServerAccountAuthProvider
+    {
+        return new PendingServerAccountAuthProvider($this->client);
+    }
 
     /**
      * Get account quota.

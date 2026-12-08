@@ -28,6 +28,9 @@ Copilot::client()->rpc()->models()->getBuiltInCatalog();
 Copilot::client()->rpc()->tools()->list();
 
 // account
+$accounts = Copilot::client()->rpc()->account()->list();
+$authProviders = Copilot::client()->rpc()->account()->authProvider()->list();
+
 Copilot::client()->rpc()->account()->getQuota();
 // セッションごとのGitHubトークンで取得
 Copilot::client()->rpc()->account()->getQuota(new AccountGetQuotaRequest(gitHubToken: $token));

@@ -48,8 +48,8 @@ it('round trips model provider selection, auth source, and AI-credit status', fu
         'host' => 'github.com',
         'login' => 'octocat',
         'kind' => 'gitHub',
-        'active' => true,
-        'selectionId' => 'account-1',
+        'supportsInference' => true,
+        'accountId' => 'account-1',
         'authSource' => 'gh',
     ]);
     $metrics = UsageGetMetricsResult::fromArray([

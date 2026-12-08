@@ -204,26 +204,42 @@ if (! $status->isAuthenticated) {
 }
 ```
 
-## 対話型ログインのアカウント選択
+## アカウント一覧と対話型ログイン
 
-セッションRPCの`loginList()`を使うと、指定したプロバイダーで再利用できる保存済みIDを取得できます。各項目の`label`は表示用、`active`はそのIDが現在のセッションの有効なアカウントに対応するかを示します。`accountId`はプロバイダーが所有する不透明なIDです。内容を解析・加工せず、そのままログイン開始時に渡してください。
+```php
+use Revolution\Copilot\Facades\Copilot;
+
+$accounts = Copilot::client()->rpc()->account()->list();
+foreach ($accounts as $account) {
+    // $account->accountId / host / kind / login
+}
+```
+
+ServerRpcの`account()->list()`は、接続で利用可能なアカウントを資格情報を含めずに返します。保存済みのIDや現在利用できない認証情報のアカウントも含まれる場合があります。`accountId`は不透明な識別子です。対話型ログインで保存済みのベースアカウントを再利用するときは、`account()->list()`で確認した対応する`accountId`を`AuthLoginBeginRequest`に渡します。
 
 ```php
 use Revolution\Copilot\Enums\AuthLoginMode;
 use Revolution\Copilot\Enums\LoginProviderKind;
+use Revolution\Copilot\Types\Rpc\AuthLoginAdvanceRequest;
 use Revolution\Copilot\Types\Rpc\AuthLoginBeginRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginListRequest;
+use Revolution\Copilot\Types\Rpc\AuthLoginCancelRequest;
 
-$accounts = $session->rpc()->accounts();
-$identities = $accounts->loginList(new AuthLoginListRequest(provider: LoginProviderKind::ENTRA));
+$login = $session->rpc()->accounts()->begin(new AuthLoginBeginRequest(
+    kind: LoginProviderKind::ENTRA,
+    mode: AuthLoginMode::Default,
+));
 
-if (isset($identities[0])) {
-    $login = $accounts->begin(new AuthLoginBeginRequest(
-        kind: LoginProviderKind::ENTRA,
-        mode: AuthLoginMode::Default,
-        accountId: $identities[0]->accountId,
-    ));
-}
+// 選択UIを表示する場合はmodeをAuthLoginMode::SelectAccountにし、accountIdは渡さない
+// 保存済みベースアカウントを再利用する場合は、account()->list()で確認したaccountIdを指定
+
+// stepを処理しながら、同じflowIdでadvance()を繰り返す
+$step = $session->rpc()->accounts()->advance(new AuthLoginAdvanceRequest(
+    flowId: $login->flowId,
+    input: $userInput, // 入力が必要なstepで指定。不要なら省略可能
+));
+
+// 進行中のフローを中止
+$session->rpc()->accounts()->cancel(new AuthLoginCancelRequest(flowId: $login->flowId));
 ```
 
-通常のプロバイダー動作で保存済みIDを使う場合は`mode: 'default'`を指定します。プロバイダーのアカウント選択UIを明示的に表示したい場合は`mode: 'selectAccount'`を使い、この場合は`accountId`を渡しません。既存の`begin(LoginProviderKind::ENTRA)`のような呼び出しも引き続き利用できます。
+`mode: 'default'`は通常のプロバイダー動作を使い、`mode: 'selectAccount'`はプロバイダーのアカウント選択UIを明示的に表示します。`begin()`が返す`step`に応じてユーザーにURLを開いてもらう、コードを表示する、入力を受け取るなどの処理を行い、必要に応じて`advance()`でフローを進めます。詳細なRPC例は[ログ・シェル・使用量・テレメトリ・認証](rpc/session-activity.md)と[モデル・ツール・アカウント](rpc/server-models.md)を参照してください。
