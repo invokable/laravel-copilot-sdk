@@ -60,6 +60,18 @@ describe('PendingEventLog', function () {
             ->and($result->cursor)->toBe('tail-cursor');
     });
 
+    it('calls session.eventLog.evict with only the session id', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.eventLog.evict', ['sessionId' => 'test-session'])
+            ->andReturnNull();
+
+        $pending = new PendingEventLog($client, 'test-session');
+
+        expect($pending->evict())->toBeNull();
+    });
+
     it('calls session.eventLog.registerInterest', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')

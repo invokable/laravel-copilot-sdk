@@ -44,6 +44,13 @@ class PendingEventLog
         );
     }
 
+    public function evict(): void
+    {
+        $this->client->request('session.eventLog.evict', [
+            'sessionId' => $this->sessionId,
+        ]);
+    }
+
     public function registerInterest(RegisterEventInterestParams|array $params): RegisterEventInterestResult
     {
         $paramsArray = ($params instanceof RegisterEventInterestParams ? $params : RegisterEventInterestParams::fromArray($params))->toArray();
