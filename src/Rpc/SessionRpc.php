@@ -38,6 +38,16 @@ class SessionRpc
     }
 
     /**
+     * Next Action Prediction RPC operations.
+     *
+     * @experimental This API group is experimental and may change or be removed.
+     */
+    public function nextActionPrediction(): PendingNextActionPrediction
+    {
+        return new PendingNextActionPrediction($this->client, $this->sessionId);
+    }
+
+    /**
      * Session feature-flag RPC operations.
      *
      * @experimental This API group is experimental and may change or be removed.
