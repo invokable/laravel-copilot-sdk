@@ -16,6 +16,8 @@ use Revolution\Copilot\Types\Rpc\ModelSetAllowedModelsRequest;
 use Revolution\Copilot\Types\Rpc\ModelSetAllowedModelsResult;
 use Revolution\Copilot\Types\Rpc\ModelSetReasoningEffortRequest;
 use Revolution\Copilot\Types\Rpc\ModelSetReasoningEffortResult;
+use Revolution\Copilot\Types\Rpc\ModelSetServiceTierRequest;
+use Revolution\Copilot\Types\Rpc\ModelSetServiceTierResult;
 use Revolution\Copilot\Types\Rpc\ModelStartupAdmissionRequest;
 use Revolution\Copilot\Types\Rpc\ModelStartupAdmissionResult;
 use Revolution\Copilot\Types\Rpc\ModelSwitchAutoTierRequest;
@@ -93,6 +95,23 @@ class PendingModel
 
         return ModelSetReasoningEffortResult::fromArray(
             $this->client->request('session.model.setReasoningEffort', $paramsArray),
+        );
+    }
+
+    /**
+     * Update the service tier without changing the selected model.
+     *
+     * @experimental
+     */
+    public function setServiceTier(ModelSetServiceTierRequest|array $params): ModelSetServiceTierResult
+    {
+        $paramsArray = ($params instanceof ModelSetServiceTierRequest
+            ? $params
+            : ModelSetServiceTierRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return ModelSetServiceTierResult::fromArray(
+            $this->client->request('session.model.setServiceTier', $paramsArray),
         );
     }
 
