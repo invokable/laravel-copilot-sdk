@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingServerAccount;
+use Revolution\Copilot\Rpc\ServerRpc;
+use Revolution\Copilot\Types\Rpc\Account;
 use Revolution\Copilot\Types\Rpc\AccountGetHostUrlRequest;
 use Revolution\Copilot\Types\Rpc\AccountGetHostUrlResult;
 use Revolution\Copilot\Types\Rpc\AccountGetQuotaRequest;
@@ -14,9 +16,30 @@ use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeRequest;
 use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeResult;
 use Revolution\Copilot\Types\Rpc\AuthIdentity;
 use Revolution\Copilot\Types\Rpc\AuthInfo;
+use Revolution\Copilot\Types\Rpc\AuthProviderDescriptor;
 use Revolution\Copilot\Types\Rpc\QuotaSnapshot;
 
 describe('PendingServerAccount', function () {
+    it('lists saved accounts and authentication providers through server RPC', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->twice()->with('account.list', [])
+            ->andReturn([['accountId' => 'id', 'host' => 'github.com', 'login' => 'octocat', 'kind' => 'gitHub', 'supportsInference' => false]], []);
+        $client->shouldReceive('request')->twice()->with('account.authProvider.list', [])
+            ->andReturn([['kind' => 'entra', 'label' => 'Entra', 'available' => false]], []);
+
+        $account = (new ServerRpc($client))->account();
+        $accounts = $account->list();
+        $providers = $account->authProvider()->list();
+
+        expect($accounts[0])->toBeInstanceOf(Account::class)
+            ->and($accounts[0]->accountId)->toBe('id')
+            ->and($accounts[0]->supportsInference)->toBeFalse()
+            ->and($providers[0])->toBeInstanceOf(AuthProviderDescriptor::class)
+            ->and($providers[0]->available)->toBeFalse()
+            ->and($account->list())->toBe([])
+            ->and($account->authProvider()->list())->toBe([]);
+    });
+
     it('calls account.getQuota and returns result with snapshots', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')

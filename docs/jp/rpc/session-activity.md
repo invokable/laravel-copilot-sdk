@@ -77,38 +77,50 @@ $status = $session->rpc()->gitHubAuth()->getStatus();
 // $status->statusMessage - 認証状態のメッセージ
 ```
 
-## accounts（experimental: アカウントと対話型ログイン）
+## accounts（experimental: セッションのアカウント）
 
-`accounts()`でアカウントの一覧と現在選択中のアカウントを取得し、ログインに再利用できる保存済みIDから対話型ログインを開始できます。`authProviders()`では認証プロバイダーとその利用可否を取得できます。これらのRPCはexperimentalです。
+`accounts()`ではセッションで選択中のアカウントを取得し、利用可能なアカウントへの切り替えやログアウトを行います。アカウント一覧と認証プロバイダー一覧はServerRpcの`account()`から取得します。これらのRPCはexperimentalです。
+
+```php
+use Revolution\Copilot\Types\Rpc\AccountsSetActiveRequest;
+
+// accounts: セッションで選択中のアカウント
+$accounts = $session->rpc()->accounts();
+$active = $accounts->getActive();
+// $active は選択中のAccount。選択されていない場合はnull
+
+// account()->list()で取得したaccountIdを使って切り替え
+$accounts->setActive(new AccountsSetActiveRequest(accountId: $accountId));
+
+// 現在のセッションのアカウントからログアウト
+$result = $accounts->logout();
+```
+
+`setActive()`にはアカウントIDを指定します。`logout()`は現在のセッションのアクティブアカウントをログアウトし、別のアカウントへ自動で切り替えません。認証方法の詳細は[認証方法](../auth.md)を参照してください。
+
+## 対話型ログイン（experimental）
+
+`begin()`でログインフローを開始し、返されたstepを処理しながら`advance()`を呼び出して進めます。ログイン開始時には通常のプロバイダー動作を使う`mode: 'default'`が利用できます。アカウント選択UIを明示的に表示する場合は`mode: 'selectAccount'`を使い、この場合は`accountId`を指定しません。保存済みのベースアカウントを再利用する場合に限り、ServerRpcの`account()->list()`から確認した対応する`accountId`を渡します。進行中のフローを中止する場合は`cancel()`を呼び出します。
 
 ```php
 use Revolution\Copilot\Enums\AuthLoginMode;
 use Revolution\Copilot\Enums\LoginProviderKind;
+use Revolution\Copilot\Types\Rpc\AuthLoginAdvanceRequest;
 use Revolution\Copilot\Types\Rpc\AuthLoginBeginRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginListRequest;
+use Revolution\Copilot\Types\Rpc\AuthLoginCancelRequest;
 
-// accounts: アカウント一覧と現在選択中のアカウント
-$accounts = $session->rpc()->accounts();
-$accountList = $accounts->list();
-$active = $accounts->getActive();
-// $active->account - 選択中のアカウント。存在しない場合はnull
-// $active->authInfo - 認証情報のメタデータ
+$login = $accounts->begin(new AuthLoginBeginRequest(
+    kind: LoginProviderKind::ENTRA,
+    mode: AuthLoginMode::Default,
+));
+// $login->flowId はフローID、$login->step は最初のstep
 
-// authProviders: 認証プロバイダーとその利用可否
-$providers = $session->rpc()->authProviders()->list();
+$step = $accounts->advance(new AuthLoginAdvanceRequest(
+    flowId: $login->flowId,
+    input: $userInput, // 入力が必要なstepではユーザー入力。不要なら省略可能
+));
+// stepを処理して次へ進むときは、完了するまで同じflowIdでadvance()を繰り返す
 
-// accounts: ログインに再利用できる保存済みID
-$identities = $accounts->loginList(new AuthLoginListRequest(provider: LoginProviderKind::ENTRA));
-
-if (isset($identities[0])) {
-    $login = $accounts->begin(new AuthLoginBeginRequest(
-        kind: LoginProviderKind::ENTRA,
-        mode: AuthLoginMode::Default,
-        accountId: $identities[0]->accountId,
-    ));
-}
+// 進行中のフローを中止する場合
+$accounts->cancel(new AuthLoginCancelRequest(flowId: $login->flowId));
 ```
-
-保存済みIDの`label`は表示用、`active`はそのIDが現在のセッションの有効なアカウントに対応するかを示します。`accountId`はプロバイダーが所有する不透明なIDです。内容を解析・加工せず、そのままログイン開始時に渡してください。
-
-通常のプロバイダー動作で保存済みIDを使う場合は`mode: 'default'`を指定します。プロバイダーのアカウント選択UIを明示的に表示したい場合は`mode: 'selectAccount'`を使い、この場合は`accountId`を渡しません。ログインフローの進行とキャンセルには`advance()`と`cancel()`を使います。詳細は[認証方法](../auth.md)を参照してください。

@@ -225,17 +225,17 @@ test('new history, agent, and MCP RPC methods use official method names', functi
 
 test('session accounts RPC maps the account and login methods', function () {
     $client = Mockery::mock(JsonRpcClient::class);
-    $client->shouldReceive('request')->once()->with('session.accounts.list', [
+    $client->shouldReceive('request')->once()->with('session.accounts.getActive', [
         'sessionId' => 'session-1',
-    ])->andReturn([[
-        'host' => 'github.com', 'login' => 'octocat', 'kind' => 'gitHub', 'active' => true, 'selectionId' => 'a1',
-    ]]);
+    ])->andReturn([
+        'host' => 'github.com', 'login' => 'octocat', 'kind' => 'gitHub', 'supportsInference' => true, 'accountId' => 'a1',
+    ]);
     $client->shouldReceive('request')->once()->with('session.accounts.login.advance', [
         'sessionId' => 'session-1', 'flowId' => 'flow-1', 'input' => 'github.com',
     ])->andReturn(['kind' => 'completed', 'result' => ['status' => 'completed']]);
 
     $accounts = new PendingSessionAccounts($client, 'session-1');
-    expect($accounts->list()[0]->login)->toBe('octocat')
+    expect($accounts->getActive()->login)->toBe('octocat')
         ->and($accounts->advance(['flowId' => 'flow-1', 'input' => 'github.com'])->kind->value)->toBe('completed');
 
     $client->shouldReceive('request')->once()->with('session.accounts.lastErrors', [
