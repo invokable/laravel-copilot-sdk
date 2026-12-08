@@ -33,7 +33,7 @@ permissions:
 engine:
   id: copilot
   copilot-sdk: true
-  model: gpt-6-luna
+  model: router/economy
 
 checkout:
   - path: .
