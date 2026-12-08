@@ -228,4 +228,65 @@ describe('PendingSandbox', function () {
         expect($result)->toBeInstanceOf(SandboxGrantPathForRequestResult::class)
             ->and($result->success)->toBeFalse();
     });
+
+    it('grants a sandbox path without rerunning the blocked command with a typed request', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.sandbox.grantPathWithoutRerunForRequest', [
+                'requestId' => 'req-3',
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn([
+                'success' => true,
+            ]);
+
+        $result = (new PendingSandbox($client, 'session-abc'))->grantPathWithoutRerunForRequest(
+            new SandboxGrantPathForRequestRequest(requestId: 'req-3'),
+        );
+
+        expect($result)->toBeInstanceOf(SandboxGrantPathForRequestResult::class)
+            ->and($result->success)->toBeTrue();
+    });
+
+    it('grants a sandbox path without rerunning the blocked command with array input', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.sandbox.grantPathWithoutRerunForRequest', [
+                'requestId' => 'req-4',
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn([
+                'success' => true,
+            ]);
+
+        $result = (new PendingSandbox($client, 'session-abc'))->grantPathWithoutRerunForRequest([
+            'requestId' => 'req-4',
+            'sessionId' => 'another-session',
+        ]);
+
+        expect($result)->toBeInstanceOf(SandboxGrantPathForRequestResult::class)
+            ->and($result->success)->toBeTrue();
+    });
+
+    it('returns false when the request is no longer pending or has no sandbox path grant', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.sandbox.grantPathWithoutRerunForRequest', [
+                'requestId' => 'req-5',
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn([
+                'success' => false,
+            ]);
+
+        $result = (new PendingSandbox($client, 'session-abc'))->grantPathWithoutRerunForRequest([
+            'requestId' => 'req-5',
+        ]);
+
+        expect($result)->toBeInstanceOf(SandboxGrantPathForRequestResult::class)
+            ->and($result->success)->toBeFalse();
+    });
 });

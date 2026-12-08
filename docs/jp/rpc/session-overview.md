@@ -72,6 +72,6 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `remote()->getFrontendUrl()`は Mission Control のタスク URL を取得します。アタッチがない場合は結果の `frontendUrl` が `null` になります。使用例は [リモート・サンドボックス](session-remote.md) を参照してください。
 
-`sandbox()->getState()`は実効設定と一時的な選択を取得し、`resetSessionChoices()`は一時的な選択をクリアして保存済み設定を管理ポリシーの下で採用します。使用例は [リモート・サンドボックス](session-remote.md) を参照してください。
+`sandbox()->getState()`は実効設定と一時的な選択を取得し、`resetSessionChoices()`は一時的な選択をクリアして保存済み設定を管理ポリシーの下で採用します。`grantPathWithoutRerunForRequest()`はブロックされた shell command を再実行せずにパス許可を適用し、完了済み手順の副作用が繰り返されるのを防ぎます。使用例は [リモート・サンドボックス](session-remote.md) を参照してください。
 
 `managedSettings()->refresh()`は管理設定を再取得し、追跡中のポリシー適用を待ちます。使用例は [管理設定・debug・履歴](session-settings.md) を参照してください。

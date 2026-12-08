@@ -169,6 +169,14 @@ $result = $session->rpc()->sandbox()->grantPathForRequest(new SandboxGrantPathFo
 // 特定のパスのみを許可する最小権限の手段であり、セッション全体を無効化するdisableForSession()より推奨される。
 // このパスは永続化されない（このセッション限りで、次回以降のセッションには引き継がれない）。
 // サンドボックス設定を保存するホストは、必要であれば自身でパスを保存する。
+
+// sandboxPathGrant.rerunMayRepeatSideEffects が true の shell command 要求では、
+// ブロックされたコマンドを再実行せずにパスを許可し、元の実行結果をエージェントに返す
+$result = $session->rpc()->sandbox()->grantPathWithoutRerunForRequest([
+    'requestId' => $requestId,
+]);
+// 成功時は「何を許可したか」の注記付きでブロックされた実行結果が返され、
+// すでに完了した手順を繰り返さない。パスの永続化はホスト側で行う。
 ```
 
 JSON-RPCの応答は連想配列にデコードされるため、空のJSONオブジェクト `{}` と空の配列 `[]` は区別できません。取得した `config` をそのまま再送する場合、必要な空オブジェクトは呼び出し側で `(object) []` に復元してください。送信時も空オブジェクトを表す場合は `[]` ではなく `(object) []` を使います。`SandboxConfig` 内の空の型付き設定も `toArray()` では空配列になるため、空オブジェクトが必要な場合は明示的なJSON値を指定してください。
