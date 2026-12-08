@@ -6,6 +6,7 @@ use Revolution\Copilot\Enums\AutoTier;
 use Revolution\Copilot\Enums\FusionTier;
 use Revolution\Copilot\Enums\ModelSwitchAutoTierStatus;
 use Revolution\Copilot\Enums\ReasoningEffort;
+use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingModel;
 use Revolution\Copilot\Rpc\SessionRpc;
@@ -18,6 +19,8 @@ use Revolution\Copilot\Types\Rpc\ModelGetReasoningSummariesResult;
 use Revolution\Copilot\Types\Rpc\ModelSelectionPolicyEntry;
 use Revolution\Copilot\Types\Rpc\ModelSetReasoningEffortRequest;
 use Revolution\Copilot\Types\Rpc\ModelSetReasoningEffortResult;
+use Revolution\Copilot\Types\Rpc\ModelSetServiceTierRequest;
+use Revolution\Copilot\Types\Rpc\ModelSetServiceTierResult;
 use Revolution\Copilot\Types\Rpc\ModelStartupAdmissionRequest;
 use Revolution\Copilot\Types\Rpc\ModelStartupAdmissionResult;
 use Revolution\Copilot\Types\Rpc\ModelSwitchAutoTierRequest;
@@ -25,6 +28,7 @@ use Revolution\Copilot\Types\Rpc\ModelSwitchAutoTierResult;
 use Revolution\Copilot\Types\Rpc\ModelSwitchFusionTierRequest;
 use Revolution\Copilot\Types\Rpc\ModelSwitchToRequest;
 use Revolution\Copilot\Types\Rpc\ModelSwitchToResult;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionModelGetSelectionPolicyResult;
 
 describe('PendingModel', function () {
@@ -259,6 +263,47 @@ describe('PendingModel', function () {
 
         expect($result->reasoningEffort)->toBe(ReasoningEffort::LOW);
     });
+
+    it('sets the service tier with typed parameters', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.model.setServiceTier', [
+                'serviceTier' => ['tier' => 'flex', 'timeoutSeconds' => 120],
+                'sessionId' => 'session-xyz',
+            ])
+            ->andReturn(['serviceTier' => ['tier' => 'flex', 'timeoutSeconds' => 120]]);
+
+        $result = (new SessionRpc($client, 'session-xyz'))->model()->setServiceTier(
+            new ModelSetServiceTierRequest(new ServiceTierOptions(ServiceTier::FLEX, 120)),
+        );
+
+        expect($result)->toBeInstanceOf(ModelSetServiceTierResult::class)
+            ->and($result->serviceTier->tier)->toBe(ServiceTier::FLEX)
+            ->and($result->toArray())->toBe(['serviceTier' => ['tier' => 'flex', 'timeoutSeconds' => 120]]);
+    });
+
+    it('sets the service tier with array parameters and overrides the session id', function (string $tier, ServiceTier $expected) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.model.setServiceTier', [
+                'serviceTier' => ['tier' => $tier],
+                'sessionId' => 'session-xyz',
+            ])
+            ->andReturn(['serviceTier' => ['tier' => $tier]]);
+
+        $result = (new SessionRpc($client, 'session-xyz'))->model()->setServiceTier([
+            'serviceTier' => ['tier' => $tier],
+            'sessionId' => 'other',
+        ]);
+
+        expect($result->serviceTier->tier)->toBe($expected)
+            ->and($result->toArray())->toBe(['serviceTier' => ['tier' => $tier]]);
+    })->with([
+        ['flex', ServiceTier::FLEX],
+        ['default', ServiceTier::DEFAULT],
+    ]);
 
     it('calls session.model.switchTo with typed params', function () {
         $client = Mockery::mock(JsonRpcClient::class);
