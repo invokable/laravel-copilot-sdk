@@ -8,6 +8,8 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 `model()->getSelectionPolicy()`は、モデル選択UI向けの価格倍率、有効化要否、許可されたreasoning effort、選択可能なコンテキストティアを返す実験的RPCです。キャッシュ済み・登録済みカタログを読むだけで、カタログの取得や認証情報の解決は行いません。先に`model()->list()`を呼んでください。カタログが未準備の場合は`ready`が`false`です。`models`はキャッシュ済みカタログ順で、追加の登録済みモデルが続きます。
 
+`model()->setServiceTier()`は、選択中のモデルを変えずにサービスティアを設定する実験的RPCです。設定は次のモデルリクエストから適用され、現在のターンのツール継続やリトライ、モデル切替、セッション再開をまたいで保持されます。`flex`は解決されたモデルの`supportedServiceTiers`に`flex`が含まれる場合のみ適用され、それ以外やcompaction・タイトル生成などの補助リクエストでは標準ティアが使われます。`timeoutSeconds`はflex容量が利用できない間の再試行の最大秒数で、省略時は300秒、標準ティアでは無視されます。flexのターンは`sendAndWait`のデフォルトの待機時間を超えることがあるため、必要に応じて待機時間を延ばすか`session.idle`を待ってください。
+
 ```php
 // model
 $session->rpc()->model()->getCurrent();
@@ -27,6 +29,10 @@ $effort = $session->rpc()->model()->setReasoningEffort(
     new ModelSetReasoningEffortRequest(reasoningEffort: ReasoningEffort::HIGH),
 );
 // $effort->reasoningEffort
+// モデルを変えずに flex を指定（experimental）
+$tier = $session->rpc()->model()->setServiceTier(['serviceTier' => ['tier' => 'flex', 'timeoutSeconds' => 600]]);
+// $tier->serviceTier->tier、$tier->serviceTier->timeoutSeconds
+$session->rpc()->model()->setServiceTier(['serviceTier' => ['tier' => 'default']]); // flex をオフ
 $session->rpc()->model()->switchTo(new ModelSwitchToRequest(modelId: 'gpt-4'));
 // reasoningEffortを指定する場合（対応モデルのみ）
 $session->rpc()->model()->switchTo(new ModelSwitchToRequest(modelId: 'claude-opus-4.7', reasoningEffort: ReasoningEffort::HIGH));
