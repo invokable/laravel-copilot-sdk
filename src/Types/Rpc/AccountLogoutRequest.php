@@ -12,16 +12,16 @@ use Illuminate\Contracts\Support\Arrayable;
 readonly class AccountLogoutRequest implements Arrayable
 {
     /**
-     * @param  AuthInfo  $authInfo  Authentication information for the user to log out.
+     * @param  AuthIdentity  $authInfo  Credential-free authentication identity for the user to log out.
      */
     public function __construct(
-        public AuthInfo $authInfo,
+        public AuthIdentity $authInfo,
     ) {}
 
     public static function fromArray(array $data): self
     {
         return new self(
-            authInfo: AuthInfo::fromArray($data['authInfo'] ?? []),
+            authInfo: AuthIdentity::fromArray($data['authInfo'] ?? []),
         );
     }
 

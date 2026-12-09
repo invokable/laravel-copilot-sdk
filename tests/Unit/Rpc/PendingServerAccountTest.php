@@ -15,7 +15,6 @@ use Revolution\Copilot\Types\Rpc\AccountLogoutRequest;
 use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeRequest;
 use Revolution\Copilot\Types\Rpc\AccountSubscribeCopilotFreeResult;
 use Revolution\Copilot\Types\Rpc\AuthIdentity;
-use Revolution\Copilot\Types\Rpc\AuthInfo;
 use Revolution\Copilot\Types\Rpc\AuthProviderDescriptor;
 use Revolution\Copilot\Types\Rpc\QuotaSnapshot;
 
@@ -220,9 +219,9 @@ describe('PendingServerAccount', function () {
         $users = $pending->getAllUsers();
 
         expect($auth->authErrors)->toBe(['Previous token expired'])
-            ->and($auth->authInfo)->toBeInstanceOf(AuthInfo::class)
+            ->and($auth->authInfo)->toBeInstanceOf(AuthIdentity::class)
             ->and($auth->authInfo->login)->toBe('octocat')
-            ->and($users[0]->authInfo)->toBeInstanceOf(AuthInfo::class)
+            ->and($users[0]->authInfo)->toBeInstanceOf(AuthIdentity::class)
             ->and($users[0]->token)->toBe('gho_example')
             ->and($pending->getAllUsers())->toBe([]);
     });
@@ -249,8 +248,8 @@ describe('PendingServerAccount', function () {
         $pending = new PendingServerAccount($client);
         $login = $pending->login(new AccountLoginRequest('https://github.com', 'gho_example', 'octocat'));
         $arrayLogin = $pending->login(['host' => 'https://github.example.com', 'token' => 'ghp_example']);
-        $logout = $pending->logout(new AccountLogoutRequest(new AuthInfo('https://github.com', 'token', login: 'octocat')));
-        $arrayLogout = $pending->logout(['authInfo' => ['type' => 'token', 'host' => 'https://github.example.com']]);
+        $logout = $pending->logout(new AccountLogoutRequest(new AuthIdentity(type: 'token', host: 'https://github.com', login: 'octocat')));
+        $arrayLogout = $pending->logout(['authInfo' => ['type' => 'token', 'host' => 'https://github.example.com', 'token' => 'example-token', 'hmac' => 'example-hmac', 'apiKey' => 'example-key']]);
 
         expect($login->storedInVault)->toBeTrue()
             ->and($arrayLogin->storedInVault)->toBeFalse()
