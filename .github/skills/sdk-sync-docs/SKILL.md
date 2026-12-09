@@ -68,6 +68,7 @@ SessionRpc pages (`$session->rpc()`):
 | `session-workflow.md` | feature flags, workflow |
 | `session-fs.md` | SessionFS callback handlers |
 | `session-memory.md` | session memory import |
+| `session-next-action-prediction.md` | next action prediction (interaction reports, input state, external sessions) |
 
 ## Update rules
 
