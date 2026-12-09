@@ -281,4 +281,114 @@ describe('canvas provider reverse RPC', function () {
             'instanceId' => 'instance-1',
         ]))->toThrow(RuntimeException::class, 'No canvas handler registered for session: canvas-disconnect');
     });
+
+    it('wraps structured canvas errors from provider callbacks', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $handlers = [];
+        $requests = [];
+        $client = startClientWithCanvasHandlers($rpc, $handlers, $requests);
+        $client->createSession(new SessionConfig(
+            sessionId: 'canvas-structured-errors',
+            onPermissionRequest: PermissionHandler::approveAll(),
+            canvases: [new CanvasDeclaration(
+                id: 'editor',
+                displayName: 'Editor',
+                description: 'Edits files.',
+                actions: [new CanvasAction(name: 'format')],
+            )],
+            canvasHandler: new class extends CanvasHandler
+            {
+                public function open(CanvasProviderOpenRequest $request): CanvasProviderOpenResult|array
+                {
+                    throw new CanvasError('canvas_open_failed', 'Cannot open editor');
+                }
+
+                public function close(CanvasProviderCloseRequest $request): void
+                {
+                    throw new CanvasError('canvas_close_failed', 'Cannot close editor');
+                }
+
+                public function invoke(CanvasProviderInvokeActionRequest $request): mixed
+                {
+                    throw new CanvasError('canvas_format_failed', 'Cannot format editor');
+                }
+            },
+        ));
+        $request = [
+            'sessionId' => 'canvas-structured-errors',
+            'extensionId' => 'example:editor',
+            'canvasId' => 'editor',
+            'instanceId' => 'instance-1',
+        ];
+
+        expect(fn () => $handlers['canvas.open']($request))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_open_failed', 'message' => 'Cannot open editor']);
+        });
+
+        expect(fn () => $handlers['canvas.close']($request))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_close_failed', 'message' => 'Cannot close editor']);
+        });
+
+        expect(fn () => $handlers['canvas.action.invoke']([...$request, 'actionName' => 'format']))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_format_failed', 'message' => 'Cannot format editor']);
+        });
+    });
+
+    it('wraps unexpected provider exceptions as canvas handler errors', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $handlers = [];
+        $requests = [];
+        $client = startClientWithCanvasHandlers($rpc, $handlers, $requests);
+        $client->createSession(new SessionConfig(
+            sessionId: 'canvas-unexpected-errors',
+            onPermissionRequest: PermissionHandler::approveAll(),
+            canvases: [new CanvasDeclaration(
+                id: 'editor',
+                displayName: 'Editor',
+                description: 'Edits files.',
+                actions: [new CanvasAction(name: 'format')],
+            )],
+            canvasHandler: new class extends CanvasHandler
+            {
+                public function open(CanvasProviderOpenRequest $request): CanvasProviderOpenResult|array
+                {
+                    throw new RuntimeException('provider crashed');
+                }
+
+                public function close(CanvasProviderCloseRequest $request): void
+                {
+                    throw new RuntimeException('provider crashed');
+                }
+
+                public function invoke(CanvasProviderInvokeActionRequest $request): mixed
+                {
+                    throw new RuntimeException('provider crashed');
+                }
+            },
+        ));
+        $request = [
+            'sessionId' => 'canvas-unexpected-errors',
+            'extensionId' => 'example:editor',
+            'canvasId' => 'editor',
+            'instanceId' => 'instance-1',
+        ];
+
+        expect(fn () => $handlers['canvas.open']($request))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_handler_error', 'message' => 'provider crashed']);
+        });
+
+        expect(fn () => $handlers['canvas.close']($request))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_handler_error', 'message' => 'provider crashed']);
+        });
+
+        expect(fn () => $handlers['canvas.action.invoke']([...$request, 'actionName' => 'format']))->toThrow(function (JsonRpcException $exception) {
+            expect($exception->code)->toBe(-32603)
+                ->and($exception->data)->toBe(['code' => 'canvas_handler_error', 'message' => 'provider crashed']);
+        });
+    });
 });
