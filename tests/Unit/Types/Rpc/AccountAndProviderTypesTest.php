@@ -13,7 +13,7 @@ use Revolution\Copilot\Types\Rpc\AccountLoginRequest;
 use Revolution\Copilot\Types\Rpc\AccountLoginResult;
 use Revolution\Copilot\Types\Rpc\AccountLogoutRequest;
 use Revolution\Copilot\Types\Rpc\AccountLogoutResult;
-use Revolution\Copilot\Types\Rpc\AuthInfo;
+use Revolution\Copilot\Types\Rpc\AuthIdentity;
 use Revolution\Copilot\Types\Rpc\ProviderAddRequest;
 use Revolution\Copilot\Types\Rpc\ProviderAddResult;
 use Revolution\Copilot\Types\SessionConfig;
@@ -186,21 +186,25 @@ describe('AccountLogoutRequest', function () {
             'authInfo' => [
                 'host' => 'https://github.com',
                 'type' => 'token',
-                'token' => 'gho_token',
+                'login' => 'octocat',
             ],
         ]);
 
-        expect($request->authInfo)->toBeInstanceOf(AuthInfo::class)
-            ->and($request->authInfo->host)->toBe('https://github.com');
+        expect($request->authInfo)->toBeInstanceOf(AuthIdentity::class)
+            ->and($request->authInfo->host)->toBe('https://github.com')
+            ->and($request->toArray())->toBe([
+                'authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat'],
+            ]);
     });
 
     it('roundtrips via array', function () {
-        $authInfo = new AuthInfo(host: 'https://github.com', type: AuthInfoType::TOKEN, token: 'gho_token');
+        $authInfo = new AuthIdentity(host: 'https://github.com', type: AuthInfoType::TOKEN, login: 'octocat');
         $request = new AccountLogoutRequest(authInfo: $authInfo);
         $array = $request->toArray();
 
-        expect($array)->toHaveKey('authInfo')
-            ->and($array['authInfo']['host'])->toBe('https://github.com');
+        expect($array)->toBe([
+            'authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat'],
+        ]);
     });
 });
 
@@ -223,13 +227,15 @@ describe('AccountLogoutResult', function () {
 
 describe('AccountGetCurrentAuthResult', function () {
     it('can be created with all fields', function () {
-        $result = AccountGetCurrentAuthResult::fromArray([
+        $data = [
             'authErrors' => ['error1', 'error2'],
-            'authInfo' => ['host' => 'https://github.com', 'type' => 'token'],
-        ]);
+            'authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat', 'envVar' => 'GH_TOKEN', 'registrationId' => 'registration', 'copilotUser' => ['active' => true]],
+        ];
+        $result = AccountGetCurrentAuthResult::fromArray($data);
 
         expect($result->authErrors)->toBe(['error1', 'error2'])
-            ->and($result->authInfo)->toBeInstanceOf(AuthInfo::class);
+            ->and($result->authInfo)->toBeInstanceOf(AuthIdentity::class)
+            ->and($result->toArray())->toBe($data);
     });
 
     it('defaults to nulls', function () {
@@ -247,17 +253,44 @@ describe('AccountGetCurrentAuthResult', function () {
         $result = AccountGetCurrentAuthResult::fromArray(['authErrors' => ['err']]);
         expect($result->toArray()['authErrors'])->toBe(['err']);
     });
+
+    it('handles a null auth identity', function () {
+        $result = AccountGetCurrentAuthResult::fromArray(['authInfo' => null]);
+
+        expect($result->authInfo)->toBeNull()
+            ->and($result->toArray())->toBe([]);
+    });
 });
 
 describe('AccountAllUsers', function () {
     it('can be created from array', function () {
-        $user = AccountAllUsers::fromArray([
-            'authInfo' => ['host' => 'https://github.com', 'type' => 'token'],
+        $data = [
+            'authInfo' => ['type' => 'token', 'host' => 'https://github.com', 'login' => 'octocat'],
             'token' => 'gho_token',
-        ]);
+        ];
+        $user = AccountAllUsers::fromArray($data);
 
-        expect($user->authInfo)->toBeInstanceOf(AuthInfo::class)
-            ->and($user->token)->toBe('gho_token');
+        expect($user->authInfo)->toBeInstanceOf(AuthIdentity::class)
+            ->and($user->token)->toBe('gho_token')
+            ->and($user->toArray())->toBe($data);
+    });
+
+    describe('account auth identities', function () {
+        it('does not retain credential fields from array input', function (string $class) {
+            $data = [
+                'authInfo' => [
+                    'type' => 'token',
+                    'host' => 'https://github.com',
+                    'token' => 'example-token',
+                    'hmac' => 'example-hmac',
+                    'apiKey' => 'example-key',
+                ],
+            ];
+
+            expect($class::fromArray($data)->toArray())->toBe([
+                'authInfo' => ['type' => 'token', 'host' => 'https://github.com'],
+            ]);
+        })->with([AccountAllUsers::class, AccountGetCurrentAuthResult::class, AccountLogoutRequest::class]);
     });
 
     it('token is optional', function () {

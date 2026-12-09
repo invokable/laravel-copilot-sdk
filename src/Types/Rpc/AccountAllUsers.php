@@ -12,18 +12,18 @@ use Illuminate\Contracts\Support\Arrayable;
 readonly class AccountAllUsers implements Arrayable
 {
     /**
-     * @param  AuthInfo  $authInfo  Authentication information for this user.
+     * @param  AuthIdentity  $authInfo  Credential-free authentication identity for this user.
      * @param  ?string  $token  Associated token, if available.
      */
     public function __construct(
-        public AuthInfo $authInfo,
+        public AuthIdentity $authInfo,
         public ?string $token = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
         return new self(
-            authInfo: AuthInfo::fromArray($data['authInfo'] ?? []),
+            authInfo: AuthIdentity::fromArray($data['authInfo'] ?? []),
             token: $data['token'] ?? null,
         );
     }
