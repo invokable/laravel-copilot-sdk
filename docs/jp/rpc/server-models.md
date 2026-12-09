@@ -31,6 +31,16 @@ Copilot::client()->rpc()->tools()->list();
 $accounts = Copilot::client()->rpc()->account()->list();
 $authProviders = Copilot::client()->rpc()->account()->authProvider()->list();
 
+// authInfoは資格情報を含まないAuthIdentity（未認証時はnull）
+$currentAuth = Copilot::client()->rpc()->account()->getCurrentAuth();
+$users = Copilot::client()->rpc()->account()->getAllUsers();
+if ($currentAuth->authInfo !== null) {
+    Copilot::client()->rpc()->account()->logout([
+        'authInfo' => $currentAuth->authInfo->toArray(),
+    ]);
+}
+// getAllUsersの各要素はauthInfoとは別にtokenを持つ場合がある
+
 Copilot::client()->rpc()->account()->getQuota();
 // セッションごとのGitHubトークンで取得
 Copilot::client()->rpc()->account()->getQuota(new AccountGetQuotaRequest(gitHubToken: $token));
