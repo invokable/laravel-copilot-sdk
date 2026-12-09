@@ -612,6 +612,9 @@ $config = new SessionConfig(
 use Revolution\Copilot\Types\Rpc\ManagedMcpServerConfig;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
 use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicy;
+use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicyFilesystem;
+use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicyFilesystemPlatform;
+use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicyFilesystemPlatforms;
 use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicyNetwork;
 
 $config = new SessionConfig(
@@ -625,6 +628,14 @@ $config = new SessionConfig(
     sandboxConfig: new SandboxConfig(
         enabled: true,
         userPolicy: new SandboxConfigUserPolicy(
+            filesystem: new SandboxConfigUserPolicyFilesystem(
+                enumeratePaths: ['/shared'],
+                platforms: new SandboxConfigUserPolicyFilesystemPlatforms(
+                    linux: new SandboxConfigUserPolicyFilesystemPlatform(
+                        readwritePaths: ['/tmp/work'],
+                    ),
+                ),
+            ),
             network: new SandboxConfigUserPolicyNetwork(
                 allowedHosts: ['api.example.com'],
                 extraCaCertificates: ['/path/to/ca.pem'],
@@ -633,6 +644,8 @@ $config = new SessionConfig(
     ),
 );
 ```
+
+`platforms`では実行OS（`windows` / `linux` / `macos`）ごとにファイルシステムルールを追加できます。`enumeratePaths`はディレクトリの列挙だけを許可し、ファイルの読み取りは許可しません。後者は`filesystem_enumeration`機能を持つWindowsホストでのみ有効です。
 
 `extraCaCertificates`は、組み込みプロキシ経由の通信でシステムルートに加えて信頼する公開CA証明書のPEMファイルの絶対パスです。組み込みプロキシが有効な場合にのみ適用されます。信頼できるCAのみを指定し、秘密鍵を含めないでください。
 
