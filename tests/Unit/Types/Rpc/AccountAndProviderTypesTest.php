@@ -275,24 +275,6 @@ describe('AccountAllUsers', function () {
             ->and($user->toArray())->toBe($data);
     });
 
-    describe('account auth identities', function () {
-        it('does not retain credential fields from array input', function (string $class) {
-            $data = [
-                'authInfo' => [
-                    'type' => 'token',
-                    'host' => 'https://github.com',
-                    'token' => 'example-token',
-                    'hmac' => 'example-hmac',
-                    'apiKey' => 'example-key',
-                ],
-            ];
-
-            expect($class::fromArray($data)->toArray())->toBe([
-                'authInfo' => ['type' => 'token', 'host' => 'https://github.com'],
-            ]);
-        })->with([AccountAllUsers::class, AccountGetCurrentAuthResult::class, AccountLogoutRequest::class]);
-    });
-
     it('token is optional', function () {
         $user = AccountAllUsers::fromArray([
             'authInfo' => ['host' => 'https://github.com', 'type' => 'token'],
@@ -301,6 +283,24 @@ describe('AccountAllUsers', function () {
         expect($user->token)->toBeNull();
         expect($user->toArray())->not->toHaveKey('token');
     });
+});
+
+describe('account auth identities', function () {
+    it('does not retain credential fields from array input', function (string $class) {
+        $data = [
+            'authInfo' => [
+                'type' => 'token',
+                'host' => 'https://github.com',
+                'token' => 'example-token',
+                'hmac' => 'example-hmac',
+                'apiKey' => 'example-key',
+            ],
+        ];
+
+        expect($class::fromArray($data)->toArray())->toBe([
+            'authInfo' => ['type' => 'token', 'host' => 'https://github.com'],
+        ]);
+    })->with([AccountAllUsers::class, AccountGetCurrentAuthResult::class, AccountLogoutRequest::class]);
 });
 
 describe('ProviderAddResult', function () {
