@@ -107,4 +107,18 @@ describe('TraceContext', function () {
 
         expect(TraceContext::get())->toBe([]);
     });
+
+    it('swallows OpenTelemetry runtime errors when reported as available', function () {
+        // Simulates OTel being present but failing at runtime (the Globals class is absent here)
+        $context = new class extends TraceContext
+        {
+            public static function isOpenTelemetryAvailable(): bool
+            {
+                return true;
+            }
+        };
+
+        expect($context::get())->toBe([])
+            ->and($context::restore('00-abc123-def456-01'))->toBeNull();
+    });
 });
