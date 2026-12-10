@@ -24,6 +24,58 @@ const SDK_SYNC_CLIENT_OPTION_EXCLUSIONS = [
 ];
 
 /**
+ * Upstream session options are grouped (tools, agents, mcp, ...), while the
+ * local SessionConfig/ResumeSessionConfig flatten the members under their own
+ * names. Group members are compared by name; this map records the members
+ * whose local property name differs, keyed by "group.member".
+ */
+const SDK_SYNC_SESSION_OPTION_ALIASES = [
+    'inference.capabilities' => 'modelCapabilities',
+    'experiments.flags' => 'featureFlags',
+    'experiments.assignments' => 'expAssignments',
+    'tools.definitions' => 'tools',
+    'tools.search' => 'toolSearch',
+    'canvases.definitions' => 'canvases',
+    'canvases.requestRenderer' => 'requestCanvasRenderer',
+    'canvases.provider' => 'canvasProvider',
+    'canvases.open' => 'openCanvases',
+    'extensions.enabled' => 'requestExtensions',
+    'extensions.sdkPath' => 'extensionSdkPath',
+    'extensions.identity' => 'extensionInfo',
+    'agents.localDiscoveryOnly' => 'customAgentsLocalOnly',
+    'agents.definitions' => 'customAgents',
+    'agents.default' => 'defaultAgent',
+    'agents.selected' => 'agent',
+    'agents.directories' => 'agentDirectories',
+    'skills.directories' => 'skillDirectories',
+    'skills.enabled' => 'enableSkills',
+    'skills.provider' => 'skillProvider',
+    'github.telemetryEnabled' => 'enableSessionTelemetry',
+    'github.mcp' => 'githubMcpToolConfig',
+    'github.token' => 'gitHubToken',
+    'github.tokenProvider' => 'gitHubTokenProvider',
+    'github.fetchManagedSettings' => 'enableManagedSettings',
+    'filesystem.trackFileChanges' => 'enableFileChangeTracking',
+    'execution.limits' => 'sessionLimits',
+    'instructions.directories' => 'instructionDirectories',
+    'instructions.organizationText' => 'organizationCustomInstructions',
+    'instructions.onDemandDiscovery' => 'enableOnDemandInstructionDiscovery',
+    'permissions.onRequest' => 'onPermissionRequest',
+    'permissions.mode' => 'permissionMode',
+    'mcp.onAuthRequest' => 'onMcpAuthRequest',
+    'mcp.enableApps' => 'enableMcpApps',
+    'mcp.oauthTokenStorage' => 'mcpOAuthTokenStorage',
+    'mcp.servers' => 'mcpServers',
+    'mcp.disabledServers' => 'disabledMcpServers',
+    'hooks.handlers' => 'hooks',
+    'hooks.directories' => 'hookDirectories',
+    'hooks.enableRepositoryHooks' => 'enableFileHooks',
+    'plugins.directories' => 'pluginDirectories',
+    'state.enableCrossSessionStore' => 'enableSessionStore',
+    'cloud.repository' => 'cloud',
+];
+
+/**
  * Structural candidates only: the workflow must verify semantics before filing tasks.
  * Runs without Composer, Laravel bootstrapping, or loading the inspected PHP classes.
  */
@@ -43,11 +95,12 @@ final class SdkSyncAudit
             $rpcMethodAnalysis['method_scopes'],
         );
         return [
-            'schema_version' => 5,
-            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, and hooks are compared structurally. Type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream options are grouped: session options are compared as CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) against the local SessionConfig/ResumeSessionConfig, and top-level upstream option names are group names whose members live in nested option interfaces.',
+            'schema_version' => 6,
+            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, and hooks are compared structurally. Type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream session options are grouped: CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) are compared against the local SessionConfig/ResumeSessionConfig by expanding each group interface (types ending in Options) into its members, which the local config classes flatten under their own names; renamed members are mapped through session_option_aliases, and missing group members are reported as "group.member".',
             'rpc_method_exclusions' => SDK_SYNC_RPC_METHOD_EXCLUSIONS,
             'rpc_method_inclusions' => SDK_SYNC_RPC_METHOD_INCLUSIONS,
             'client_option_exclusions' => SDK_SYNC_CLIENT_OPTION_EXCLUSIONS,
+            'session_option_aliases' => SDK_SYNC_SESSION_OPTION_ALIASES,
             'rpc_api_coverage' => $rpcApis['coverage'],
             'missing_rpc_apis' => $rpcApis['missing'],
             'rpc_methods' => $rpcMethodAnalysis['methods'],
@@ -210,14 +263,135 @@ final class SdkSyncAudit
         return $this->names($this->phpCode($path), '/\bpublic\s+(?:readonly\s+)?[\w\\\\|?]+\s+\$(\w+)/');
     }
 
+    /**
+     * Top-level property names of an interface mapped to their declared type
+     * text (first line only), following extends. Unlike interfaceProperties()
+     * this keeps the type so grouped options can be expanded.
+     */
+    private function interfacePropertyTypes(string $source, string $name, array $ancestors = []): array
+    {
+        if (in_array($name, $ancestors, true)) {
+            throw new RuntimeException("Cyclic interface inheritance: $name");
+        }
+
+        $source = $this->withoutComments($source);
+        $pattern = '/\binterface\s+'.preg_quote($name, '/').'\b\s*(?:extends\s+([\w,\s]+))?\s*\{/';
+        $body = $this->block($source, $pattern);
+        preg_match($pattern, $source, $declaration);
+        $properties = [];
+
+        foreach (preg_split('/[\s,]+/', trim($declaration[1] ?? ''), flags: PREG_SPLIT_NO_EMPTY) as $parent) {
+            $properties = [...$properties, ...$this->interfacePropertyTypes($source, $parent, [...$ancestors, $name])];
+        }
+
+        $depth = 0;
+
+        foreach (explode("\n", $body) as $line) {
+            if ($depth === 0 && preg_match('/^\s*(?:readonly\s+)?(\w+)\??\s*:\s*(.+)$/', $line, $match)) {
+                $properties[$match[1]] = rtrim(trim($match[2]), ';');
+            }
+
+            $structure = preg_replace('/"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'/', '', $line);
+            $depth += substr_count($structure, '{') + substr_count($structure, '(') + substr_count($structure, '[')
+                - substr_count($structure, '}') - substr_count($structure, ')') - substr_count($structure, ']');
+        }
+
+        if ($properties === []) {
+            throw new RuntimeException("No properties found in $name");
+        }
+
+        return $properties;
+    }
+
+    /**
+     * Member names of an object type declared in types.ts, as either an
+     * interface (following extends) or an object type alias. Returns null
+     * when the type is not declared as an object type there.
+     */
+    private function objectTypeMembers(string $source, string $name): ?array
+    {
+        $source = $this->withoutComments($source);
+
+        if (preg_match('/\binterface\s+'.preg_quote($name, '/').'\b/', $source)) {
+            return array_keys($this->interfacePropertyTypes($source, $name));
+        }
+
+        $pattern = '/\btype\s+'.preg_quote($name, '/').'\s*=\s*\{/';
+
+        if (! preg_match($pattern, $source)) {
+            return null;
+        }
+
+        $body = $this->block($source, $pattern);
+        $members = [];
+        $depth = 0;
+
+        foreach (explode("\n", $body) as $line) {
+            if ($depth === 0 && preg_match('/^\s*(?:readonly\s+)?(\w+)\??\s*:/', $line, $match)) {
+                $members[] = $match[1];
+            }
+
+            $structure = preg_replace('/"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'/', '', $line);
+            $depth += substr_count($structure, '{') + substr_count($structure, '(') + substr_count($structure, '[')
+                - substr_count($structure, '}') - substr_count($structure, ')') - substr_count($structure, ']');
+        }
+
+        return $members === [] ? null : array_values(array_unique($members));
+    }
+
     private function config(string $types, string $upstreamName, string $localName): array
     {
         $path = "src/Types/$localName.php";
+        $local = $this->phpProperties($path);
+        $localSet = array_fill_keys($local, true);
+        $missing = [];
+        $matchedLocal = [];
+
+        foreach ($this->interfacePropertyTypes($types, $upstreamName) as $name => $type) {
+            // Grouped options (tools, agents, mcp, ...) live in nested
+            // interfaces whose members the local config classes flatten.
+            // Comparing only the group name would hide new members, so
+            // expand the group and compare member by member.
+            $members = preg_match('/^\w+Options$/', $type)
+                ? $this->objectTypeMembers($types, $type)
+                : null;
+
+            if ($members === null) {
+                if (isset($localSet[$name])) {
+                    $matchedLocal[$name] = true;
+                } else {
+                    $missing[] = $name;
+                }
+
+                continue;
+            }
+
+            foreach ($members as $member) {
+                $alias = SDK_SYNC_SESSION_OPTION_ALIASES["$name.$member"] ?? null;
+
+                if ($alias !== null) {
+                    if (isset($localSet[$alias])) {
+                        $matchedLocal[$alias] = true;
+                    } else {
+                        $missing[] = "$name.$member";
+                    }
+                } elseif (isset($localSet[$member])) {
+                    $matchedLocal[$member] = true;
+                } else {
+                    $missing[] = "$name.$member";
+                }
+            }
+        }
+
+        sort($missing);
+        $localOnly = array_values(array_diff($local, array_keys($matchedLocal)));
+        sort($localOnly);
 
         return [
             'upstream' => 'copilot-sdk/nodejs/src/types.ts#'.$upstreamName,
             'local' => $path,
-            ...$this->difference($this->interfaceProperties($types, $upstreamName), $this->phpProperties($path)),
+            'missing' => $missing,
+            'local_only' => $localOnly,
         ];
     }
 
