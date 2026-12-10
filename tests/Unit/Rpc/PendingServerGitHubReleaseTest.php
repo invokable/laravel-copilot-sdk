@@ -8,6 +8,7 @@ use Revolution\Copilot\Enums\GitHubReleaseQuery;
 use Revolution\Copilot\Enums\GitHubReleaseUpdateChannel;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\ServerRpc;
+use Revolution\Copilot\Types\Rpc\GitHubReleaseDownloadAssetRequest;
 use Revolution\Copilot\Types\Rpc\GitHubReleaseDownloadProgressRequest;
 use Revolution\Copilot\Types\Rpc\GitHubReleaseLookupRequest;
 use Revolution\Copilot\Types\Rpc\GitHubReleaseSnapshotRequest;
@@ -100,5 +101,34 @@ describe('PendingServerGitHubRelease', function () {
             ->and($download->path)->toBe('/tmp/release/demo.zip')
             ->and($progress->receivedBytes)->toBe(512)
             ->and($progress->totalBytes)->toBe(2048);
+    });
+
+    it('forwards connection account and conflicting fields for typed and array requests', function () {
+        $lookup = [
+            'requestId' => 42,
+            'query' => 'tag',
+            'authInfo' => ['type' => 'gh-cli'],
+            'connectionAccount' => true,
+        ];
+        $download = [
+            'requestId' => 44,
+            'assetUrl' => 'https://example.com/asset',
+            'authInfo' => ['type' => 'gh-cli'],
+            'snapshotRequestId' => 43,
+            'connectionAccount' => true,
+        ];
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->twice()
+            ->with('gitHubRelease.lookup', $lookup)
+            ->andReturn(['kind' => 'found']);
+        $client->shouldReceive('request')->twice()
+            ->with('gitHubRelease.downloadAsset', $download)
+            ->andReturn(['kind' => 'downloaded']);
+
+        $release = (new ServerRpc($client))->gitHubRelease();
+        $release->lookup($lookup);
+        $release->lookup(GitHubReleaseLookupRequest::fromArray($lookup));
+        $release->downloadAsset($download);
+        $release->downloadAsset(GitHubReleaseDownloadAssetRequest::fromArray($download));
     });
 });

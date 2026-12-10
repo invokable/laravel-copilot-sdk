@@ -58,6 +58,8 @@ describe('GitHub release requests', function () {
     it('omits absent optional authentication and version fields', function () {
         expect((new GitHubReleaseLookupRequest(15, GitHubReleaseQuery::LatestStable))->toArray())
             ->toBe(['requestId' => 15, 'query' => 'latest-stable'])
+            ->and((new GitHubReleaseDownloadAssetRequest(17, 'https://example.com/asset'))->toArray())
+            ->toBe(['requestId' => 17, 'assetUrl' => 'https://example.com/asset'])
             ->and((new GitHubReleaseSnapshotRequest(16, GitHubReleaseUpdateChannel::Stable, '1.0.0'))->toArray())
             ->toBe([
                 'requestId' => 16,
@@ -65,6 +67,28 @@ describe('GitHub release requests', function () {
                 'buildVersion' => '1.0.0',
             ]);
     });
+
+    it('round-trips the connection account option without removing other authentication fields', function (bool $connectionAccount) {
+        $lookup = [
+            'requestId' => 15,
+            'query' => 'tag',
+            'authInfo' => ['type' => 'gh-cli'],
+            'value' => 'v1.2.3',
+            'connectionAccount' => $connectionAccount,
+        ];
+        $download = [
+            'requestId' => 17,
+            'assetUrl' => 'https://example.com/asset',
+            'authInfo' => ['type' => 'gh-cli'],
+            'snapshotRequestId' => 16,
+            'connectionAccount' => $connectionAccount,
+        ];
+
+        expect(GitHubReleaseLookupRequest::fromArray($lookup)->connectionAccount)->toBe($connectionAccount)
+            ->and(GitHubReleaseLookupRequest::fromArray($lookup)->toArray())->toBe($lookup)
+            ->and(GitHubReleaseDownloadAssetRequest::fromArray($download)->connectionAccount)->toBe($connectionAccount)
+            ->and(GitHubReleaseDownloadAssetRequest::fromArray($download)->toArray())->toBe($download);
+    })->with([true, false]);
 });
 
 describe('GitHub release results', function () {
