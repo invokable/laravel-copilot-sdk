@@ -29,3 +29,44 @@ $lookup = $repository->lookupBranchPullRequest([
     'includeClosed' => false,
 ]);
 ```
+
+## gitHubRelease
+
+`gitHubRelease()->lookup()`でリリースを検索し、結果の`releaseJson`に含まれるアセットの`browser_download_url`を`downloadAsset()`に渡せます。各操作には`allocateRequestId()`で取得した別々のIDが必要です。このAPIは実験的です。
+
+```php
+use Revolution\Copilot\Enums\GitHubReleaseDownloadKind;
+use Revolution\Copilot\Enums\GitHubReleaseLookupKind;
+use Revolution\Copilot\Facades\Copilot;
+
+// gitHubRelease
+$release = Copilot::client()->rpc()->gitHubRelease();
+$lookup = $release->lookup([
+    'requestId' => $release->allocateRequestId()->requestId,
+    'query' => 'tag',
+    'value' => 'v1.2.3',
+    'connectionAccount' => true,
+]);
+
+if ($lookup->kind === GitHubReleaseLookupKind::Found && $lookup->releaseJson !== null) {
+    $data = json_decode($lookup->releaseJson, true, flags: JSON_THROW_ON_ERROR);
+    $assetUrl = $data['assets'][0]['browser_download_url'] ?? null;
+
+    if ($assetUrl !== null) {
+        $download = $release->downloadAsset([
+            'requestId' => $release->allocateRequestId()->requestId,
+            'assetUrl' => $assetUrl,
+            'connectionAccount' => true,
+        ]);
+
+        if ($download->kind === GitHubReleaseDownloadKind::Downloaded && $download->path !== null) {
+            // ダウンロードしたファイルを使用し、不要になったら削除する
+            unlink($download->path);
+        }
+    }
+}
+```
+
+`connectionAccount: true`は`getSnapshot()`と同様に、この接続で選択中のアカウントを`authInfo`の代わりに使います。`authInfo`とは排他で、ダウンロードでは`snapshotRequestId`とも排他です。Laravel SDKはこれらをローカルで検証せず、そのままランタイムへ渡します。
+
+ログイン拒否や失効などでアカウントを取得できない場合、検索は標準の環境トークンを使い、それもなければ認証なしで続行します。ダウンロードは匿名で続行します。アカウントの取得後に失効した場合、ダウンロードはフォールバックせず失敗します。省略時は従来どおりの動作で、公開リリースの検索・ダウンロードは匿名でも可能です。ダウンロード先は対応するリポジトリのHTTPSリリースURLである必要があり、完了したファイルは呼び出し側で削除してください。

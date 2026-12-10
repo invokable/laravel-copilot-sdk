@@ -16,6 +16,7 @@ readonly class GitHubReleaseLookupRequest implements Arrayable
         public GitHubReleaseQuery $query,
         public mixed $authInfo = null,
         public ?string $value = null,
+        public ?bool $connectionAccount = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -25,6 +26,7 @@ readonly class GitHubReleaseLookupRequest implements Arrayable
             query: GitHubReleaseQuery::from(Arr::string($data, 'query', '')),
             authInfo: $data['authInfo'] ?? null,
             value: isset($data['value']) ? Arr::string($data, 'value') : null,
+            connectionAccount: isset($data['connectionAccount']) ? Arr::boolean($data, 'connectionAccount') : null,
         );
     }
 
@@ -35,6 +37,7 @@ readonly class GitHubReleaseLookupRequest implements Arrayable
             'query' => $this->query->value,
             'authInfo' => $this->authInfo,
             'value' => $this->value,
+            'connectionAccount' => $this->connectionAccount,
         ], static fn ($field): bool => $field !== null);
     }
 }

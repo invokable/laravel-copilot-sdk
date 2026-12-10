@@ -16,6 +16,7 @@ readonly class GitHubReleaseDownloadAssetRequest implements Arrayable
         public mixed $authInfo = null,
         public ?string $expectedSha256 = null,
         public ?int $snapshotRequestId = null,
+        public ?bool $connectionAccount = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -26,6 +27,7 @@ readonly class GitHubReleaseDownloadAssetRequest implements Arrayable
             authInfo: $data['authInfo'] ?? null,
             expectedSha256: isset($data['expectedSha256']) ? Arr::string($data, 'expectedSha256') : null,
             snapshotRequestId: isset($data['snapshotRequestId']) ? Arr::integer($data, 'snapshotRequestId') : null,
+            connectionAccount: isset($data['connectionAccount']) ? Arr::boolean($data, 'connectionAccount') : null,
         );
     }
 
@@ -37,6 +39,7 @@ readonly class GitHubReleaseDownloadAssetRequest implements Arrayable
             'authInfo' => $this->authInfo,
             'expectedSha256' => $this->expectedSha256,
             'snapshotRequestId' => $this->snapshotRequestId,
+            'connectionAccount' => $this->connectionAccount,
         ], static fn ($value): bool => $value !== null);
     }
 }
