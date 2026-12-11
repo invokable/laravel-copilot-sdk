@@ -527,6 +527,19 @@ $config = new SessionConfig(programmaticToolCalling: ['enabled' => true]);
 
 この設定は永続化されません。ランタイム再起動後やcold resume時は、`ResumeSessionConfig`または配列で再指定してください。
 
+## リクエストごとのモデルターン数
+
+`maxToolTurns`で、1リクエストあたりの最大論理モデルターン数を設定できます。`0`を指定すると主要モデルは呼び出されません。指定可能な範囲は0〜4294967295です。
+
+```php
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(maxToolTurns: 10);
+// 配列でも指定できます: ['maxToolTurns' => 10]
+```
+
+セッション再開時も`ResumeSessionConfig`または配列で同じキーを指定できます。
+
 ## Autopilot の自動継続設定
 
 `autopilot`でAutopilotモード中の自動継続ポリシーを設定できます。セッションモード自体は変更しません。新規SDKセッションでは、省略時に自動継続が有効になり、`maxContinues`は5です。`0`を指定すると通常の自動継続を無効にできます。

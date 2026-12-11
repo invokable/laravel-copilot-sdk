@@ -982,6 +982,48 @@ describe('Client', function () {
             ->and($resumed->id())->toBe('resumed-autopilot-session');
     });
 
+    it('forwards maxToolTurns for typed and array session configurations', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach ([0, 10, 4294967295, null] as $value) {
+            foreach (['session.create', 'session.resume'] as $method) {
+                $rpc->shouldReceive('request')
+                    ->with($method, Mockery::on(fn (array $params) => $value === null
+                        ? ! array_key_exists('maxToolTurns', $params)
+                        : ($params['maxToolTurns'] ?? null) === $value))
+                    ->twice()
+                    ->andReturn(['sessionId' => 'test-session']);
+            }
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([0, 10, 4294967295, null] as $value) {
+            $client->createSession(new SessionConfig(onPermissionRequest: PermissionHandler::approveAll(), maxToolTurns: $value));
+            $client->createSession(['onPermissionRequest' => PermissionHandler::approveAll(), 'maxToolTurns' => $value]);
+            $client->resumeSession('test-session', new ResumeSessionConfig(onPermissionRequest: PermissionHandler::approveAll(), maxToolTurns: $value));
+            $client->resumeSession('test-session', ['onPermissionRequest' => PermissionHandler::approveAll(), 'maxToolTurns' => $value]);
+        }
+    });
+
+    it('rejects invalid maxToolTurns in array session configurations before sending requests', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')->never();
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([-1, 4294967296, 1.5, '10', true] as $value) {
+            $config = ['onPermissionRequest' => PermissionHandler::approveAll(), 'maxToolTurns' => $value];
+            expect(fn () => $client->createSession($config))->toThrow(InvalidArgumentException::class, 'maxToolTurns')
+                ->and(fn () => $client->resumeSession('test-session', $config))->toThrow(InvalidArgumentException::class, 'maxToolTurns');
+        }
+    });
+
     it('omits autopilot when creating and resuming sessions without it', function () {
         $rpc = Mockery::mock(JsonRpcClient::class);
         $rpc->shouldReceive('request')

@@ -682,6 +682,20 @@ describe('ResumeSessionConfig', function () {
         expect($config->toArray())->not->toHaveKey('featureFlags');
     });
 
+    it('round-trips valid maxToolTurns and rejects out-of-range values', function () {
+        foreach ([0, 10, 4294967295] as $value) {
+            expect((new ResumeSessionConfig(maxToolTurns: $value))->toArray())->toHaveKey('maxToolTurns', $value)
+                ->and(ResumeSessionConfig::fromArray(['maxToolTurns' => $value])->toArray())->toHaveKey('maxToolTurns', $value);
+        }
+
+        expect((new ResumeSessionConfig)->toArray())->not->toHaveKey('maxToolTurns');
+
+        foreach ([-1, 4294967296] as $value) {
+            expect(fn () => new ResumeSessionConfig(maxToolTurns: $value))->toThrow(InvalidArgumentException::class)
+                ->and(fn () => ResumeSessionConfig::fromArray(['maxToolTurns' => $value]))->toThrow(InvalidArgumentException::class);
+        }
+    });
+
     it('round-trips permission mode and omits an unset mode', function () {
         foreach ([
             [PermissionMode::Manual, 'manual'],

@@ -928,6 +928,7 @@ class Client implements CopilotClient
                 'excludedBuiltinAgents' => $config['excludedBuiltinAgents'] ?? null,
                 'includedBuiltinAgents' => $config['includedBuiltinAgents'] ?? null,
                 'sessionLimits' => $this->normalizeArrayableValue($config['sessionLimits'] ?? null),
+                'maxToolTurns' => $this->validateMaxToolTurns($config['maxToolTurns'] ?? null),
                 'enableManagedSettings' => $config['enableManagedSettings'] ?? null,
                 'excludedManagedSettings' => $config['excludedManagedSettings'] ?? null,
                 'enforceManagedModelDefaults' => $config['enforceManagedModelDefaults'] ?? null,
@@ -1234,6 +1235,7 @@ class Client implements CopilotClient
                 'excludedBuiltinAgents' => $config['excludedBuiltinAgents'] ?? null,
                 'includedBuiltinAgents' => $config['includedBuiltinAgents'] ?? null,
                 'sessionLimits' => $this->normalizeArrayableValue($config['sessionLimits'] ?? null),
+                'maxToolTurns' => $this->validateMaxToolTurns($config['maxToolTurns'] ?? null),
                 'enableManagedSettings' => $config['enableManagedSettings'] ?? null,
                 'excludedManagedSettings' => $config['excludedManagedSettings'] ?? null,
                 'enforceManagedModelDefaults' => $config['enforceManagedModelDefaults'] ?? null,
@@ -1361,6 +1363,15 @@ class Client implements CopilotClient
         $options = array_filter($options, fn ($value) => $value !== null);
 
         return $options === [] ? null : $options;
+    }
+
+    private function validateMaxToolTurns(mixed $value): ?int
+    {
+        if ($value !== null && (! is_int($value) || $value < 0 || $value > 4294967295)) {
+            throw new InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
+        }
+
+        return $value;
     }
 
     private function normalizeArrayableValue(mixed $value): mixed
