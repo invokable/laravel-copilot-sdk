@@ -67,3 +67,29 @@ $signedOut = Copilot::client()->rpc()->account()->logoutCurrent();
 // tools largeOutput (experimental: 期限切れの大きなツール出力の整理)
 Copilot::client()->rpc()->tools()->largeOutput()->cleanup();
 ```
+
+## 対話型ログイン（experimental）
+
+`account()->authenticate()`は接続所有の認証フローです。`begin()`はプロバイダーに接続せず、アカウントも選択しません。`advance()`で返されたstepを処理して進め、完了するとアカウントが保存されますが、有効化や既定設定はされません。
+
+```php
+// account.authenticate: GitHubのデバイスコード認証
+$authenticate = Copilot::client()->rpc()->account()->authenticate();
+$flow = $authenticate->begin(['kind' => 'gitHub', 'method' => 'device-code']);
+$step = $authenticate->advance(['flowId' => $flow->flowId]);
+
+// stepのkindに応じてURLを開く、デバイスコードを表示するなどして、
+// completedまたはfailedになるまで同じflowIdでadvance()を呼ぶ
+// plaintext-consent-requiredの後はユーザーの判断をallowPlaintextに明示する
+if ($step->toArray()['kind'] === 'plaintext-consent-required') {
+    $step = $authenticate->advance([
+        'flowId' => $flow->flowId,
+        'allowPlaintext' => $userConsent,
+    ]);
+}
+
+// 進行中のフローを中止する場合（保存済みアカウントは取り消されない）
+$authenticate->cancel($flow);
+```
+
+`allowPlaintext`は`plaintext-consent-required`の後にのみ指定してください。`open-url`、`device-code`、`plaintext-consent-required`、`completed`、`failed`の各stepを処理します。`completed`には`account`、`failed`には`reason`と`message`が含まれます。`entraEmu`と`microsoft365Copilot`では、`account()->list()`で確認した保存済みの`baseAccountId`を指定します。認証完了後にセッションで使うには、[セッションのaccount](session-activity.md)で明示的に選択します。

@@ -215,31 +215,14 @@ foreach ($accounts as $account) {
 }
 ```
 
-ServerRpcの`account()->list()`は、接続で利用可能なアカウントを資格情報を含めずに返します。保存済みのIDや現在利用できない認証情報のアカウントも含まれる場合があります。`accountId`は不透明な識別子です。対話型ログインで保存済みのベースアカウントを再利用するときは、`account()->list()`で確認した対応する`accountId`を`AuthLoginBeginRequest`に渡します。
+ServerRpcの`account()->list()`は、接続で利用可能なアカウントを資格情報を含めずに返します。保存済みのIDや現在利用できない認証情報のアカウントも含まれる場合があります。`accountId`は不透明な識別子です。`entraEmu`または`microsoft365Copilot`の認証では、一覧で確認したベースアカウントのIDを`baseAccountId`に指定します。
 
 ```php
-use Revolution\Copilot\Enums\AuthLoginMode;
-use Revolution\Copilot\Enums\LoginProviderKind;
-use Revolution\Copilot\Types\Rpc\AuthLoginAdvanceRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginBeginRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginCancelRequest;
-
-$login = $session->rpc()->accounts()->begin(new AuthLoginBeginRequest(
-    kind: LoginProviderKind::ENTRA,
-    mode: AuthLoginMode::Default,
-));
-
-// 選択UIを表示する場合はmodeをAuthLoginMode::SelectAccountにし、accountIdは渡さない
-// 保存済みベースアカウントを再利用する場合は、account()->list()で確認したaccountIdを指定
-
+$authenticate = Copilot::client()->rpc()->account()->authenticate();
+$flow = $authenticate->begin(['kind' => 'entra']);
+$step = $authenticate->advance(['flowId' => $flow->flowId]);
 // stepを処理しながら、同じflowIdでadvance()を繰り返す
-$step = $session->rpc()->accounts()->advance(new AuthLoginAdvanceRequest(
-    flowId: $login->flowId,
-    input: $userInput, // 入力が必要なstepで指定。不要なら省略可能
-));
-
-// 進行中のフローを中止
-$session->rpc()->accounts()->cancel(new AuthLoginCancelRequest(flowId: $login->flowId));
+// 進行中のフローを中止する場合: $authenticate->cancel($flow);
 ```
 
-`mode: 'default'`は通常のプロバイダー動作を使い、`mode: 'selectAccount'`はプロバイダーのアカウント選択UIを明示的に表示します。`begin()`が返す`step`に応じてユーザーにURLを開いてもらう、コードを表示する、入力を受け取るなどの処理を行い、必要に応じて`advance()`でフローを進めます。詳細なRPC例は[ログ・シェル・使用量・テレメトリ・認証](rpc/session-activity.md)と[モデル・ツール・アカウント](rpc/server-models.md)を参照してください。
+`begin()`はフローだけを作成し、`advance()`で返されるstepに応じてURLやデバイスコードを表示します。平文保存への同意を求められた場合のみ、次の`advance()`にユーザーの判断を渡します。認証完了時はアカウントが保存されますが、選択や既定設定はされません。詳細なRPC例は[モデル・ツール・アカウント](rpc/server-models.md#対話型ログインexperimental)と[ログ・シェル・使用量・テレメトリ・認証](rpc/session-activity.md)を参照してください。

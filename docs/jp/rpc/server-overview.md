@@ -10,6 +10,8 @@ ServerRpc のメソッドをカテゴリー別にまとめた概要です。使�
 
 `ping()`と`connect()`で接続を確認・開始し、`registerExtensionLaunchProvider()`で拡張機能の起動プロバイダーを登録します。モデル一覧・価格単位・組み込みカタログは`models()`、利用可能なツール一覧は`tools()`から取得できます。`account()->list()`では接続で利用可能なアカウントを、`account()->authProvider()->list()`では認証プロバイダーとサインイン対応状況を取得できます。`account()`ではクォータ、認証状態、ログイン・ログアウトも扱います。
 
+`account()->authenticate()`は接続所有の対話型認証フローを`begin()`・`advance()`・`cancel()`で操作します（experimental）。使用例は[モデル・ツール・アカウント](server-models.md#対話型ログインexperimental)を参照してください。
+
 実験的な`account()->logoutCurrent()`は現在のCopilot管理アカウントをサインアウトし、別の保存済みアカウントを直ちに選択せず、アクティブな認証情報の公開もクリアします。対象がない場合は`false`を返し、環境変数・GitHub CLI・外部ホストが管理する資格情報は変更せず拒否します。
 
 `providersConfig()->addModel()`はサーバーの保存済みプロバイダー設定にモデルを追加する実験的なRPCです。プロバイダーが未保存の場合は作成され、`providerAdded`で確認できます。永続的な操作ですが、実行中のセッションは変更しません。

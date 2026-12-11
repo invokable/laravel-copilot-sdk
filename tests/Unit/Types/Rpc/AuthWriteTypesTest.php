@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Revolution\Copilot\Types\Rpc\AuthLoginCancelRequest;
 use Revolution\Copilot\Types\Rpc\AuthWrite;
 use Revolution\Copilot\Types\Rpc\AuthWriteResult;
 
@@ -41,11 +40,5 @@ describe('AuthWriteResult', function () {
         expect($result->ok)->toBeFalse()
             ->and($result->moreUsers)->toBeNull()
             ->and($result->toArray())->toBe(['ok' => false]);
-    });
-});
-
-describe('AuthLoginCancelRequest', function () {
-    it('converts to array', function () {
-        expect((new AuthLoginCancelRequest(flowId: 'flow-1'))->toArray())->toBe(['flowId' => 'flow-1']);
     });
 });

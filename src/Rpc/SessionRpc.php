@@ -165,10 +165,10 @@ class SessionRpc
         return new PendingWorkflow($this->client, $this->sessionId);
     }
 
-    /** Experimental session account and login operations. */
-    public function accounts(): PendingSessionAccounts
+    /** Experimental session account operations. */
+    public function account(): PendingSessionAccount
     {
-        return new PendingSessionAccounts($this->client, $this->sessionId);
+        return new PendingSessionAccount($this->client, $this->sessionId);
     }
 
     /**

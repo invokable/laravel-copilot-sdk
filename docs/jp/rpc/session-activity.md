@@ -86,50 +86,24 @@ $status = $session->rpc()->gitHubAuth()->getStatus();
 // $status->statusMessage - 認証状態のメッセージ
 ```
 
-## accounts（experimental: セッションのアカウント）
+## account（experimental: セッションのアカウント）
 
-`accounts()`ではセッションで選択中のアカウントを取得し、利用可能なアカウントへの切り替えやログアウトを行います。アカウント一覧と認証プロバイダー一覧はServerRpcの`account()`から取得します。これらのRPCはexperimentalです。
+`account()`ではセッションで選択中のアカウントを取得し、保存済みアカウントへの切り替えやログアウトを行います。アカウント一覧と認証プロバイダー一覧はServerRpcの`account()`から取得します。これらのRPCはexperimentalです。
 
 ```php
-use Revolution\Copilot\Types\Rpc\AccountsSetActiveRequest;
+use Revolution\Copilot\Types\Rpc\AccountSetActiveRequest;
 
-// accounts: セッションで選択中のアカウント
-$accounts = $session->rpc()->accounts();
-$active = $accounts->getActive();
+// account: セッションで選択中のアカウント
+$account = $session->rpc()->account();
+$active = $account->getActive();
 // $active は選択中のAccount。選択されていない場合はnull
 
 // account()->list()で取得したaccountIdを使って切り替え
-$accounts->setActive(new AccountsSetActiveRequest(accountId: $accountId));
+$account->setActive(new AccountSetActiveRequest(accountId: $accountId));
+$errors = $account->lastErrors(); // 直近の認証試行の検証エラー
 
 // 現在のセッションのアカウントからログアウト
-$result = $accounts->logout();
+$account->logout();
 ```
 
-`setActive()`にはアカウントIDを指定します。`logout()`は現在のセッションのアクティブアカウントをログアウトし、別のアカウントへ自動で切り替えません。認証方法の詳細は[認証方法](../auth.md)を参照してください。
-
-## 対話型ログイン（experimental）
-
-`begin()`でログインフローを開始し、返されたstepを処理しながら`advance()`を呼び出して進めます。ログイン開始時には通常のプロバイダー動作を使う`mode: 'default'`が利用できます。アカウント選択UIを明示的に表示する場合は`mode: 'selectAccount'`を使い、この場合は`accountId`を指定しません。保存済みのベースアカウントを再利用する場合に限り、ServerRpcの`account()->list()`から確認した対応する`accountId`を渡します。進行中のフローを中止する場合は`cancel()`を呼び出します。
-
-```php
-use Revolution\Copilot\Enums\AuthLoginMode;
-use Revolution\Copilot\Enums\LoginProviderKind;
-use Revolution\Copilot\Types\Rpc\AuthLoginAdvanceRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginBeginRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginCancelRequest;
-
-$login = $accounts->begin(new AuthLoginBeginRequest(
-    kind: LoginProviderKind::ENTRA,
-    mode: AuthLoginMode::Default,
-));
-// $login->flowId はフローID、$login->step は最初のstep
-
-$step = $accounts->advance(new AuthLoginAdvanceRequest(
-    flowId: $login->flowId,
-    input: $userInput, // 入力が必要なstepではユーザー入力。不要なら省略可能
-));
-// stepを処理して次へ進むときは、完了するまで同じflowIdでadvance()を繰り返す
-
-// 進行中のフローを中止する場合
-$accounts->cancel(new AuthLoginCancelRequest(flowId: $login->flowId));
-```
+`getActive()`は選択状態を読むだけで、資格情報の発見や適用は行いません。`setActive()`には`account()->list()`で取得した不透明なアカウントIDを指定し、外部資格情報は選択しません。`logout()`は値を返さず、別のアカウントへ自動で切り替えません。別の保存済みアカウントのログアウトにはServerRpcの`account()->logout()`を使います。対話型ログインは[サーバー側の認証フロー](server-models.md#対話型ログインexperimental)を参照してください。
