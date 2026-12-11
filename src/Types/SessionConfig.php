@@ -19,6 +19,7 @@ use Revolution\Copilot\Types\Rpc\AutopilotOptions;
 use Revolution\Copilot\Types\Rpc\ManagedMcpServerConfig;
 use Revolution\Copilot\Types\Rpc\ModelCapabilitiesOverride;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use SensitiveParameter;
 
@@ -80,6 +81,9 @@ readonly class SessionConfig implements Arrayable
      *                                              each referencing a providers[].name.
      *
      *                                              @experimental
+     * @param  ServiceTierOptions|array|null  $serviceTier  Experimental service tier for model requests.
+     * @param  ?string  $defaultProvider  Named BYOK connection for unqualified selections.
+     * @param  bool  $clearDefaultProvider  Send an explicit null defaultProvider to clear it.
      *
      * @param  ?Closure  $onPermissionRequest  Handler for permission requests from the server.
      *                                         When provided, the server will call this handler to request permission for operations.
@@ -357,6 +361,9 @@ readonly class SessionConfig implements Arrayable
         public ?Closure $onShellAuthenticationRequest = null,
         public ProgrammaticToolCallingConfig|array|null $programmaticToolCalling = null,
         public ?int $maxToolTurns = null,
+        public ServiceTierOptions|array|null $serviceTier = null,
+        public ?string $defaultProvider = null,
+        public bool $clearDefaultProvider = false,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -481,6 +488,11 @@ readonly class SessionConfig implements Arrayable
             capi: $capi,
             providers: $data['providers'] ?? null,
             models: $data['models'] ?? null,
+            serviceTier: isset($data['serviceTier'])
+                ? ($data['serviceTier'] instanceof ServiceTierOptions ? $data['serviceTier'] : ServiceTierOptions::fromArray($data['serviceTier']))
+                : null,
+            defaultProvider: $data['defaultProvider'] ?? null,
+            clearDefaultProvider: array_key_exists('defaultProvider', $data) && $data['defaultProvider'] === null,
             onPermissionRequest: $data['onPermissionRequest'] ?? null,
             onUserInputRequest: $data['onUserInputRequest'] ?? null,
             onShellAuthenticationRequest: $data['onShellAuthenticationRequest'] ?? null,
@@ -696,6 +708,8 @@ readonly class SessionConfig implements Arrayable
             'capi' => $capi,
             'providers' => $this->providers,
             'models' => $this->models,
+            'serviceTier' => $this->serviceTier instanceof ServiceTierOptions ? $this->serviceTier->toArray() : $this->serviceTier,
+            'defaultProvider' => $this->defaultProvider,
             'onPermissionRequest' => $this->onPermissionRequest,
             'onUserInputRequest' => $this->onUserInputRequest,
             'onShellAuthenticationRequest' => $this->onShellAuthenticationRequest,
@@ -807,6 +821,6 @@ readonly class SessionConfig implements Arrayable
             'name' => $this->name,
             'interactiveUser' => $this->interactiveUser,
             'autoModeRecovery' => $this->autoModeRecovery,
-        ], fn ($value) => $value !== null);
+        ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }
