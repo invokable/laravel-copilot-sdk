@@ -81,10 +81,10 @@ readonly class SessionConfig implements Arrayable
      *                                              each referencing a providers[].name.
      *
      *                                              @experimental
+     *
      * @param  ServiceTierOptions|array|null  $serviceTier  Experimental service tier for model requests.
      * @param  ?string  $defaultProvider  Named BYOK connection for unqualified selections.
      * @param  bool  $clearDefaultProvider  Send an explicit null defaultProvider to clear it.
-     *
      * @param  ?Closure  $onPermissionRequest  Handler for permission requests from the server.
      *                                         When provided, the server will call this handler to request permission for operations.
      * @param  ?Closure  $onUserInputRequest  Handler for user input requests from the agent.

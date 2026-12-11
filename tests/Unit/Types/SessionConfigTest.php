@@ -7,6 +7,7 @@ use Revolution\Copilot\Enums\AskUserVariant;
 use Revolution\Copilot\Enums\MemoryMode;
 use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
+use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
@@ -18,12 +19,28 @@ use Revolution\Copilot\Types\Rpc\ManagedMcpServerConfig;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
 use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicy;
 use Revolution\Copilot\Types\Rpc\SandboxConfigUserPolicyNetwork;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 
 describe('SessionConfig', function () {
+    it('round-trips service tier and distinguishes a cleared default provider', function () {
+        $options = ['tier' => 'flex', 'timeoutSeconds' => 0];
+        $typed = new SessionConfig(serviceTier: new ServiceTierOptions(ServiceTier::FLEX, 0), defaultProvider: 'my-provider');
+        $array = SessionConfig::fromArray(['serviceTier' => $options, 'defaultProvider' => 'my-provider']);
+
+        expect($typed->toArray())->toHaveKey('serviceTier', $options)->toHaveKey('defaultProvider', 'my-provider')
+            ->and($array->serviceTier)->toBeInstanceOf(ServiceTierOptions::class)
+            ->and($array->toArray())->toHaveKey('serviceTier', $options)->toHaveKey('defaultProvider', 'my-provider')
+            ->and((new SessionConfig(serviceTier: $options))->toArray())->toHaveKey('serviceTier', $options)
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('serviceTier')->not->toHaveKey('defaultProvider')
+            ->and((new SessionConfig(clearDefaultProvider: true))->toArray())->toHaveKey('defaultProvider', null)
+            ->and(SessionConfig::fromArray(['defaultProvider' => null])->toArray())->toHaveKey('defaultProvider', null)
+            ->and(SessionConfig::fromArray([])->toArray())->not->toHaveKey('defaultProvider');
+    });
+
     it('serializes working directory trust scopes and omits an unset scope', function () {
         foreach ([
             [WorkingDirectoryTrust::Session, 'session'],

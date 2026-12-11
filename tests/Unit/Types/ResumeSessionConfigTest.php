@@ -7,6 +7,7 @@ use Revolution\Copilot\Enums\AskUserVariant;
 use Revolution\Copilot\Enums\MemoryMode;
 use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
+use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\CanvasProviderIdentity;
 use Revolution\Copilot\Types\ImageGenerationConfig;
@@ -18,12 +19,28 @@ use Revolution\Copilot\Types\ProviderConfig;
 use Revolution\Copilot\Types\ResumeSessionConfig;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
 
 describe('ResumeSessionConfig', function () {
+    it('round-trips service tier and distinguishes a cleared default provider', function () {
+        $options = ['tier' => 'flex', 'timeoutSeconds' => 0];
+        $typed = new ResumeSessionConfig(serviceTier: new ServiceTierOptions(ServiceTier::FLEX, 0), defaultProvider: 'my-provider');
+        $array = ResumeSessionConfig::fromArray(['serviceTier' => $options, 'defaultProvider' => 'my-provider']);
+
+        expect($typed->toArray())->toHaveKey('serviceTier', $options)->toHaveKey('defaultProvider', 'my-provider')
+            ->and($array->serviceTier)->toBeInstanceOf(ServiceTierOptions::class)
+            ->and($array->toArray())->toHaveKey('serviceTier', $options)->toHaveKey('defaultProvider', 'my-provider')
+            ->and((new ResumeSessionConfig(serviceTier: $options))->toArray())->toHaveKey('serviceTier', $options)
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('serviceTier')->not->toHaveKey('defaultProvider')
+            ->and((new ResumeSessionConfig(clearDefaultProvider: true))->toArray())->toHaveKey('defaultProvider', null)
+            ->and(ResumeSessionConfig::fromArray(['defaultProvider' => null])->toArray())->toHaveKey('defaultProvider', null)
+            ->and(ResumeSessionConfig::fromArray([])->toArray())->not->toHaveKey('defaultProvider');
+    });
+
     it('round trips transcript recovery configuration including false', function () {
         $config = ResumeSessionConfig::fromArray(['allowTranscriptRecovery' => false]);
 
