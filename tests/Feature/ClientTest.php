@@ -25,6 +25,7 @@ use Revolution\Copilot\Types\McpAuthToken;
 use Revolution\Copilot\Types\MemoryConfiguration;
 use Revolution\Copilot\Types\ModelInfo;
 use Revolution\Copilot\Types\NamedProviderConfig;
+use Revolution\Copilot\Types\ProgrammaticToolCallingConfig;
 use Revolution\Copilot\Types\ProviderModelConfig;
 use Revolution\Copilot\Types\ResumeSessionConfig;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
@@ -674,6 +675,7 @@ describe('Client', function () {
                 && ($params['capi'] ?? null) === ['autoTier' => 'balance']
                 && ($params['toolSearch'] ?? null) === ['enabled' => true, 'deferThreshold' => 12]
                 && ($params['imageGeneration'] ?? null) === ['enabled' => true, 'watermark' => true]
+                && ($params['programmaticToolCalling'] ?? null) === ['enabled' => true]
                 && ($params['canvasProvider'] ?? null) === ['id' => 'host-canvas']
                 && ($params['providers'] ?? null) === [['name' => 'openai', 'baseUrl' => 'https://api.example.com']]
                 && ($params['models'] ?? null) === [['id' => 'gpt-custom', 'provider' => 'openai']]
@@ -723,6 +725,7 @@ describe('Client', function () {
             capi: ['autoTier' => 'balance'],
             toolSearch: new ToolSearchConfig(enabled: true, deferThreshold: 12),
             imageGeneration: new ImageGenerationConfig(enabled: true, watermark: true),
+            programmaticToolCalling: new ProgrammaticToolCallingConfig(enabled: true),
             canvasProvider: new CanvasProviderIdentity(id: 'host-canvas'),
             providers: [new NamedProviderConfig(name: 'openai', baseUrl: 'https://api.example.com')],
             models: [new ProviderModelConfig(id: 'gpt-custom', provider: 'openai')],
@@ -1391,6 +1394,7 @@ describe('Client', function () {
                 && ! array_key_exists('models', $params)
                 && ! array_key_exists('memory', $params)
                 && ! array_key_exists('imageGeneration', $params)
+                && ! array_key_exists('programmaticToolCalling', $params)
                 && ! array_key_exists('canvasProvider', $params)
                 && ! array_key_exists('featureFlags', $params)
                 && ! array_key_exists('expAssignments', $params)
@@ -1589,6 +1593,7 @@ describe('Client', function () {
                 && ($params['cloud']['repository'] ?? null) === ['owner' => 'myorg', 'name' => 'myrepo', 'branch' => 'main']
                 && ($params['toolSearch'] ?? null) === ['enabled' => true, 'deferThreshold' => 12]
                 && ($params['imageGeneration'] ?? null) === ['enabled' => true]
+                && ($params['programmaticToolCalling'] ?? null) === ['enabled' => true]
                 && ($params['canvasProvider'] ?? null) === ['id' => 'host-canvas']
                 && ($params['providers'] ?? null) === [['name' => 'openai', 'baseUrl' => 'https://api.example.com']]
                 && ($params['models'] ?? null) === [['id' => 'gpt-custom', 'provider' => 'openai']]
@@ -1629,6 +1634,7 @@ describe('Client', function () {
             'remoteSession' => 'export',
             'toolSearch' => new ToolSearchConfig(enabled: true, deferThreshold: 12),
             'imageGeneration' => new ImageGenerationConfig(enabled: true),
+            'programmaticToolCalling' => ['enabled' => true],
             'canvasProvider' => new CanvasProviderIdentity(id: 'host-canvas'),
             'providers' => [new NamedProviderConfig(name: 'openai', baseUrl: 'https://api.example.com')],
             'models' => [new ProviderModelConfig(id: 'gpt-custom', provider: 'openai')],
@@ -1764,6 +1770,7 @@ describe('Client', function () {
                 && ! array_key_exists('enableMcpApps', $params)
                 && ($params['toolSearch'] ?? null) === ['enabled' => true, 'deferThreshold' => 8]
                 && ($params['imageGeneration'] ?? null) === ['enabled' => true]
+                && ($params['programmaticToolCalling'] ?? null) === ['enabled' => true]
                 && ($params['canvasProvider'] ?? null) === ['id' => 'resume-host']
                 && ($params['providers'] ?? null) === [['name' => 'anthropic', 'baseUrl' => 'https://api.anthropic.com']]
                 && ($params['models'] ?? null) === [['id' => 'claude-custom', 'provider' => 'anthropic']]
@@ -1807,6 +1814,7 @@ describe('Client', function () {
             'largeOutput' => ['enabled' => true, 'maxSizeBytes' => 1024],
             'toolSearch' => new ToolSearchConfig(enabled: true, deferThreshold: 8),
             'imageGeneration' => new ImageGenerationConfig(enabled: true),
+            'programmaticToolCalling' => ['enabled' => true],
             'canvasProvider' => new CanvasProviderIdentity(id: 'resume-host'),
             'providers' => [new NamedProviderConfig(name: 'anthropic', baseUrl: 'https://api.anthropic.com')],
             'models' => [new ProviderModelConfig(id: 'claude-custom', provider: 'anthropic')],
@@ -1946,6 +1954,7 @@ describe('Client', function () {
         $mockRpcClient->shouldReceive('request')
             ->with('session.resume', Mockery::on(fn ($params) => ($params['toolSearch'] ?? null) === ['enabled' => true, 'deferThreshold' => 6]
                 && ($params['imageGeneration'] ?? null) === ['enabled' => true, 'watermark' => true]
+                && ($params['programmaticToolCalling'] ?? null) === ['enabled' => true]
                 && ($params['canvasProvider'] ?? null) === ['id' => 'resume-object-host']
                 && ($params['providers'] ?? null) === [['name' => 'provider', 'baseUrl' => 'https://api.example.com']]
                 && ($params['models'] ?? null) === [['id' => 'custom-model', 'provider' => 'provider']]
@@ -2010,6 +2019,7 @@ describe('Client', function () {
             manageScheduleEnabled: true,
             toolSearch: new ToolSearchConfig(enabled: true, deferThreshold: 6),
             imageGeneration: new ImageGenerationConfig(enabled: true, watermark: true),
+            programmaticToolCalling: new ProgrammaticToolCallingConfig(enabled: true),
             canvasProvider: new CanvasProviderIdentity(id: 'resume-object-host'),
             providers: [new NamedProviderConfig(name: 'provider', baseUrl: 'https://api.example.com')],
             models: [new ProviderModelConfig(id: 'custom-model', provider: 'provider')],

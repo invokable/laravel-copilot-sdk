@@ -13,6 +13,7 @@ use Revolution\Copilot\Types\ImageGenerationConfig;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
 use Revolution\Copilot\Types\LargeToolOutputConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
+use Revolution\Copilot\Types\ProgrammaticToolCallingConfig;
 use Revolution\Copilot\Types\ProviderConfig;
 use Revolution\Copilot\Types\ResumeSessionConfig;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
@@ -54,6 +55,21 @@ describe('ResumeSessionConfig', function () {
             ->and($enabled->toArray())->toHaveKey('allowMultipleToolCalls', true)
             ->and($explicitFalse->allowMultipleToolCalls)->toBeFalse()
             ->and($explicitFalse->toArray())->toHaveKey('allowMultipleToolCalls', false);
+    });
+
+    it('round-trips programmatic tool calling configuration', function () {
+        $data = ['enabled' => true];
+        $default = new ResumeSessionConfig;
+        $typed = new ResumeSessionConfig(programmaticToolCalling: new ProgrammaticToolCallingConfig(enabled: true));
+        $fromArray = ResumeSessionConfig::fromArray(['programmaticToolCalling' => $data]);
+        $arrayConfig = new ResumeSessionConfig(programmaticToolCalling: $data);
+
+        expect($default->programmaticToolCalling)->toBeNull()
+            ->and($default->toArray())->not->toHaveKey('programmaticToolCalling')
+            ->and($typed->toArray())->toHaveKey('programmaticToolCalling', $data)
+            ->and($fromArray->programmaticToolCalling)->toBeInstanceOf(ProgrammaticToolCallingConfig::class)
+            ->and($fromArray->toArray())->toHaveKey('programmaticToolCalling', $data)
+            ->and($arrayConfig->toArray())->toHaveKey('programmaticToolCalling', $data);
     });
 
     it('round-trips autopilot configuration while preserving false and zero', function () {
@@ -155,6 +171,7 @@ describe('ResumeSessionConfig', function () {
             'excludedBuiltinAgents' => ['explainer'],
             'sessionLimits' => ['maxAiCredits' => 25.0],
             'imageGeneration' => ['enabled' => true, 'watermark' => false],
+            'programmaticToolCalling' => ['enabled' => true],
         ]);
 
         expect($config->toolSearch)->toBeInstanceOf(ToolSearchConfig::class)
@@ -173,6 +190,7 @@ describe('ResumeSessionConfig', function () {
                 'excludedBuiltinAgents' => ['explainer'],
                 'sessionLimits' => ['maxAiCredits' => 25],
                 'imageGeneration' => ['enabled' => true, 'watermark' => false],
+                'programmaticToolCalling' => ['enabled' => true],
             ]);
     });
 

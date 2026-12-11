@@ -11,6 +11,7 @@ use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
+use Revolution\Copilot\Types\ProgrammaticToolCallingConfig;
 use Revolution\Copilot\Types\ProviderConfig;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
 use Revolution\Copilot\Types\Rpc\ManagedMcpServerConfig;
@@ -71,6 +72,21 @@ describe('SessionConfig', function () {
             ->and($enabled->toArray())->toHaveKey('allowMultipleToolCalls', true)
             ->and($explicitFalse->allowMultipleToolCalls)->toBeFalse()
             ->and($explicitFalse->toArray())->toHaveKey('allowMultipleToolCalls', false);
+    });
+
+    it('round-trips programmatic tool calling configuration', function () {
+        $data = ['enabled' => true];
+        $default = new SessionConfig;
+        $typed = new SessionConfig(programmaticToolCalling: new ProgrammaticToolCallingConfig(enabled: true));
+        $fromArray = SessionConfig::fromArray(['programmaticToolCalling' => $data]);
+        $arrayConfig = new SessionConfig(programmaticToolCalling: $data);
+
+        expect($default->programmaticToolCalling)->toBeNull()
+            ->and($default->toArray())->not->toHaveKey('programmaticToolCalling')
+            ->and($typed->toArray())->toHaveKey('programmaticToolCalling', $data)
+            ->and($fromArray->programmaticToolCalling)->toBeInstanceOf(ProgrammaticToolCallingConfig::class)
+            ->and($fromArray->toArray())->toHaveKey('programmaticToolCalling', $data)
+            ->and($arrayConfig->toArray())->toHaveKey('programmaticToolCalling', $data);
     });
 
     it('round-trips autopilot configuration while preserving false and zero', function () {
