@@ -18,8 +18,13 @@ function withSdkSyncFixture(Closure $test): void
     };
 
     $write('copilot-sdk/nodejs/src/types.ts', <<<'TS'
-        export interface SessionConfigBase {
+        export interface SessionToolOptions {
+            search?: ToolSearchConfig;
+            programmaticToolCalling?: ProgrammaticToolCallingConfig;
+        }
+        export interface SessionOptionsBase {
             model?: string;
+            tools?: SessionToolOptions;
             settings?: {
                 nestedProperty: string;
             };
@@ -29,20 +34,31 @@ function withSdkSyncFixture(Closure $test): void
                 }
             ) => void;
         }
-        export interface SessionConfig extends SessionConfigBase {
+        export interface CreateSessionOptions extends SessionOptionsBase {
             sessionId?: string;
         }
-        export interface ResumeSessionConfig extends SessionConfigBase {
+        export interface ResumeSessionOptions extends SessionOptionsBase {
             continuePendingWork?: boolean;
         }
-        export interface CopilotClientOptions {
-            workingDirectory?: string;
-            gitHubToken?: string;
-            enableRemoteSessions?: boolean;
+        export interface ClientGitHubOptions {
+            token?: string;
+            useLoggedInUser?: boolean;
+        }
+        export interface ClientObservabilityOptions {
             logLevel?: string;
-            clientInfo?: object;
             onGetTraceContext?: string;
+        }
+        export interface ClientModelOptions {
             onListModels?: string;
+            requestHandler?: string;
+        }
+        export interface CopilotClientOptions {
+            github?: ClientGitHubOptions;
+            observability?: ClientObservabilityOptions;
+            models?: ClientModelOptions;
+            clientInfo?: object;
+            _internalConnection?: object;
+            internalTestOptions?: object;
         }
         export interface SessionHooks {
             onPreToolUse?: () => void;
@@ -114,7 +130,7 @@ function withSdkSyncFixture(Closure $test): void
             };
         }
         TS);
-    $write('copilot-sdk/python/copilot/generated/rpc.py', <<<'PY'
+    $write('copilot-sdk/python/copilot/_generated/rpc.py', <<<'PY'
         class ExistingRequest:
             pass
         class MissingRequest:
@@ -151,6 +167,8 @@ function withSdkSyncFixture(Closure $test): void
                 self.models = ServerModelsApi(client)
             async def ping(self):
                 return await self._client.request("ping", {})
+        class _InternalServerAccountApi:
+            pass
         class _InternalServerRpc:
             def __init__(self, client):
                 self.account = _InternalServerAccountApi(client)
@@ -176,7 +194,7 @@ function withSdkSyncFixture(Closure $test): void
             async def send_and_wait(self):
                 return await self._client.request("session.sendAndWait", {})
         PY);
-    $java = 'copilot-sdk/java/sdk/src/generated/java/com/github/copilot/generated/rpc';
+    $java = 'copilot-sdk/java/sdk/src/generated/java/com/microsoft/copilot/generated/rpc';
 
     foreach ([
         'ExistingParams',
@@ -272,6 +290,11 @@ function withSdkSyncFixture(Closure $test): void
             public function list() { return $this->client->request('models.list', []); }
         }
         PHP);
+    $write('src/Rpc/PendingServerAccount.php', <<<'PHP'
+        <?php
+        class PendingServerAccount {
+        }
+        PHP);
     $write('src/Rpc/SessionRpc.php', <<<'PHP'
         <?php
         class SessionRpc {
@@ -307,6 +330,8 @@ function withSdkSyncFixture(Closure $test): void
                 public ?array $settings = null,
                 public ?Closure $handler = null,
                 public ?string $sessionId = null,
+                public ?array $toolSearch = null,
+                public ?array $programmaticToolCalling = null,
             ) {}
         }
         PHP);
@@ -318,6 +343,8 @@ function withSdkSyncFixture(Closure $test): void
                 public ?array $settings = null,
                 public ?Closure $handler = null,
                 public ?bool $continuePendingWork = null,
+                public ?array $toolSearch = null,
+                public ?array $programmaticToolCalling = null,
             ) {}
         }
         PHP);
@@ -334,9 +361,10 @@ function withSdkSyncFixture(Closure $test): void
         <?php
         class Client {
             public function __construct(array $options) {
-                data_get($options, 'cwd');
                 data_get($options, 'github_token');
-                data_get($options, 'remote');
+                data_get($options, 'use_logged_in_user', false);
+                $options['log_level'];
+                array_key_exists('requestHandler', $options);
                 $this->rpcClient->request('session.options.update', []);
             }
         }
@@ -359,10 +387,15 @@ function withSdkSyncFixture(Closure $test): void
         <?php
         class CopilotManager {
             public function client() {
-                return ['cwd' => null, 'github_token' => null, 'remote' => false, 'log_level' => 'info'];
+                return [
+                    'github_token' => null,
+                    'use_logged_in_user' => null,
+                    'log_level' => 'info',
+                    ...Arr::only($this->config, ['requestHandler']),
+                ];
             }
             public function useStdio() {
-                return Arr::only($config, ['cwd', 'github_token', 'remote', 'log_level']);
+                return Arr::only($config, ['github_token', 'use_logged_in_user', 'log_level', 'requestHandler']);
             }
         }
         PHP);
@@ -398,6 +431,8 @@ describe('SDK sync structural audit', function () {
                 'rpc_method_exclusions',
                 'rpc_method_inclusions',
                 'client_option_exclusions',
+                'client_option_aliases',
+                'session_option_aliases',
                 'rpc_api_coverage',
                 'missing_rpc_apis',
                 'rpc_methods',
@@ -447,11 +482,11 @@ describe('SDK sync structural audit', function () {
             $typescript = file_get_contents($root.'/'.$typescriptPath);
             $write($typescriptPath, substr($typescript, strpos($typescript, 'export function createServerRpc')));
 
-            $pythonPath = 'copilot-sdk/python/copilot/generated/rpc.py';
+            $pythonPath = 'copilot-sdk/python/copilot/_generated/rpc.py';
             $python = file_get_contents($root.'/'.$pythonPath);
             $write($pythonPath, substr($python, strpos($python, 'class ServerModelsApi:')));
 
-            $java = 'copilot-sdk/java/sdk/src/generated/java/com/github/copilot/generated/rpc';
+            $java = 'copilot-sdk/java/sdk/src/generated/java/com/microsoft/copilot/generated/rpc';
 
             foreach ([
                 'ExistingEnum',
@@ -473,7 +508,7 @@ describe('SDK sync structural audit', function () {
 
     it('includes inherited configuration properties but ignores nested fields and callback arguments', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write): void {
-            $write('src/Types/ResumeSessionConfig.php', '<?php class ResumeSessionConfig { public ?string $model; public ?array $settings; public ?Closure $handler; public ?bool $legacy; }');
+            $write('src/Types/ResumeSessionConfig.php', '<?php class ResumeSessionConfig { public ?string $model; public ?array $settings; public ?Closure $handler; public ?array $toolSearch; public ?array $programmaticToolCalling; public ?bool $legacy; }');
 
             $report = $audit->report();
 
@@ -481,6 +516,26 @@ describe('SDK sync structural audit', function () {
             expect($report['session_config']['local_only'])->toBe([]);
             expect($report['resume_session_config']['missing'])->toBe(['continuePendingWork']);
             expect($report['resume_session_config']['local_only'])->toBe(['legacy']);
+        });
+    });
+
+    it('expands grouped session options and reports missing members by group', function () {
+        withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
+            // tools.search is covered through the toolSearch alias and
+            // tools.programmaticToolCalling by name, so nothing is missing.
+            expect($audit->report()['session_config']['missing'])->toBe([]);
+
+            $path = 'copilot-sdk/nodejs/src/types.ts';
+            $write($path, str_replace(
+                'programmaticToolCalling?: ProgrammaticToolCallingConfig;',
+                "programmaticToolCalling?: ProgrammaticToolCallingConfig;\n            newToolOption?: boolean;",
+                file_get_contents($root.'/'.$path),
+            ));
+
+            $report = $audit->report();
+
+            expect($report['session_config']['missing'])->toBe(['tools.newToolOption']);
+            expect($report['resume_session_config']['missing'])->toBe(['tools.newToolOption']);
         });
     });
 
@@ -534,7 +589,7 @@ describe('SDK sync structural audit', function () {
                 $typescript,
             ));
 
-            $pythonPath = 'copilot-sdk/python/copilot/generated/rpc.py';
+            $pythonPath = 'copilot-sdk/python/copilot/_generated/rpc.py';
             $python = file_get_contents($root.'/'.$pythonPath);
             $write($pythonPath, str_replace(
                 'return await self._client.request("session.suspend", {})',
@@ -621,16 +676,20 @@ describe('SDK sync structural audit', function () {
                 <?php
                 class CopilotManager {
                     public function client() {
-                        return ['cwd' => null, 'github_token' => null, 'remote' => false];
+                        return [
+                            'github_token' => null,
+                            'use_logged_in_user' => null,
+                            ...Arr::only($this->config, ['requestHandler']),
+                        ];
                     }
                     public function useStdio() {
-                        return Arr::only($config, ['cwd', 'github_token', 'remote', 'log_level']);
+                        return Arr::only($config, ['github_token', 'use_logged_in_user', 'log_level', 'requestHandler']);
                     }
                 }
                 PHP);
 
             expect($audit->report()['client_options']['missing'])->toBe([
-                ['name' => 'logLevel', 'accepted_names' => ['logLevel', 'log_level'], 'missing_in' => ['CopilotManager::client']],
+                ['name' => 'observability.logLevel', 'accepted_names' => ['logLevel', 'log_level'], 'missing_in' => ['CopilotManager::client']],
             ]);
         });
     });
@@ -641,44 +700,72 @@ describe('SDK sync structural audit', function () {
 
             expect($report['client_option_exclusions'])->toBe([
                 'clientInfo' => 'Forwarded in the client handshake payload',
-                'onGetTraceContext' => 'Provided by the TraceContext provider',
-                'onListModels' => 'Provided by Client::listModelsUsing()',
+                '_internalConnection' => 'Internal runtime connection for SDK-hosted processes',
+                'internalTestOptions' => 'Internal test-only options',
+                'observability.onGetTraceContext' => 'Provided by the TraceContext provider',
+                'models.onListModels' => 'Provided by Client::listModelsUsing()',
             ]);
             expect(array_column($report['client_options']['missing'], 'name'))
-                ->not->toContain('clientInfo', 'onGetTraceContext', 'onListModels');
+                ->not->toContain('clientInfo', '_internalConnection', 'internalTestOptions', 'observability.onGetTraceContext', 'models.onListModels');
         });
     });
 
-    it('detects new client options without counting examples in comments as support', function () {
+    it('detects new grouped client options without counting examples in comments as support', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
             $path = 'copilot-sdk/nodejs/src/types.ts';
-            $write($path, str_replace('workingDirectory?:', "newOption?: string;\n    workingDirectory?:", file_get_contents($root.'/'.$path)));
-            $write('src/Client.php', file_get_contents($root.'/src/Client.php')."\n// data_get(\$options, 'new_option');");
+            $write($path, str_replace('token?: string;', "clientId?: string;\n            token?: string;", file_get_contents($root.'/'.$path)));
+            $write('src/Client.php', file_get_contents($root.'/src/Client.php')."\n// data_get(\$options, 'client_id');");
 
             expect($audit->report()['client_options']['missing'])->toBe([
                 [
-                    'name' => 'newOption',
-                    'accepted_names' => ['newOption', 'new_option'],
+                    'name' => 'github.clientId',
+                    'accepted_names' => ['clientId', 'client_id'],
                     'missing_in' => ['Client', 'CopilotManager::client', 'CopilotManager::useStdio'],
                 ],
             ]);
         });
     });
 
+    it('expands client option groups inherited through Pick type aliases', function () {
+        withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
+            $path = 'copilot-sdk/nodejs/src/types.ts';
+            $types = file_get_contents($root.'/'.$path);
+            $types = str_replace(
+                'export interface CopilotClientOptions {',
+                <<<'TS'
+                    export type EntraAuthConfig = Pick<
+                        import("./generated/rpc.js").EntraAuthConfig,
+                        "clientId" | "matsAppName"
+                    >;
+                    export interface EntraAuthOptions extends EntraAuthConfig {
+                        tokenProvider?: string;
+                    }
+                    export interface CopilotClientOptions {
+                        entra?: EntraAuthOptions;
+                    TS,
+                $types,
+            );
+            $write($path, $types);
+
+            expect(array_column($audit->report()['client_options']['missing'], 'name'))
+                ->toContain('entra.matsAppName', 'entra.tokenProvider');
+        });
+    });
+
     it('detects options filtered out by useStdio even when Client and the default manager path support them', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
             $path = 'src/CopilotManager.php';
-            $write($path, str_replace("'remote', 'log_level'", "'remote'", file_get_contents($root.'/'.$path)));
+            $write($path, str_replace("'use_logged_in_user', 'log_level',", "'use_logged_in_user',", file_get_contents($root.'/'.$path)));
 
             expect($audit->report()['client_options']['missing'])->toBe([
-                ['name' => 'logLevel', 'accepted_names' => ['logLevel', 'log_level'], 'missing_in' => ['CopilotManager::useStdio']],
+                ['name' => 'observability.logLevel', 'accepted_names' => ['logLevel', 'log_level'], 'missing_in' => ['CopilotManager::useStdio']],
             ]);
         });
     });
 
     it('fails explicitly when a required source is missing', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
-            unlink($root.'/copilot-sdk/python/copilot/generated/rpc.py');
+            unlink($root.'/copilot-sdk/python/copilot/_generated/rpc.py');
 
             expect(fn () => $audit->report())->toThrow(RuntimeException::class, 'Required source is unreadable');
         });
@@ -699,10 +786,10 @@ describe('SDK sync structural audit', function () {
             $success->run();
 
             expect($success->getExitCode())->toBe(0);
-            expect(json_decode($success->getOutput(), true, flags: JSON_THROW_ON_ERROR)['schema_version'])->toBe(4);
+            expect(json_decode($success->getOutput(), true, flags: JSON_THROW_ON_ERROR)['schema_version'])->toBe(7);
             expect($success->getErrorOutput())->toBe('');
 
-            $write('copilot-sdk/python/copilot/generated/rpc.py', '');
+            $write('copilot-sdk/python/copilot/_generated/rpc.py', '');
             $failure = new Process([PHP_BINARY, $script, $root]);
             $failure->run();
 

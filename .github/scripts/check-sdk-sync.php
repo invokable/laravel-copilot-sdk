@@ -10,17 +10,40 @@ const SDK_SYNC_RPC_METHOD_INCLUSIONS = [
     // 'account.getWebUrl' => 'Explicitly tracked from the upstream internal server RPC factory.',
 ];
 
+/**
+ * Upstream client options are grouped (github, observability, network, ...),
+ * while the local surfaces accept flat keys, renamed keys, or whole nested
+ * groups. Group members are compared by name; this map records the members
+ * whose accepted local keys differ, keyed by "group.member" (or the bare
+ * name for top-level options). Members mapped to their group key are
+ * forwarded nested and verified handled inside the group.
+ */
 const SDK_SYNC_CLIENT_OPTION_ALIASES = [
-    'workingDirectory' => ['cwd'],
-    'gitHubToken' => ['github_token'],
-    'enableRemoteSessions' => ['remote'],
-    'baseDirectory' => ['baseDirectory', 'base_directory', 'copilot_home'],
+    'runtime' => ['connection'],
+    'plugins.builtinDirectories' => ['builtinPluginDirectories', 'builtin_plugin_directories'],
+    'extensions.launchProvider' => ['extensionLaunchProvider', 'extension_launch_provider'],
+    'installations.confirmationHandler' => ['installationConfirmationHandler', 'installation_confirmation_handler'],
+    'observability.logLevel' => ['logLevel', 'log_level'],
+    'github.token' => ['github_token'],
+    'github.useLoggedInUser' => ['use_logged_in_user'],
+    'github.onTelemetry' => ['onGitHubTelemetry', 'on_github_telemetry'],
+    'models.requestHandler' => ['requestHandler', 'request_handler'],
+    'entra.clientId' => ['entra'],
+    'network.scope' => ['network'],
+    'network.resolveProxy' => ['network'],
+    'network.authenticateNegotiate' => ['network'],
+    'sessionFs.initialCwd' => ['sessionFs', 'session_fs'],
+    'sessionFs.sessionStatePath' => ['sessionFs', 'session_fs'],
+    'sessionFs.conventions' => ['sessionFs', 'session_fs'],
+    'sessionFs.capabilities' => ['sessionFs', 'session_fs'],
 ];
 
 const SDK_SYNC_CLIENT_OPTION_EXCLUSIONS = [
     'clientInfo' => 'Forwarded in the client handshake payload',
-    'onGetTraceContext' => 'Provided by the TraceContext provider',
-    'onListModels' => 'Provided by Client::listModelsUsing()',
+    '_internalConnection' => 'Internal runtime connection for SDK-hosted processes',
+    'internalTestOptions' => 'Internal test-only options',
+    'observability.onGetTraceContext' => 'Provided by the TraceContext provider',
+    'models.onListModels' => 'Provided by Client::listModelsUsing()',
 ];
 
 /**
@@ -95,11 +118,12 @@ final class SdkSyncAudit
             $rpcMethodAnalysis['method_scopes'],
         );
         return [
-            'schema_version' => 6,
-            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, and hooks are compared structurally. Type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream session options are grouped: CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) are compared against the local SessionConfig/ResumeSessionConfig by expanding each group interface (types ending in Options) into its members, which the local config classes flatten under their own names; renamed members are mapped through session_option_aliases, and missing group members are reported as "group.member".',
+            'schema_version' => 7,
+            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, and hooks are compared structurally. Type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream session and client options are grouped: CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) are compared against the local SessionConfig/ResumeSessionConfig by expanding each group interface (types ending in Options) into its members, which the local config classes flatten under their own names; CopilotClientOptions groups (object-typed properties) are likewise expanded and compared member by member against the keys each local surface accepts. Renamed members are mapped through session_option_aliases and client_option_aliases, and missing group members are reported as "group.member".',
             'rpc_method_exclusions' => SDK_SYNC_RPC_METHOD_EXCLUSIONS,
             'rpc_method_inclusions' => SDK_SYNC_RPC_METHOD_INCLUSIONS,
             'client_option_exclusions' => SDK_SYNC_CLIENT_OPTION_EXCLUSIONS,
+            'client_option_aliases' => SDK_SYNC_CLIENT_OPTION_ALIASES,
             'session_option_aliases' => SDK_SYNC_SESSION_OPTION_ALIASES,
             'rpc_api_coverage' => $rpcApis['coverage'],
             'missing_rpc_apis' => $rpcApis['missing'],
@@ -281,7 +305,15 @@ final class SdkSyncAudit
         $properties = [];
 
         foreach (preg_split('/[\s,]+/', trim($declaration[1] ?? ''), flags: PREG_SPLIT_NO_EMPTY) as $parent) {
-            $properties = [...$properties, ...$this->interfacePropertyTypes($source, $parent, [...$ancestors, $name])];
+            if (preg_match('/\binterface\s+'.preg_quote($parent, '/').'\b/', $source)) {
+                $properties = [...$properties, ...$this->interfacePropertyTypes($source, $parent, [...$ancestors, $name])];
+            } elseif (($picked = $this->pickTypeMembers($source, $parent)) !== null) {
+                // e.g. EntraAuthOptions extends EntraAuthConfig, declared as
+                // Pick<...EntraAuthConfig, "clientId" | ...> in types.ts.
+                $properties = [...$properties, ...array_fill_keys($picked, '')];
+            } else {
+                throw new RuntimeException("Required declaration not found: parent $parent of $name");
+            }
         }
 
         $depth = 0;
@@ -304,6 +336,21 @@ final class SdkSyncAudit
     }
 
     /**
+     * Keys of a Pick<..., "a" | "b"> type alias declared in types.ts, or
+     * null when the type is not declared that way.
+     */
+    private function pickTypeMembers(string $source, string $name): ?array
+    {
+        if (! preg_match('/\btype\s+'.preg_quote($name, '/').'\s*=\s*Pick<[^;]*?>;/s', $source, $match)) {
+            return null;
+        }
+
+        preg_match_all('/"(\w+)"/', $match[0], $keys);
+
+        return $keys[1] === [] ? null : array_values(array_unique($keys[1]));
+    }
+
+    /**
      * Member names of an object type declared in types.ts, as either an
      * interface (following extends) or an object type alias. Returns null
      * when the type is not declared as an object type there.
@@ -314,6 +361,10 @@ final class SdkSyncAudit
 
         if (preg_match('/\binterface\s+'.preg_quote($name, '/').'\b/', $source)) {
             return array_keys($this->interfacePropertyTypes($source, $name));
+        }
+
+        if (($picked = $this->pickTypeMembers($source, $name)) !== null) {
+            return $picked;
         }
 
         $pattern = '/\btype\s+'.preg_quote($name, '/').'\s*=\s*\{/';
@@ -794,6 +845,21 @@ final class SdkSyncAudit
         ];
     }
 
+    /**
+     * Option keys forwarded through Arr::only($config, [...]) lists.
+     */
+    private function forwardedKeys(string $code): array
+    {
+        preg_match_all('/Arr::only\([^,]+,\s*\[([^\]]*)\]\)/', $code, $matches);
+        $keys = [];
+
+        foreach ($matches[1] as $list) {
+            $keys = [...$keys, ...$this->names($list, '/[\'"](\w+)[\'"]/')];
+        }
+
+        return array_values(array_unique($keys));
+    }
+
     private function clientOptions(string $types): array
     {
         $client = $this->phpCode('src/Client.php');
@@ -805,30 +871,60 @@ final class SdkSyncAudit
         $clientKeys = array_values(array_unique([
             ...$this->names($client, '/data_get\(\s*\$(?:this->)?options\s*,\s*[\'"]([^\'"]+)[\'"]/'),
             ...$this->names($client, '/\$(?:this->)?options\[\s*[\'"]([^\'"]+)[\'"]\s*\]/'),
+            ...$this->names($client, '/array_key_exists\(\s*[\'"]([^\'"]+)[\'"]\s*,\s*\$(?:this->)?options\s*\)/'),
         ]));
         $manager = $this->phpCode('src/CopilotManager.php');
         $defaultClient = $this->block($manager, '/public function client\([^)]*\)[^{]*\{/');
         $stdio = $this->block($manager, '/public function useStdio\([^)]*\)[^{]*\{/');
         $surfaces = [
             'Client' => $clientKeys,
-            'CopilotManager::client' => $this->names($defaultClient, '/[\'"]([^\'"]+)[\'"]\s*=>/'),
+            'CopilotManager::client' => array_values(array_unique([
+                ...$this->names($defaultClient, '/[\'"]([^\'"]+)[\'"]\s*=>/'),
+                ...$this->forwardedKeys($defaultClient),
+            ])),
             'CopilotManager::useStdio' => $this->names($stdio, '/[\'"](\w+)[\'"]/'),
         ];
         $result = [];
         $knownKeys = [];
 
-        foreach ($this->interfaceProperties($types, 'CopilotClientOptions') as $name) {
+        foreach ($this->interfacePropertyTypes($types, 'CopilotClientOptions') as $name => $type) {
             if (isset(SDK_SYNC_CLIENT_OPTION_EXCLUSIONS[$name])) {
                 continue;
             }
 
-            $snake = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $name));
-            $aliases = SDK_SYNC_CLIENT_OPTION_ALIASES[$name] ?? array_values(array_unique([$name, $snake]));
-            $knownKeys = [...$knownKeys, ...$aliases];
-            $missing = array_keys(array_filter($surfaces, fn (array $keys): bool => array_intersect($keys, $aliases) === []));
+            // Grouped options (github, observability, network, ...) live in
+            // nested object types. Comparing only the group name would hide
+            // new members, so expand the group and compare member by member
+            // against the keys each local surface accepts.
+            $members = preg_match('/^\w+$/', $type)
+                ? $this->objectTypeMembers($types, $type)
+                : null;
 
-            if ($missing !== []) {
-                $result[] = ['name' => $name, 'accepted_names' => $aliases, 'missing_in' => $missing];
+            if ($members !== null) {
+                $knownKeys = [...$knownKeys, $name, strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $name))];
+            }
+
+            $entries = $members === null
+                ? [$name => $name]
+                : array_combine(
+                    array_map(fn (string $member): string => "$name.$member", $members),
+                    $members,
+                );
+
+            foreach ($entries as $entryName => $member) {
+                if (isset(SDK_SYNC_CLIENT_OPTION_EXCLUSIONS[$entryName])) {
+                    continue;
+                }
+
+                $snake = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $member));
+                $aliases = SDK_SYNC_CLIENT_OPTION_ALIASES[$entryName]
+                    ?? array_values(array_unique([$member, $snake]));
+                $knownKeys = [...$knownKeys, ...$aliases];
+                $missing = array_keys(array_filter($surfaces, fn (array $keys): bool => array_intersect($keys, $aliases) === []));
+
+                if ($missing !== []) {
+                    $result[] = ['name' => $entryName, 'accepted_names' => $aliases, 'missing_in' => $missing];
+                }
             }
         }
 
