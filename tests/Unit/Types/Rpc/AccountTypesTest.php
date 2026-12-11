@@ -5,9 +5,7 @@ declare(strict_types=1);
 use Revolution\Copilot\Enums\AccountKind;
 use Revolution\Copilot\Enums\LoginProviderKind;
 use Revolution\Copilot\Types\Rpc\Account;
-use Revolution\Copilot\Types\Rpc\AccountsSetActiveRequest;
-use Revolution\Copilot\Types\Rpc\AccountsSetCredentialsRequest;
-use Revolution\Copilot\Types\Rpc\AuthLoginBeginRequest;
+use Revolution\Copilot\Types\Rpc\AccountSetActiveRequest;
 use Revolution\Copilot\Types\Rpc\AuthProviderDescriptor;
 use Revolution\Copilot\Types\Rpc\AuthReadValue;
 
@@ -43,10 +41,8 @@ describe('account RPC types', function () {
     });
 
     it('round trips account requests and omits only null options', function () {
-        expect(AccountsSetActiveRequest::fromArray(['accountId' => 'account-1'])->toArray())->toBe(['accountId' => 'account-1'])
-            ->and(AccountsSetActiveRequest::fromArray([])->toArray())->toBe(['accountId' => ''])
-            ->and(AccountsSetCredentialsRequest::fromArray(['host' => 'github.com', 'login' => 'octocat', 'token' => 'example'])->toArray())
-            ->toBe(['host' => 'github.com', 'login' => 'octocat', 'token' => 'example']);
+        expect(AccountSetActiveRequest::fromArray(['accountId' => 'account-1'])->toArray())->toBe(['accountId' => 'account-1'])
+            ->and(AccountSetActiveRequest::fromArray([])->toArray())->toBe(['accountId' => '']);
     });
 
     it('round trips known and unknown login provider kinds', function () {
@@ -72,19 +68,15 @@ describe('account RPC types', function () {
         ['microsoft365Copilot', AccountKind::LOKI],
     ]);
 
-    it('hydrates provider kinds and serializes them for login begin', function (string $wireKind, LoginProviderKind $kind) {
+    it('hydrates provider kinds', function (string $wireKind, LoginProviderKind $kind) {
         $descriptor = AuthProviderDescriptor::fromArray(['kind' => $wireKind, 'label' => 'Provider', 'available' => false]);
 
         expect($descriptor->kind)->toBe($kind)
-            ->and($descriptor->toArray())->toBe(['kind' => $wireKind, 'label' => 'Provider', 'available' => false])
-            ->and((new AuthLoginBeginRequest($kind))->toArray())->toBe(['kind' => $wireKind]);
+            ->and($descriptor->toArray())->toBe(['kind' => $wireKind, 'label' => 'Provider', 'available' => false]);
     })->with([
         ['gitHub', LoginProviderKind::GITHUB_DOT_COM],
         ['gitHubEnterpriseCloud', LoginProviderKind::PROXIMA],
         ['entra', LoginProviderKind::ENTRA],
     ]);
 
-    it('preserves unknown provider strings in login begin', function () {
-        expect((new AuthLoginBeginRequest('future-provider'))->toArray())->toBe(['kind' => 'future-provider']);
-    });
 });

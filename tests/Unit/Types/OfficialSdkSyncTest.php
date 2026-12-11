@@ -15,7 +15,7 @@ use Revolution\Copilot\Rpc\PendingAgent;
 use Revolution\Copilot\Rpc\PendingHistory;
 use Revolution\Copilot\Rpc\PendingMcp;
 use Revolution\Copilot\Rpc\PendingServerExtensions;
-use Revolution\Copilot\Rpc\PendingSessionAccounts;
+use Revolution\Copilot\Rpc\PendingSessionAccount;
 use Revolution\Copilot\Types\Hooks\UserPromptTransformedHookInput;
 use Revolution\Copilot\Types\Hooks\UserPromptTransformedHookOutput;
 use Revolution\Copilot\Types\ModelInfo;
@@ -223,22 +223,17 @@ test('new history, agent, and MCP RPC methods use official method names', functi
     $mcp->authenticationStateChanged(new McpOauthAuthenticationStateChangedRequest('github', true));
 });
 
-test('session accounts RPC maps the account and login methods', function () {
+test('session account RPC maps account methods', function () {
     $client = Mockery::mock(JsonRpcClient::class);
-    $client->shouldReceive('request')->once()->with('session.accounts.getActive', [
+    $client->shouldReceive('request')->once()->with('session.account.getActive', [
         'sessionId' => 'session-1',
     ])->andReturn([
         'host' => 'github.com', 'login' => 'octocat', 'kind' => 'gitHub', 'supportsInference' => true, 'accountId' => 'a1',
     ]);
-    $client->shouldReceive('request')->once()->with('session.accounts.login.advance', [
-        'sessionId' => 'session-1', 'flowId' => 'flow-1', 'input' => 'github.com',
-    ])->andReturn(['kind' => 'completed', 'result' => ['status' => 'completed']]);
+    $accounts = new PendingSessionAccount($client, 'session-1');
+    expect($accounts->getActive()->login)->toBe('octocat');
 
-    $accounts = new PendingSessionAccounts($client, 'session-1');
-    expect($accounts->getActive()->login)->toBe('octocat')
-        ->and($accounts->advance(['flowId' => 'flow-1', 'input' => 'github.com'])->kind->value)->toBe('completed');
-
-    $client->shouldReceive('request')->once()->with('session.accounts.lastErrors', [
+    $client->shouldReceive('request')->once()->with('session.account.lastErrors', [
         'sessionId' => 'session-1',
     ])->andReturn([['message' => 'Expired', 'githubMessage' => 'Token expired']]);
 

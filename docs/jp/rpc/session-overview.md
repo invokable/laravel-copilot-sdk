@@ -46,11 +46,11 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 使用例は [Tools・Permissions・Commands・UI](session-tools.md) を参照してください。
 
-## Accounts・認証・Providers
+## Account・認証・Providers
 
-`accounts()`はセッションで選択中のアカウントを`getActive()`で取得し、`setActive()`で選択、`logout()`でログアウトします。`lastErrors()`は直近の認証試行で発生した検証エラーを取得し、`setCredentials()`はGitHub認証情報を設定します。`begin()`・`advance()`・`cancel()`は対話型ログインフローを扱います。アカウント一覧と認証プロバイダー一覧はServerRpcの`account()->list()`と`account()->authProvider()->list()`から取得します。これらのRPCはexperimentalです。
+`account()`はセッションで選択中のアカウントを`getActive()`で取得し、`setActive()`で選択、`logout()`でログアウトします。`lastErrors()`は直近の認証試行で発生した検証エラーを取得します。アカウント一覧、認証プロバイダー一覧、対話型ログインはServerRpcの`account()->list()`、`account()->authProvider()->list()`、`account()->authenticate()`から利用します。これらのRPCはexperimentalです。
 
-`gitHubAuth()`はセッションの認証状態と資格情報、`provider()`と`providers()`はモデル接続先やプロバイダーアダプター、`connectors()`はセッションのコネクター接続を扱います。使用例は [ログ・シェル・使用量・テレメトリ・認証](session-activity.md) を参照してください。
+`gitHubAuth()`はセッションの認証状態と`setCredentials()`による資格情報の設定を、`provider()`と`providers()`はモデル接続先やプロバイダーアダプター、`connectors()`はセッションのコネクター接続を扱います。使用例は [ログ・シェル・使用量・テレメトリ・認証](session-activity.md) を参照してください。
 
 `providers()->models()->listDiscovered()`は、カタログ探索で登録されたモデルの selection ID を取得します（experimental）。使用例は [プロバイダー（BYOK）](session-provider.md) を参照してください。
 

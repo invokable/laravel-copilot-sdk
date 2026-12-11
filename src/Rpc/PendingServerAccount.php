@@ -28,6 +28,11 @@ class PendingServerAccount
         protected JsonRpcClient $client,
     ) {}
 
+    public function authenticate(): PendingServerAccountAuthenticate
+    {
+        return new PendingServerAccountAuthenticate($this->client);
+    }
+
     /**
      * List saved accounts.
      *
