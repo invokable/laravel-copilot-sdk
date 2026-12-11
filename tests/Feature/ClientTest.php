@@ -8,6 +8,7 @@ use Revolution\Copilot\Contracts\CopilotSession;
 use Revolution\Copilot\Enums\ConnectionState;
 use Revolution\Copilot\Enums\InstallationDecision;
 use Revolution\Copilot\Enums\ServiceTier;
+use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Events\Session\ResumeSession;
 use Revolution\Copilot\Exceptions\JsonRpcException;
@@ -923,6 +924,53 @@ describe('Client', function () {
             }
             expect($payloads[$method][5])->not->toHaveKey('defaultProvider')->not->toHaveKey('serviceTier');
             expect($payloads[$method][6])->not->toHaveKey('defaultProvider')->not->toHaveKey('serviceTier');
+        }
+    });
+
+    it('forwards host hooks and lifecycle mode when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with(Mockery::any(), Mockery::type('array'))
+            ->times(12)
+            ->andReturnUsing(function (string $method, array $params) use (&$payloads): array {
+                $payloads[$method][] = $params;
+
+                return ['sessionId' => $params['sessionId'] ?? 'created-session'];
+            });
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([SessionConfig::class, ResumeSessionConfig::class] as $configClass) {
+            $permission = PermissionHandler::approveAll();
+            $configs = [
+                new $configClass(onPermissionRequest: $permission, enableHostHooks: false, sessionLifecycleMode: SessionLifecycleMode::PerTurn),
+                ['onPermissionRequest' => $permission, 'enableHostHooks' => false, 'sessionLifecycleMode' => 'per-turn'],
+                ['onPermissionRequest' => $permission, 'enableHostHooks' => false, 'sessionLifecycleMode' => SessionLifecycleMode::PerTurn],
+                $configClass::fromArray(['onPermissionRequest' => $permission, 'enableHostHooks' => true, 'sessionLifecycleMode' => 'interactive']),
+                new $configClass(onPermissionRequest: $permission),
+                ['onPermissionRequest' => $permission],
+            ];
+            foreach ($configs as $index => $config) {
+                if ($configClass === SessionConfig::class) {
+                    $client->createSession($config);
+                } else {
+                    $client->resumeSession("resume-{$index}", $config);
+                }
+            }
+        }
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            foreach ([0, 1, 2] as $index) {
+                expect($payloads[$method][$index])->toHaveKey('enableHostHooks', false)->toHaveKey('sessionLifecycleMode', 'per-turn');
+            }
+            expect($payloads[$method][3])->toHaveKey('enableHostHooks', true)->toHaveKey('sessionLifecycleMode', 'interactive');
+            foreach ([4, 5] as $index) {
+                expect($payloads[$method][$index])->not->toHaveKey('enableHostHooks')->not->toHaveKey('sessionLifecycleMode');
+            }
         }
     });
 

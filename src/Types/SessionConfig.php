@@ -11,6 +11,7 @@ use Revolution\Copilot\Contracts\SkillProvider;
 use Revolution\Copilot\Enums\AskUserVariant;
 use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
+use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\Verbosity;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\CanvasHandler;
@@ -246,6 +247,8 @@ readonly class SessionConfig implements Arrayable
      * @param  ?bool  $autoModeRecovery  Enables runtime recovery of eligible active requests; requires an auto-mode-switch handler.
      * @param  ProgrammaticToolCallingConfig|array|null  $programmaticToolCalling  Opt in to programmatic tool calling. Re-supply after runtime restart.
      * @param  ?int  $maxToolTurns  Maximum logical model turns per request; zero prevents primary model calls.
+     * @param  ?bool  $enableHostHooks  Enable user and plugin hooks. Defaults to true.
+     * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -364,6 +367,8 @@ readonly class SessionConfig implements Arrayable
         public ServiceTierOptions|array|null $serviceTier = null,
         public ?string $defaultProvider = null,
         public bool $clearDefaultProvider = false,
+        public ?bool $enableHostHooks = null,
+        public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -547,6 +552,10 @@ readonly class SessionConfig implements Arrayable
             organizationCustomInstructions: $data['organizationCustomInstructions'] ?? null,
             enableOnDemandInstructionDiscovery: $data['enableOnDemandInstructionDiscovery'] ?? null,
             enableFileHooks: $data['enableFileHooks'] ?? null,
+            enableHostHooks: $data['enableHostHooks'] ?? null,
+            sessionLifecycleMode: isset($data['sessionLifecycleMode'])
+                ? (is_string($data['sessionLifecycleMode']) ? (SessionLifecycleMode::tryFrom($data['sessionLifecycleMode']) ?? $data['sessionLifecycleMode']) : $data['sessionLifecycleMode'])
+                : null,
             enableHostGitOperations: $data['enableHostGitOperations'] ?? null,
             enableSessionStore: $data['enableSessionStore'] ?? null,
             enableSkills: $data['enableSkills'] ?? null,
@@ -771,6 +780,8 @@ readonly class SessionConfig implements Arrayable
             'organizationCustomInstructions' => $this->organizationCustomInstructions,
             'enableOnDemandInstructionDiscovery' => $this->enableOnDemandInstructionDiscovery,
             'enableFileHooks' => $this->enableFileHooks,
+            'enableHostHooks' => $this->enableHostHooks,
+            'sessionLifecycleMode' => $this->sessionLifecycleMode instanceof SessionLifecycleMode ? $this->sessionLifecycleMode->value : $this->sessionLifecycleMode,
             'enableHostGitOperations' => $this->enableHostGitOperations,
             'enableSessionStore' => $this->enableSessionStore,
             'enableSkills' => $this->enableSkills,

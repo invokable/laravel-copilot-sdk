@@ -922,6 +922,10 @@ class Client implements CopilotClient
                 'organizationCustomInstructions' => $config['organizationCustomInstructions'] ?? null,
                 'enableOnDemandInstructionDiscovery' => $config['enableOnDemandInstructionDiscovery'] ?? null,
                 'enableFileHooks' => $config['enableFileHooks'] ?? null,
+                'enableHostHooks' => $config['enableHostHooks'] ?? null,
+                'sessionLifecycleMode' => ($config['sessionLifecycleMode'] ?? null) instanceof \BackedEnum
+                    ? $config['sessionLifecycleMode']->value
+                    : ($config['sessionLifecycleMode'] ?? null),
                 'enableHostGitOperations' => $config['enableHostGitOperations'] ?? null,
                 'enableSessionStore' => $config['enableSessionStore'] ?? null,
                 'enableSkills' => $config['enableSkills'] ?? null,
@@ -1230,6 +1234,10 @@ class Client implements CopilotClient
                 'organizationCustomInstructions' => $config['organizationCustomInstructions'] ?? null,
                 'enableOnDemandInstructionDiscovery' => $config['enableOnDemandInstructionDiscovery'] ?? null,
                 'enableFileHooks' => $config['enableFileHooks'] ?? null,
+                'enableHostHooks' => $config['enableHostHooks'] ?? null,
+                'sessionLifecycleMode' => ($config['sessionLifecycleMode'] ?? null) instanceof \BackedEnum
+                    ? $config['sessionLifecycleMode']->value
+                    : ($config['sessionLifecycleMode'] ?? null),
                 'enableHostGitOperations' => $config['enableHostGitOperations'] ?? null,
                 'enableSessionStore' => $config['enableSessionStore'] ?? null,
                 'enableSkills' => $config['enableSkills'] ?? null,
