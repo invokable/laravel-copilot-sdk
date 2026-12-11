@@ -7,6 +7,7 @@ use Revolution\Copilot\Client;
 use Revolution\Copilot\Contracts\CopilotSession;
 use Revolution\Copilot\Enums\ConnectionState;
 use Revolution\Copilot\Enums\InstallationDecision;
+use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Events\Session\ResumeSession;
 use Revolution\Copilot\Exceptions\JsonRpcException;
@@ -32,6 +33,7 @@ use Revolution\Copilot\Types\Rpc\AutopilotOptions;
 use Revolution\Copilot\Types\Rpc\GitHubTelemetryNotification;
 use Revolution\Copilot\Types\Rpc\InstallationConfirmationRequest;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionEvent;
@@ -874,6 +876,54 @@ describe('Client', function () {
 
         expect($created->id())->toBe('created-session')
             ->and($resumed->id())->toBe('resumed-session');
+    });
+
+    it('forwards inference options and explicit provider clears on create and resume', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with(Mockery::any(), Mockery::type('array'))
+            ->times(14)
+            ->andReturnUsing(function (string $method, array $params) use (&$payloads): array {
+                $payloads[$method][] = $params;
+
+                return ['sessionId' => $params['sessionId'] ?? 'created-'.count($payloads[$method])];
+            });
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([SessionConfig::class, ResumeSessionConfig::class] as $configClass) {
+            $permission = PermissionHandler::approveAll();
+            $configs = [
+                new $configClass(onPermissionRequest: $permission, serviceTier: new ServiceTierOptions(ServiceTier::FLEX), defaultProvider: 'my-provider'),
+                ['onPermissionRequest' => $permission, 'serviceTier' => ['tier' => 'default'], 'defaultProvider' => 'my-provider'],
+                new $configClass(onPermissionRequest: $permission, clearDefaultProvider: true),
+                $configClass::fromArray(['onPermissionRequest' => $permission, 'defaultProvider' => null]),
+                ['onPermissionRequest' => $permission, 'defaultProvider' => null],
+                new $configClass(onPermissionRequest: $permission),
+                ['onPermissionRequest' => $permission],
+            ];
+            foreach ($configs as $index => $config) {
+                if ($configClass === SessionConfig::class) {
+                    $client->createSession($config);
+                } else {
+                    $client->resumeSession("resume-{$index}", $config);
+                }
+            }
+        }
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('serviceTier', ['tier' => 'flex'])->toHaveKey('defaultProvider', 'my-provider')
+                ->and($payloads[$method][1])->toHaveKey('serviceTier', ['tier' => 'default'])->toHaveKey('defaultProvider', 'my-provider');
+            foreach ([2, 3, 4] as $index) {
+                expect($payloads[$method][$index])->toHaveKey('defaultProvider', null)->not->toHaveKey('serviceTier');
+            }
+            expect($payloads[$method][5])->not->toHaveKey('defaultProvider')->not->toHaveKey('serviceTier');
+            expect($payloads[$method][6])->not->toHaveKey('defaultProvider')->not->toHaveKey('serviceTier');
+        }
     });
 
     it('forwards interactive user configuration when creating and resuming sessions', function () {

@@ -390,6 +390,39 @@ $config = new SessionConfig(
 $response = Copilot::run('...', config: $config);
 ```
 
+## サービステアとデフォルトプロバイダー
+
+作成時と再開時の`serviceTier`（実験的機能）で、モデルリクエストのサービステアを指定できます。`flex`は低優先・ベストエフォート処理で、モデルの`ModelInfo.supportedServiceTiers`に`flex`が含まれる場合のみ有効です。それ以外は標準ティアとなり、実効ティアの変更時に`service_tier_unsupported`警告が出ます。再開時に省略すると設定を保持し、`default`を指定するとflexをオフにします。
+
+`defaultProvider`は修飾なしのBYOK選択に使う名前付き接続で、`github.capi.enabled=false`が必要です。初期モデルは選択しないため、必要なら`model`で指定してください。省略するとデフォルトを作らず、再開時も既存の設定を保持します。
+
+```php
+use Revolution\Copilot\Enums\ServiceTier;
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(
+    serviceTier: new ServiceTierOptions(tier: ServiceTier::FLEX),
+    defaultProvider: 'my-provider', // providersに登録済みの接続名
+);
+
+// flexをオフにし、デフォルトプロバイダーを明示的にクリア
+Copilot::client()->resumeSession('session-id', new ResumeSessionConfig(
+    serviceTier: ['tier' => 'default'],
+    clearDefaultProvider: true,
+));
+
+// 配列指定では明示的なnullでクリア（キーの省略は保持）
+Copilot::client()->resumeSession('session-id', [
+    'serviceTier' => ['tier' => 'flex'],
+    'defaultProvider' => null,
+]);
+```
+
+型付き設定からも`SessionConfig::fromArray(['defaultProvider' => null])`または`ResumeSessionConfig::fromArray(['defaultProvider' => null])`でクリアを指定できます。`defaultProvider: null`だけでは未指定と区別できないため、コンストラクターでは`clearDefaultProvider: true`を使用してください。
+
 ## Managed Settingsの適用除外
 
 `excludedManagedSettings`には、ランタイムが取得するManaged Settingsから除外する設定パスを配列で指定します。ホストが`managedSettings`で直接注入する設定には影響しません。セッション再開後も除外を適用するには、`ResumeSessionConfig`にも再指定してください。

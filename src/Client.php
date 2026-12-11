@@ -853,6 +853,7 @@ class Client implements CopilotClient
                 'toolSearch' => $this->normalizeArrayableValue($config['toolSearch'] ?? null),
                 'providers' => $this->normalizeArrayableValue($config['providers'] ?? null),
                 'models' => $this->normalizeArrayableValue($config['models'] ?? null),
+                'serviceTier' => $this->normalizeArrayableValue($config['serviceTier'] ?? null),
                 'memory' => $this->normalizeArrayableValue($this->memoryConfigurationForRequest($config['memory'] ?? null)),
                 'hasMemoryStore' => $storeMemory !== null ? true : null,
                 'imageGeneration' => $this->normalizeArrayableValue($config['imageGeneration'] ?? null),
@@ -938,7 +939,7 @@ class Client implements CopilotClient
                 'includedBuiltinSkills' => $config['includedBuiltinSkills'] ?? null,
                 'hasSkillProvider' => $skillProvider !== null ? true : null,
                 'hasSessionFsProvider' => $sessionFsProvider !== null ? true : null,
-            ], fn ($v) => $v !== null));
+            ], fn ($v) => $v !== null) + (array_key_exists('defaultProvider', $config) ? ['defaultProvider' => $config['defaultProvider']] : []));
         } catch (Throwable $e) {
             if ($tokenProviderRegistrationId !== null) {
                 unset($this->gitHubTokenProviders[$tokenProviderRegistrationId]);
@@ -1162,6 +1163,7 @@ class Client implements CopilotClient
                 'toolSearch' => $this->normalizeArrayableValue($config['toolSearch'] ?? null),
                 'providers' => $this->normalizeArrayableValue($config['providers'] ?? null),
                 'models' => $this->normalizeArrayableValue($config['models'] ?? null),
+                'serviceTier' => $this->normalizeArrayableValue($config['serviceTier'] ?? null),
                 'memory' => $this->normalizeArrayableValue($this->memoryConfigurationForRequest($config['memory'] ?? null)),
                 'hasMemoryStore' => $storeMemory !== null ? true : null,
                 'imageGeneration' => $this->normalizeArrayableValue($config['imageGeneration'] ?? null),
@@ -1245,7 +1247,7 @@ class Client implements CopilotClient
                 'includedBuiltinSkills' => $config['includedBuiltinSkills'] ?? null,
                 'hasSkillProvider' => $skillProvider !== null ? true : null,
                 'hasSessionFsProvider' => $sessionFsProvider !== null ? true : null,
-            ], fn ($v) => $v !== null));
+            ], fn ($v) => $v !== null) + (array_key_exists('defaultProvider', $config) ? ['defaultProvider' => $config['defaultProvider']] : []));
         } catch (Throwable $e) {
             if ($tokenProviderRegistrationId !== null) {
                 unset($this->gitHubTokenProviders[$tokenProviderRegistrationId]);

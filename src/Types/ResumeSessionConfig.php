@@ -16,6 +16,7 @@ use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
 use Revolution\Copilot\Types\Rpc\ModelCapabilitiesOverride;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
+use Revolution\Copilot\Types\Rpc\ServiceTierOptions;
 use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use SensitiveParameter;
 
@@ -62,6 +63,9 @@ readonly class ResumeSessionConfig implements Arrayable
      *                                               When specified, uses the provided API endpoint instead of the Copilot API.
      * @param  NamedProviderConfig[]|null  $providers  Named BYOK provider connections (transport + credentials).
      * @param  ProviderModelConfig[]|null  $models  BYOK model definitions added to the session's selectable model list.
+     * @param  ServiceTierOptions|array|null  $serviceTier  Experimental service tier for model requests.
+     * @param  ?string  $defaultProvider  Named BYOK connection for unqualified selections.
+     * @param  bool  $clearDefaultProvider  Send an explicit null defaultProvider to clear it.
      * @param  CapiSessionOptions|array|null  $capi  Provider-scoped options for the built-in Copilot API (CAPI), such as
      *                                               opting out of the WebSocket Responses transport. See {@see CapiSessionOptions}.
      * @param  ?Closure  $onPermissionRequest  Handler for permission requests from the server.
@@ -312,6 +316,9 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?Closure $onShellAuthenticationRequest = null,
         public ProgrammaticToolCallingConfig|array|null $programmaticToolCalling = null,
         public ?int $maxToolTurns = null,
+        public ServiceTierOptions|array|null $serviceTier = null,
+        public ?string $defaultProvider = null,
+        public bool $clearDefaultProvider = false,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -434,6 +441,11 @@ readonly class ResumeSessionConfig implements Arrayable
             provider: $provider,
             providers: $data['providers'] ?? null,
             models: $data['models'] ?? null,
+            serviceTier: isset($data['serviceTier'])
+                ? ($data['serviceTier'] instanceof ServiceTierOptions ? $data['serviceTier'] : ServiceTierOptions::fromArray($data['serviceTier']))
+                : null,
+            defaultProvider: $data['defaultProvider'] ?? null,
+            clearDefaultProvider: array_key_exists('defaultProvider', $data) && $data['defaultProvider'] === null,
             capi: $capi,
             onPermissionRequest: $data['onPermissionRequest'] ?? null,
             onUserInputRequest: $data['onUserInputRequest'] ?? null,
@@ -636,6 +648,8 @@ readonly class ResumeSessionConfig implements Arrayable
             'provider' => $provider,
             'providers' => $this->providers,
             'models' => $this->models,
+            'serviceTier' => $this->serviceTier instanceof ServiceTierOptions ? $this->serviceTier->toArray() : $this->serviceTier,
+            'defaultProvider' => $this->defaultProvider,
             'capi' => $capi,
             'onPermissionRequest' => $this->onPermissionRequest,
             'onUserInputRequest' => $this->onUserInputRequest,
@@ -735,6 +749,6 @@ readonly class ResumeSessionConfig implements Arrayable
             'allowedModels' => $this->allowedModels,
             'interactiveUser' => $this->interactiveUser,
             'autoModeRecovery' => $this->autoModeRecovery,
-        ], fn ($value) => $value !== null);
+        ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }
