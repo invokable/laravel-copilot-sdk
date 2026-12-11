@@ -4,6 +4,19 @@
 
 RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してください。
 
+## セッションの一時停止（experimental）
+
+`suspend()`はセッションを一時停止します。`preservePendingPermissions`を`true`にすると、保留中の権限リクエストはキャンセル済みとして記録されず、再開時に再表示できます。デフォルトは`false`です。
+
+```php
+use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
+
+// 保留中の権限リクエストを維持して一時停止
+$session->rpc()->suspend(new SessionSuspendRequest(
+    preservePendingPermissions: true,
+));
+```
+
 ## metadata (experimental: セッション情報)
 
 ```php
