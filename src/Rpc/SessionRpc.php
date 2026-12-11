@@ -9,6 +9,7 @@ use Revolution\Copilot\Types\Rpc\InterruptMainTurnRequest;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnResult;
 use Revolution\Copilot\Types\Rpc\SendMessagesRequest;
 use Revolution\Copilot\Types\Rpc\SendMessagesResult;
+use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
 use Revolution\Copilot\Types\Rpc\ShutdownRequest;
 
 /**
@@ -538,11 +539,14 @@ class SessionRpc
      *
      * Suspends the session, pausing its execution until resumed.
      */
-    public function suspend(): void
+    public function suspend(SessionSuspendRequest|array $params = []): void
     {
-        $this->client->request('session.suspend', [
-            'sessionId' => $this->sessionId,
-        ]);
+        $paramsArray = $params instanceof SessionSuspendRequest
+            ? $params->toArray()
+            : SessionSuspendRequest::fromArray($params)->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        $this->client->request('session.suspend', $paramsArray);
     }
 
     /**

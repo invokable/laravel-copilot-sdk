@@ -36,6 +36,7 @@ use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Transport\StdioTransport;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnRequest;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnResult;
+use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
 
 describe('SessionRpc', function () {
     it('returns PendingModel from model()', function () {
@@ -221,6 +222,37 @@ describe('SessionRpc', function () {
 
         $rpc = new SessionRpc($client, 'test-session');
         $rpc->suspend();
+    });
+
+    it('suspends with typed permission preservation options', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.suspend', [
+                'preservePendingPermissions' => true,
+                'sessionId' => 'test-session',
+            ])
+            ->andReturn([]);
+
+        (new SessionRpc($client, 'test-session'))->suspend(
+            new SessionSuspendRequest(preservePendingPermissions: true),
+        );
+    });
+
+    it('uses the scoped session ID when suspending with array options', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.suspend', [
+                'preservePendingPermissions' => true,
+                'sessionId' => 'test-session',
+            ])
+            ->andReturn([]);
+
+        (new SessionRpc($client, 'test-session'))->suspend([
+            'preservePendingPermissions' => true,
+            'sessionId' => 'other-session',
+        ]);
     });
 
     it('interrupts the main turn while preserving queued prompts when requested', function () {
