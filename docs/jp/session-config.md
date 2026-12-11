@@ -509,6 +509,24 @@ $config = new SessionConfig(permissionMode: PermissionMode::Assisted);
 
 作成・再開の応答に `permissionModeResult` が含まれている場合、`$session->permissionModeResult()` で適用結果（成功可否と適用後のモード）を取得できます。応答に含まれない場合は `null` です。
 
+## Programmatic Tool Calling
+
+`programmaticToolCalling`でProgrammatic Tool Callingをopt-inできます。`enabled: true`にすると、モデルが短いプログラムからツールを呼び出す`run_program`ツールが有効になります。省略時はオフです。
+
+```php
+use Revolution\Copilot\Types\ProgrammaticToolCallingConfig;
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(
+    programmaticToolCalling: new ProgrammaticToolCallingConfig(enabled: true),
+);
+
+// 配列でも指定できます。
+$config = new SessionConfig(programmaticToolCalling: ['enabled' => true]);
+```
+
+この設定は永続化されません。ランタイム再起動後やcold resume時は、`ResumeSessionConfig`または配列で再指定してください。
+
 ## Autopilot の自動継続設定
 
 `autopilot`でAutopilotモード中の自動継続ポリシーを設定できます。セッションモード自体は変更しません。新規SDKセッションでは、省略時に自動継続が有効になり、`maxContinues`は5です。`0`を指定すると通常の自動継続を無効にできます。

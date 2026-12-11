@@ -198,6 +198,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  ?bool  $allowMultipleToolCalls  Whether the model may request multiple tool calls per response. Defaults to true. Re-supply after a cold resume.
      * @param  PermissionMode|string|null  $permissionMode  Permission mode for the session. Omission leaves the runtime default unchanged. Re-supply after a cold resume. Not supported for cloud sessions.
      * @param  ?bool  $autoModeRecovery  Enables runtime recovery of eligible active requests; requires an auto-mode-switch handler.
+     * @param  ProgrammaticToolCallingConfig|array|null  $programmaticToolCalling  Opt in to programmatic tool calling. Re-supply after runtime restart.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -308,6 +309,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?bool $autoModeRecovery = null,
         public ?array $includedBuiltinAgents = null,
         public ?Closure $onShellAuthenticationRequest = null,
+        public ProgrammaticToolCallingConfig|array|null $programmaticToolCalling = null,
     ) {}
 
     /**
@@ -508,6 +510,9 @@ readonly class ResumeSessionConfig implements Arrayable
             imageGeneration: isset($data['imageGeneration'])
                 ? ($data['imageGeneration'] instanceof ImageGenerationConfig ? $data['imageGeneration'] : ImageGenerationConfig::fromArray($data['imageGeneration']))
                 : null,
+            programmaticToolCalling: isset($data['programmaticToolCalling'])
+                ? ($data['programmaticToolCalling'] instanceof ProgrammaticToolCallingConfig ? $data['programmaticToolCalling'] : ProgrammaticToolCallingConfig::fromArray($data['programmaticToolCalling']))
+                : null,
             enableFileChangeTracking: $data['enableFileChangeTracking'] ?? null,
             disabledMcpServers: $data['disabledMcpServers'] ?? null,
             managedSettings: isset($data['managedSettings'])
@@ -706,6 +711,9 @@ readonly class ResumeSessionConfig implements Arrayable
             'imageGeneration' => $this->imageGeneration instanceof ImageGenerationConfig
                 ? $this->imageGeneration->toArray()
                 : $this->imageGeneration,
+            'programmaticToolCalling' => $this->programmaticToolCalling instanceof ProgrammaticToolCallingConfig
+                ? $this->programmaticToolCalling->toArray()
+                : $this->programmaticToolCalling,
             'enableFileChangeTracking' => $this->enableFileChangeTracking,
             'disabledMcpServers' => $this->disabledMcpServers,
             'managedSettings' => $this->managedSettings instanceof ManagedSettings

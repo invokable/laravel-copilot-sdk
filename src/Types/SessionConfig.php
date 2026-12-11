@@ -240,6 +240,7 @@ readonly class SessionConfig implements Arrayable
      * @param  ?bool  $allowMultipleToolCalls  Whether the model may request multiple tool calls per response. Defaults to true. False is a provider hint, not an execution guarantee.
      * @param  PermissionMode|string|null  $permissionMode  Permission mode for the session. Omission leaves the runtime default unchanged. Not supported for cloud sessions.
      * @param  ?bool  $autoModeRecovery  Enables runtime recovery of eligible active requests; requires an auto-mode-switch handler.
+     * @param  ProgrammaticToolCallingConfig|array|null  $programmaticToolCalling  Opt in to programmatic tool calling. Re-supply after runtime restart.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -353,6 +354,7 @@ readonly class SessionConfig implements Arrayable
         public PermissionMode|string|null $permissionMode = null,
         public ?bool $autoModeRecovery = null,
         public ?Closure $onShellAuthenticationRequest = null,
+        public ProgrammaticToolCallingConfig|array|null $programmaticToolCalling = null,
     ) {}
 
     /**
@@ -550,6 +552,9 @@ readonly class SessionConfig implements Arrayable
                 : null,
             imageGeneration: isset($data['imageGeneration'])
                 ? ($data['imageGeneration'] instanceof ImageGenerationConfig ? $data['imageGeneration'] : ImageGenerationConfig::fromArray($data['imageGeneration']))
+                : null,
+            programmaticToolCalling: isset($data['programmaticToolCalling'])
+                ? ($data['programmaticToolCalling'] instanceof ProgrammaticToolCallingConfig ? $data['programmaticToolCalling'] : ProgrammaticToolCallingConfig::fromArray($data['programmaticToolCalling']))
                 : null,
             canvasProvider: isset($data['canvasProvider'])
                 ? ($data['canvasProvider'] instanceof CanvasProviderIdentity ? $data['canvasProvider'] : CanvasProviderIdentity::fromArray($data['canvasProvider']))
@@ -765,6 +770,9 @@ readonly class SessionConfig implements Arrayable
             'imageGeneration' => $this->imageGeneration instanceof ImageGenerationConfig
                 ? $this->imageGeneration->toArray()
                 : $this->imageGeneration,
+            'programmaticToolCalling' => $this->programmaticToolCalling instanceof ProgrammaticToolCallingConfig
+                ? $this->programmaticToolCalling->toArray()
+                : $this->programmaticToolCalling,
             'canvasProvider' => $this->canvasProvider instanceof CanvasProviderIdentity
                 ? $this->canvasProvider->toArray()
                 : $this->canvasProvider,
