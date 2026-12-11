@@ -199,6 +199,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  PermissionMode|string|null  $permissionMode  Permission mode for the session. Omission leaves the runtime default unchanged. Re-supply after a cold resume. Not supported for cloud sessions.
      * @param  ?bool  $autoModeRecovery  Enables runtime recovery of eligible active requests; requires an auto-mode-switch handler.
      * @param  ProgrammaticToolCallingConfig|array|null  $programmaticToolCalling  Opt in to programmatic tool calling. Re-supply after runtime restart.
+     * @param  ?int  $maxToolTurns  Maximum logical model turns per request; zero prevents primary model calls.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -310,7 +311,12 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?array $includedBuiltinAgents = null,
         public ?Closure $onShellAuthenticationRequest = null,
         public ProgrammaticToolCallingConfig|array|null $programmaticToolCalling = null,
-    ) {}
+        public ?int $maxToolTurns = null,
+    ) {
+        if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
+            throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
+        }
+    }
 
     /**
      * Create from array data.
@@ -494,6 +500,7 @@ readonly class ResumeSessionConfig implements Arrayable
             excludedBuiltinAgents: $data['excludedBuiltinAgents'] ?? null,
             includedBuiltinAgents: $data['includedBuiltinAgents'] ?? null,
             sessionLimits: $sessionLimits,
+            maxToolTurns: $data['maxToolTurns'] ?? null,
             autopilot: $autopilot,
             featureFlags: $data['featureFlags'] ?? null,
             expAssignments: isset($data['expAssignments'])
@@ -699,6 +706,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'excludedBuiltinAgents' => $this->excludedBuiltinAgents,
             'includedBuiltinAgents' => $this->includedBuiltinAgents,
             'sessionLimits' => $sessionLimits,
+            'maxToolTurns' => $this->maxToolTurns,
             'autopilot' => $autopilot,
             'featureFlags' => $this->featureFlags,
             'expAssignments' => $expAssignments,

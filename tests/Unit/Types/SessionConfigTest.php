@@ -849,6 +849,20 @@ it('roundtrips allowedModels', function () {
         ->and((new SessionConfig)->toArray())->not->toHaveKey('allowedModels');
 });
 
+it('round-trips valid maxToolTurns and rejects out-of-range values', function () {
+    foreach ([0, 10, 4294967295] as $value) {
+        expect((new SessionConfig(maxToolTurns: $value))->toArray())->toHaveKey('maxToolTurns', $value)
+            ->and(SessionConfig::fromArray(['maxToolTurns' => $value])->toArray())->toHaveKey('maxToolTurns', $value);
+    }
+
+    expect((new SessionConfig)->toArray())->not->toHaveKey('maxToolTurns');
+
+    foreach ([-1, 4294967296] as $value) {
+        expect(fn () => new SessionConfig(maxToolTurns: $value))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => SessionConfig::fromArray(['maxToolTurns' => $value]))->toThrow(InvalidArgumentException::class);
+    }
+});
+
 it('round-trips permission mode and omits an unset mode', function () {
     foreach ([
         [PermissionMode::Manual, 'manual'],
