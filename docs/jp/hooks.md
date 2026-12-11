@@ -10,6 +10,8 @@
 
 `enableFileHooks` はリポジトリ由来のファイルフック（`.github/hooks/` や信頼されたリポジトリ設定のルート）を制御します。明示的な `hookDirectories` やPHPコールバックの `hooks` は無効化しません。
 
+ユーザー／プラグイン由来のフックは `enableHostHooks` で別に制御できます。セッション終了フックのタイミングを含む詳細は[ホストフックとセッション終了タイミング](./session-config.md#ホストフックとセッション終了タイミング)を参照してください。
+
 ```php
 use Revolution\Copilot\Types\SessionConfig;
 
