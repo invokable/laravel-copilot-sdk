@@ -175,6 +175,8 @@ readonly class SessionConfig implements Arrayable
      *                                    tools onto the session for this connection. Default off so callers that do
      *                                    not expose extensions stay clean.
      *                                    Experimental: this is part of an experimental API and may change or be removed.
+     * @param  ExtensionSources|array|null  $extensionSources  Select extension discovery sources without enabling extensions.
+     * @param  list<string>|null  $extensionPaths  Host-supplied standalone extension entry module paths.
      * @param  ExtensionInfo|array|null  $extensionInfo  Stable extension identity for canvas providers on this connection.
      *                                                   When set, the runtime uses `${source}:${name}` as the agent-facing
      *                                                   extension id.
@@ -300,6 +302,8 @@ readonly class SessionConfig implements Arrayable
         public ?CanvasHandler $canvasHandler = null,
         public ?bool $requestCanvasRenderer = null,
         public ?bool $requestExtensions = null,
+        public ExtensionSources|array|null $extensionSources = null,
+        public ?array $extensionPaths = null,
         public ExtensionInfo|array|null $extensionInfo = null,
         public ?Closure $onEvent = null,
         public ?bool $skipCustomInstructions = null,
@@ -450,6 +454,13 @@ readonly class SessionConfig implements Arrayable
                 : ExtensionInfo::fromArray($data['extensionInfo']);
         }
 
+        $extensionSources = null;
+        if (isset($data['extensionSources'])) {
+            $extensionSources = $data['extensionSources'] instanceof ExtensionSources
+                ? $data['extensionSources']
+                : ExtensionSources::fromArray($data['extensionSources']);
+        }
+
         $largeOutput = null;
         if (isset($data['largeOutput'])) {
             $largeOutput = $data['largeOutput'] instanceof LargeToolOutputConfig
@@ -536,6 +547,8 @@ readonly class SessionConfig implements Arrayable
             canvasHandler: $data['canvasHandler'] ?? null,
             requestCanvasRenderer: $data['requestCanvasRenderer'] ?? null,
             requestExtensions: $data['requestExtensions'] ?? null,
+            extensionSources: $extensionSources,
+            extensionPaths: $data['extensionPaths'] ?? null,
             extensionInfo: $extensionInfo,
             onEvent: $data['onEvent'] ?? null,
             largeOutput: $largeOutput,
@@ -674,6 +687,10 @@ readonly class SessionConfig implements Arrayable
             ? $this->extensionInfo->toArray()
             : $this->extensionInfo;
 
+        $extensionSources = $this->extensionSources instanceof ExtensionSources
+            ? $this->extensionSources->toArray()
+            : $this->extensionSources;
+
         $largeOutput = $this->largeOutput instanceof LargeToolOutputConfig
             ? $this->largeOutput->toArray()
             : $this->largeOutput;
@@ -766,6 +783,8 @@ readonly class SessionConfig implements Arrayable
             'canvasHandler' => $this->canvasHandler,
             'requestCanvasRenderer' => $this->requestCanvasRenderer,
             'requestExtensions' => $this->requestExtensions,
+            'extensionSources' => $extensionSources,
+            'extensionPaths' => $this->extensionPaths,
             'extensionInfo' => $extensionInfo,
             'onEvent' => $this->onEvent,
             'largeOutput' => $largeOutput,

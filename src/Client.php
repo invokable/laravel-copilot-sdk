@@ -910,6 +910,10 @@ class Client implements CopilotClient
                 'canvases' => $config['canvases'] ?? null,
                 'requestCanvasRenderer' => $config['requestCanvasRenderer'] ?? null,
                 'requestExtensions' => $config['requestExtensions'] ?? null,
+                'extensionSources' => ($config['extensionSources'] ?? null) === []
+                    ? new stdClass
+                    : ($config['extensionSources'] ?? null),
+                'extensionPaths' => $config['extensionPaths'] ?? null,
                 'extensionInfo' => $config['extensionInfo'] ?? null,
                 'largeOutput' => $config['largeOutput'] ?? null,
                 'extensionSdkPath' => $config['extensionSdkPath'] ?? null,
@@ -1222,6 +1226,10 @@ class Client implements CopilotClient
                 'canvases' => $config['canvases'] ?? null,
                 'requestCanvasRenderer' => $config['requestCanvasRenderer'] ?? null,
                 'requestExtensions' => $config['requestExtensions'] ?? null,
+                'extensionSources' => ($config['extensionSources'] ?? null) === []
+                    ? new stdClass
+                    : ($config['extensionSources'] ?? null),
+                'extensionPaths' => $config['extensionPaths'] ?? null,
                 'extensionInfo' => $config['extensionInfo'] ?? null,
                 'largeOutput' => $config['largeOutput'] ?? null,
                 'extensionSdkPath' => $config['extensionSdkPath'] ?? null,

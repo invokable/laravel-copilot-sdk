@@ -147,6 +147,8 @@ readonly class ResumeSessionConfig implements Arrayable
      *                                             Handler methods stay in-process and are never sent to the CLI.
      *                                             Experimental: this is part of an experimental API and may change or be removed.
      * @param  ?bool  $requestCanvasRenderer  Renderer-side opt-in for canvas agent tools. Experimental.
+     * @param  ExtensionSources|array|null  $extensionSources  Select extension discovery sources without enabling extensions.
+     * @param  list<string>|null  $extensionPaths  Host-supplied standalone extension entry module paths.
      * @param  ?bool  $allowTranscriptRecovery  Allow repair of a damaged session transcript during resume. Defaults to true; false rejects recovery.
      * @param  ?string  $gitHubToken  GitHub token for per-session authentication.
      *                                When provided, the runtime resolves this token into a full GitHub identity
@@ -252,6 +254,8 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?CanvasHandler $canvasHandler = null,
         public ?bool $requestCanvasRenderer = null,
         public ?bool $requestExtensions = null,
+        public ExtensionSources|array|null $extensionSources = null,
+        public ?array $extensionPaths = null,
         public ?Closure $onEvent = null,
         public ?bool $skipCustomInstructions = null,
         public ?bool $customAgentsLocalOnly = null,
@@ -398,6 +402,13 @@ readonly class ResumeSessionConfig implements Arrayable
                 : ExtensionInfo::fromArray($data['extensionInfo']);
         }
 
+        $extensionSources = null;
+        if (isset($data['extensionSources'])) {
+            $extensionSources = $data['extensionSources'] instanceof ExtensionSources
+                ? $data['extensionSources']
+                : ExtensionSources::fromArray($data['extensionSources']);
+        }
+
         $largeOutput = null;
         if (isset($data['largeOutput'])) {
             $largeOutput = $data['largeOutput'] instanceof LargeToolOutputConfig
@@ -494,6 +505,8 @@ readonly class ResumeSessionConfig implements Arrayable
             canvasHandler: $data['canvasHandler'] ?? null,
             requestCanvasRenderer: $data['requestCanvasRenderer'] ?? null,
             requestExtensions: $data['requestExtensions'] ?? null,
+            extensionSources: $extensionSources,
+            extensionPaths: $data['extensionPaths'] ?? null,
             onEvent: $data['onEvent'] ?? null,
             largeOutput: $largeOutput,
             extensionSdkPath: $data['extensionSdkPath'] ?? null,
@@ -604,6 +617,10 @@ readonly class ResumeSessionConfig implements Arrayable
             ? $this->extensionInfo->toArray()
             : $this->extensionInfo;
 
+        $extensionSources = $this->extensionSources instanceof ExtensionSources
+            ? $this->extensionSources->toArray()
+            : $this->extensionSources;
+
         $largeOutput = $this->largeOutput instanceof LargeToolOutputConfig
             ? $this->largeOutput->toArray()
             : $this->largeOutput;
@@ -708,6 +725,8 @@ readonly class ResumeSessionConfig implements Arrayable
             'canvasHandler' => $this->canvasHandler,
             'requestCanvasRenderer' => $this->requestCanvasRenderer,
             'requestExtensions' => $this->requestExtensions,
+            'extensionSources' => $extensionSources,
+            'extensionPaths' => $this->extensionPaths,
             'onEvent' => $this->onEvent,
             'largeOutput' => $largeOutput,
             'extensionSdkPath' => $this->extensionSdkPath,

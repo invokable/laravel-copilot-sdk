@@ -11,6 +11,7 @@ use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
+use Revolution\Copilot\Types\ExtensionSources;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
 use Revolution\Copilot\Types\ProgrammaticToolCallingConfig;
@@ -41,6 +42,30 @@ describe('SessionConfig', function () {
         expect((new SessionConfig)->toArray())->not->toHaveKey('enableHostHooks')->not->toHaveKey('sessionLifecycleMode')
             ->and((new SessionConfig(enableHostHooks: true, sessionLifecycleMode: 'per-turn'))->toArray())
             ->toHaveKey('enableHostHooks', true)->toHaveKey('sessionLifecycleMode', 'per-turn');
+    });
+
+    it('round-trips extension paths and source overrides', function () {
+        $paths = ['/host/extensions/extension.mjs'];
+        $sources = ['user' => false, 'project' => true, 'plugins' => false];
+        $typed = new SessionConfig(
+            extensionPaths: $paths,
+            extensionSources: new ExtensionSources(user: false, project: true, plugins: false),
+        );
+        $fromArray = SessionConfig::fromArray([
+            'extensionPaths' => [],
+            'extensionSources' => $sources,
+        ]);
+        $arrayConfig = new SessionConfig(extensionPaths: [], extensionSources: $sources);
+
+        expect($typed->toArray())->toHaveKey('extensionPaths', $paths)
+            ->toHaveKey('extensionSources', $sources)
+            ->and($fromArray->extensionPaths)->toBe([])
+            ->and($fromArray->extensionSources)->toBeInstanceOf(ExtensionSources::class)
+            ->and($fromArray->toArray())->toHaveKey('extensionPaths', [])
+            ->toHaveKey('extensionSources', $sources)
+            ->and($arrayConfig->toArray())->toHaveKey('extensionPaths', [])
+            ->toHaveKey('extensionSources', $sources)
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('extensionPaths')->not->toHaveKey('extensionSources');
     });
 
     it('round-trips service tier and distinguishes a cleared default provider', function () {

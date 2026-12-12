@@ -21,6 +21,7 @@ use Revolution\Copilot\Support\PermissionHandler;
 use Revolution\Copilot\Transport\StdioTransport;
 use Revolution\Copilot\Types\CanvasProviderIdentity;
 use Revolution\Copilot\Types\CommandDefinition;
+use Revolution\Copilot\Types\ExtensionSources;
 use Revolution\Copilot\Types\ImageGenerationConfig;
 use Revolution\Copilot\Types\McpAuthRequest;
 use Revolution\Copilot\Types\McpAuthToken;
@@ -971,6 +972,69 @@ describe('Client', function () {
             foreach ([4, 5] as $index) {
                 expect($payloads[$method][$index])->not->toHaveKey('enableHostHooks')->not->toHaveKey('sessionLifecycleMode');
             }
+        }
+    });
+
+    it('forwards extension paths and source overrides when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with(Mockery::any(), Mockery::type('array'))
+            ->times(8)
+            ->andReturnUsing(function (string $method, array $params) use (&$payloads): array {
+                $payloads[$method][] = $params;
+
+                return ['sessionId' => $params['sessionId'] ?? 'created-session'];
+            });
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([SessionConfig::class, ResumeSessionConfig::class] as $configClass) {
+            $permission = PermissionHandler::approveAll();
+            $configs = [
+                new $configClass(
+                    onPermissionRequest: $permission,
+                    extensionPaths: ['/host/extensions/extension.mjs'],
+                    extensionSources: new ExtensionSources(user: false, project: true),
+                ),
+                [
+                    'onPermissionRequest' => $permission,
+                    'extensionPaths' => [],
+                    'extensionSources' => ['plugins' => false, 'session' => false],
+                ],
+                new $configClass(
+                    onPermissionRequest: $permission,
+                    extensionPaths: [],
+                    extensionSources: new ExtensionSources,
+                ),
+                new $configClass(onPermissionRequest: $permission),
+            ];
+
+            foreach ($configs as $index => $config) {
+                if ($configClass === SessionConfig::class) {
+                    $client->createSession($config);
+                } else {
+                    $client->resumeSession("resume-{$index}", $config);
+                }
+            }
+        }
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])
+                ->toHaveKey('extensionPaths', ['/host/extensions/extension.mjs'])
+                ->toHaveKey('extensionSources', ['user' => false, 'project' => true])
+                ->and($payloads[$method][1])
+                ->toHaveKey('extensionPaths', [])
+                ->toHaveKey('extensionSources', ['plugins' => false, 'session' => false])
+                ->and($payloads[$method][2])
+                ->toHaveKey('extensionPaths', [])
+                ->toHaveKey('extensionSources', new stdClass)
+                ->and($payloads[$method][3])
+                ->not->toHaveKey('extensionPaths')
+                ->not->toHaveKey('extensionSources');
         }
     });
 

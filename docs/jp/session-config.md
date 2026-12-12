@@ -390,6 +390,48 @@ $config = new SessionConfig(
 $response = Copilot::run('...', config: $config);
 ```
 
+## 拡張機能の検出ソースと明示パス
+
+`extensionPaths`には、ホストが供給・信頼するスタンドアロンの`extension.mjs`、`extension.cjs`、`extension.js`のパスを指定できます。相対パスはリクエスト時の有効な作業ディレクトリを基準に解決され、その後は固定されます。この指定だけでは拡張機能を有効化したり、信頼や権限を付与したりしません。対応ランタイムが必要です。
+
+作成時に指定したパスは、owning resume時にも再指定してください。再開時に省略するか空リストを渡すと、以前の明示パスが削除されます。
+
+```php
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(
+    workingDirectory: '/workspace/project',
+    extensionPaths: ['extensions/extension.mjs'],
+);
+
+// 配列での指定も可能
+$config = [
+    'workingDirectory' => '/workspace/project',
+    'extensionPaths' => ['extensions/extension.mjs'],
+];
+```
+
+`extensionSources`は拡張機能の検出元を選択します。拡張機能自体やPlugin、その他の設定を有効化する設定ではありません。各項目は任意の`bool`です。
+
+- `user`: `true`でユーザーの拡張機能を検出対象にし、`false`で自動検出から除外します。
+- `project`: `true`でプロジェクトの拡張機能を検出対象にし、`false`で自動検出から除外します。
+- `plugins`: `false`で有効なPlugin由来の拡張機能を除外します。PluginのMCPサーバー、フック、スキル、エージェント、指示には影響しません。
+- `session`: `false`でセッション所有の拡張機能（エージェントが作成したものを含む）を除外します。拡張機能管理や許可されたファイル作成には影響しません。
+
+省略または空の`ExtensionSources`（配列では`[]`）は既存の検出既定値を使います。`user` / `project`の`true`は一般的な設定検出を無効にしている場合でも各ソースを要求します。作成後に検出元の選択は固定されるため、ウォーム再開時に変更するとエラーになります。コールド再開時は新しい選択を指定でき、省略すると既定値に戻ります。
+
+```php
+use Revolution\Copilot\Types\ExtensionSources;
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(
+    extensionSources: new ExtensionSources(user: false, plugins: false),
+);
+
+// 配列での指定も可能。falseも明示的な指定として保持される。
+$config = ['extensionSources' => ['user' => false, 'plugins' => false]];
+```
+
 ## ホストフックとセッション終了タイミング
 
 `enableHostHooks`は既定で`true`です。`false`にすると、ユーザーフック（`$COPILOT_HOME/hooks/*.json`と`$COPILOT_HOME/settings.json`の`hooks`）とプラグインフックを停止します。これには起動時プロンプトや、検出されたユーザー／プラグインのカスタムエージェント内のフックも含まれます。Managed Policyのフック、PHPコールバックの`hooks`、明示的な`hookDirectories`、`enableFileHooks`で制御するリポジトリ由来フックには影響しません。
