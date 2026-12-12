@@ -36,5 +36,6 @@ The available models may change depending on Copilot CLI updates and your organi
  │ grok-4.7           │ Grok 4.7           │ 500000             │ Yes            │ Yes                       │ Yes                         │
  │ grok-4.6           │ Grok 4.6           │ 500000             │ Yes            │ Yes                       │ Yes                         │
  │ kimi-k3            │ Kimi K3            │ 1048576            │ Yes            │ Yes                       │ Yes                         │
+ │ gpt-6.3-astra      │ GPT-6.3 Astra      │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  └────────────────────┴────────────────────┴────────────────────┴────────────────┴───────────────────────────┴─────────────────────────────┘
 ```
