@@ -5,6 +5,10 @@ declare(strict_types=1);
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingPlan;
 use Revolution\Copilot\Types\Rpc\PlanReadResult;
+use Revolution\Copilot\Types\Rpc\PlanReadSqlTodosResult;
+use Revolution\Copilot\Types\Rpc\PlanReadSqlTodosWithDependenciesResult;
+use Revolution\Copilot\Types\Rpc\PlanSqlTodoDependency;
+use Revolution\Copilot\Types\Rpc\PlanSqlTodosRow;
 use Revolution\Copilot\Types\Rpc\PlanUpdateRequest;
 
 describe('PendingPlan', function () {
@@ -79,6 +83,73 @@ describe('PendingPlan', function () {
         $result = $pending->update(['content' => '# Plan v2']);
 
         expect($result)->toBe([]);
+    });
+
+    it('calls session.plan.readSqlTodos and maps rows', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with(
+                'session.plan.readSqlTodos',
+                Mockery::on(fn ($params) => $params['sessionId'] === 'session-plan'),
+            )
+            ->andReturn([
+                'rows' => [
+                    ['id' => 'todo-1', 'title' => 'First', 'status' => 'pending', 'description' => 'Do it', 'createdAt' => '2026-01-01'],
+                ],
+            ]);
+
+        $pending = new PendingPlan($client, 'session-plan');
+        $result = $pending->readSqlTodos();
+
+        expect($result)->toBeInstanceOf(PlanReadSqlTodosResult::class)
+            ->and($result->rows)->toHaveCount(1)
+            ->and($result->rows[0])->toBeInstanceOf(PlanSqlTodosRow::class)
+            ->and($result->rows[0]->id)->toBe('todo-1')
+            ->and($result->rows[0]->title)->toBe('First')
+            ->and($result->rows[0]->status)->toBe('pending');
+    });
+
+    it('calls session.plan.readSqlTodos and returns empty rows when no database', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.plan.readSqlTodos', Mockery::any())
+            ->andReturn([]);
+
+        $pending = new PendingPlan($client, 'session-plan');
+        $result = $pending->readSqlTodos();
+
+        expect($result->rows)->toBe([]);
+    });
+
+    it('calls session.plan.readSqlTodosWithDependencies and maps rows and dependencies', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with(
+                'session.plan.readSqlTodosWithDependencies',
+                Mockery::on(fn ($params) => $params['sessionId'] === 'session-plan'),
+            )
+            ->andReturn([
+                'rows' => [
+                    ['id' => 'api-routes', 'title' => 'API', 'status' => 'blocked'],
+                ],
+                'dependencies' => [
+                    ['todoId' => 'api-routes', 'dependsOn' => 'user-model'],
+                ],
+            ]);
+
+        $pending = new PendingPlan($client, 'session-plan');
+        $result = $pending->readSqlTodosWithDependencies();
+
+        expect($result)->toBeInstanceOf(PlanReadSqlTodosWithDependenciesResult::class)
+            ->and($result->rows[0])->toBeInstanceOf(PlanSqlTodosRow::class)
+            ->and($result->rows[0]->id)->toBe('api-routes')
+            ->and($result->dependencies)->toHaveCount(1)
+            ->and($result->dependencies[0])->toBeInstanceOf(PlanSqlTodoDependency::class)
+            ->and($result->dependencies[0]->todoId)->toBe('api-routes')
+            ->and($result->dependencies[0]->dependsOn)->toBe('user-model');
     });
 
     it('calls session.plan.delete and returns result', function () {
