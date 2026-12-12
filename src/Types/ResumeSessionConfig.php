@@ -160,6 +160,7 @@ readonly class ResumeSessionConfig implements Arrayable
      *                             earlier in the lifecycle so no events are missed.
      * @param  LargeToolOutputConfig|array|null  $largeOutput  Configuration for handling large tool outputs.
      * @param  ?string  $extensionSdkPath  Optional override path to a `copilot-sdk/` folder to inject into extension subprocesses.
+     * @param  ?bool  $requireRepositoryTrust  Require repository trust before loading repository-authorized extensions.
      * @param  ?bool  $enableMcpApps  Enable MCP Apps (SEP-1865) UI passthrough on this session. Experimental.
      * @param  GitHubMcpToolConfig|array|null  $githubMcpToolConfig  Configuration for the built-in GitHub MCP server.
      * @param  ?string  $mcpOAuthTokenStorage  Controls how MCP OAuth tokens are stored ("persistent" or "in-memory").
@@ -328,6 +329,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public bool $clearDefaultProvider = false,
         public ?bool $enableHostHooks = null,
         public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
+        public ?bool $requireRepositoryTrust = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -505,6 +507,7 @@ readonly class ResumeSessionConfig implements Arrayable
             canvasHandler: $data['canvasHandler'] ?? null,
             requestCanvasRenderer: $data['requestCanvasRenderer'] ?? null,
             requestExtensions: $data['requestExtensions'] ?? null,
+            requireRepositoryTrust: $data['requireRepositoryTrust'] ?? null,
             extensionSources: $extensionSources,
             extensionPaths: $data['extensionPaths'] ?? null,
             onEvent: $data['onEvent'] ?? null,
@@ -725,6 +728,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'canvasHandler' => $this->canvasHandler,
             'requestCanvasRenderer' => $this->requestCanvasRenderer,
             'requestExtensions' => $this->requestExtensions,
+            'requireRepositoryTrust' => $this->requireRepositoryTrust,
             'extensionSources' => $extensionSources,
             'extensionPaths' => $this->extensionPaths,
             'onEvent' => $this->onEvent,

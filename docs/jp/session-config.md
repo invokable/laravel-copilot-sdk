@@ -432,6 +432,34 @@ $config = new SessionConfig(
 $config = ['extensionSources' => ['user' => false, 'plugins' => false]];
 ```
 
+## リポジトリ拡張機能の信頼
+
+`requireRepositoryTrust: true`は、リポジトリ設定で認可された拡張機能を読み込む前にリポジトリの信頼を必須にします。直接のプロジェクト拡張機能と、リポジトリで有効化されたプラグインの拡張機能が対象です。
+
+```php
+use Revolution\Copilot\Enums\WorkingDirectoryTrust;
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    workingDirectory: '/workspace/project',
+    requireRepositoryTrust: true,
+    trustWorkingDirectory: WorkingDirectoryTrust::Session,
+));
+
+$session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    requireRepositoryTrust: true,
+));
+```
+
+作成・再開ともに配列でも`['requireRepositoryTrust' => true]`と指定できます。`false`は明示的な指定として送信されます。省略した場合、作成時とコールド再開時は従来の起動承認を使い、ウォーム再開時は読み込み済みの値を保持します。ランタイム再起動後に同じ設定を使うには再指定してください。
+
+作成時は`trustWorkingDirectory`で作業ディレクトリに信頼を付与できます。セッション途中では[folder-trust RPC](./rpc/session-tools.md)で信頼を付与した後、`$session->rpc()->extensions()->reconcile()`を呼んで拡張機能を再同期します。
+
 ## ホストフックとセッション終了タイミング
 
 `enableHostHooks`は既定で`true`です。`false`にすると、ユーザーフック（`$COPILOT_HOME/hooks/*.json`と`$COPILOT_HOME/settings.json`の`hooks`）とプラグインフックを停止します。これには起動時プロンプトや、検出されたユーザー／プラグインのカスタムエージェント内のフックも含まれます。Managed Policyのフック、PHPコールバックの`hooks`、明示的な`hookDirectories`、`enableFileHooks`で制御するリポジトリ由来フックには影響しません。

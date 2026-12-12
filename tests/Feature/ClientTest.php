@@ -975,6 +975,52 @@ describe('Client', function () {
         }
     });
 
+    it('forwards repository trust requirements when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with(Mockery::any(), Mockery::type('array'))
+            ->times(12)
+            ->andReturnUsing(function (string $method, array $params) use (&$payloads): array {
+                $payloads[$method][] = $params;
+
+                return ['sessionId' => $params['sessionId'] ?? 'created-session'];
+            });
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([SessionConfig::class, ResumeSessionConfig::class] as $configClass) {
+            $permission = PermissionHandler::approveAll();
+            $configs = [
+                new $configClass(onPermissionRequest: $permission, requireRepositoryTrust: true),
+                new $configClass(onPermissionRequest: $permission, requireRepositoryTrust: false),
+                ['onPermissionRequest' => $permission, 'requireRepositoryTrust' => true],
+                ['onPermissionRequest' => $permission, 'requireRepositoryTrust' => false],
+                new $configClass(onPermissionRequest: $permission),
+                ['onPermissionRequest' => $permission],
+            ];
+
+            foreach ($configs as $index => $config) {
+                if ($configClass === SessionConfig::class) {
+                    $client->createSession($config);
+                } else {
+                    $client->resumeSession("resume-{$index}", $config);
+                }
+            }
+        }
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            foreach ([true, false, true, false] as $index => $value) {
+                expect($payloads[$method][$index])->toHaveKey('requireRepositoryTrust', $value);
+            }
+            expect($payloads[$method][4])->not->toHaveKey('requireRepositoryTrust')
+                ->and($payloads[$method][5])->not->toHaveKey('requireRepositoryTrust');
+        }
+    });
+
     it('forwards extension paths and source overrides when creating and resuming sessions', function () {
         $payloads = [];
         $rpc = Mockery::mock(JsonRpcClient::class);

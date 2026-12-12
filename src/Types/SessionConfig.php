@@ -175,6 +175,7 @@ readonly class SessionConfig implements Arrayable
      *                                    tools onto the session for this connection. Default off so callers that do
      *                                    not expose extensions stay clean.
      *                                    Experimental: this is part of an experimental API and may change or be removed.
+     * @param  ?bool  $requireRepositoryTrust  Require repository trust before loading repository-authorized extensions.
      * @param  ExtensionSources|array|null  $extensionSources  Select extension discovery sources without enabling extensions.
      * @param  list<string>|null  $extensionPaths  Host-supplied standalone extension entry module paths.
      * @param  ExtensionInfo|array|null  $extensionInfo  Stable extension identity for canvas providers on this connection.
@@ -373,6 +374,7 @@ readonly class SessionConfig implements Arrayable
         public bool $clearDefaultProvider = false,
         public ?bool $enableHostHooks = null,
         public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
+        public ?bool $requireRepositoryTrust = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -547,6 +549,7 @@ readonly class SessionConfig implements Arrayable
             canvasHandler: $data['canvasHandler'] ?? null,
             requestCanvasRenderer: $data['requestCanvasRenderer'] ?? null,
             requestExtensions: $data['requestExtensions'] ?? null,
+            requireRepositoryTrust: $data['requireRepositoryTrust'] ?? null,
             extensionSources: $extensionSources,
             extensionPaths: $data['extensionPaths'] ?? null,
             extensionInfo: $extensionInfo,
@@ -783,6 +786,7 @@ readonly class SessionConfig implements Arrayable
             'canvasHandler' => $this->canvasHandler,
             'requestCanvasRenderer' => $this->requestCanvasRenderer,
             'requestExtensions' => $this->requestExtensions,
+            'requireRepositoryTrust' => $this->requireRepositoryTrust,
             'extensionSources' => $extensionSources,
             'extensionPaths' => $this->extensionPaths,
             'extensionInfo' => $extensionInfo,
