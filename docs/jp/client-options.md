@@ -1,6 +1,6 @@
 # クライアントオプション一覧
 
-クライアントの動作は `config/copilot.php` で設定します。同じオプションは `Copilot::client()` や `useStdio()` / `useTcp()`、`new Client([...])` に配列で渡すこともできます。このページは設定ファイルにあるオプションと、設定ファイルにはないがコードから渡せるオプションの一覧です。
+クライアントの動作は `config/copilot.php` で設定します。同じオプションは `Copilot::client()` や `useStdio()`、`new Client([...])` に配列で渡すこともできます。`useTcp()` はURLを受け取り、共通のオプションはManagerの設定から引き継ぎます。このページは設定ファイルにあるオプションと、設定ファイルにはないがコードから渡せるオプションの一覧です。
 
 ## 設定ファイルのオプション
 
@@ -59,6 +59,8 @@
 | --- | --- | --- |
 | `env` | 起動するCLIプロセスに追加で渡す環境変数の配列 | 無視される |
 | `github_token` | 認証に使うGitHubトークン | 使えない |
+| `github_client_id` | ホストアプリのGitHub.com OAuthクライアントID | 共通 |
+| `github_client_secret` | ブラウザサインイン用のOAuthクライアントシークレット | 共通 |
 | `use_logged_in_user` | CLIにログイン済みのユーザーを使うかどうか | 使えない |
 | `installation_confirmation_handler` | CLIのインストール確認を行うコールバック | 無視される |
 | `entra` | Microsoft Entra認証の設定（`EntraAuthConfig` または配列） | 共通 |
@@ -67,5 +69,7 @@
 | `network` | サンドボックスのネットワークプロキシ設定（`scope` / `resolveProxy` / `authenticateNegotiate`） | 共通 |
 
 `github_token` と `use_logged_in_user` は、外部サーバーが自身の認証を管理するTCPモードでは使えません。設定したままTCP接続すると例外になります。トークンの実行時切り替えについては [GitHubトークン](github-token.md) も参照してください。
+
+GitHub OAuthアプリの設定については [認証](auth.md#ホストアプリのgithub-oauthアプリ) を参照してください。
 
 多くのオプションには snake_case と camelCase の両方の名前が使えます（例: `session_fs` と `sessionFs`、`builtin_plugin_directories` と `builtinPluginDirectories`、`request_handler` と `requestHandler`）。

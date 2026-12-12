@@ -14,6 +14,24 @@ Copilot SDKは複数の認証方法をサポートします。用途に合わせ
 
 BYOKは [custom-providers.md](./custom-providers.md) を参照。
 
+## ホストアプリのGitHub OAuthアプリ
+
+ランタイム管理のGitHubサインイン（ブラウザ、Entra/EMU交換、デバイスサインイン）でホストアプリ自身のGitHub.com OAuthアプリを使うには、クライアントIDを指定します。ブラウザサインインには対応するクライアントシークレットも指定してください。Entra/EMU交換とデバイスサインインではシークレットは不要です。両方を省略すると組み込みアプリが使われます。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+
+Copilot::useStdio([
+    'github_client_id' => config('services.github.client_id'),
+    'github_client_secret' => config('services.github.client_secret'),
+])->run(prompt: 'Hello');
+Copilot::stop();
+```
+
+`githubClientId` / `githubClientSecret`でも指定できます。シークレットだけの指定や、空文字列・空白だけの値は受け付けません。これはユーザーのアクセストークンを指定する`github_token`とは別の設定です。TCP接続でも利用できますが、`connect`に対応しない古いランタイムでは例外が発生します。
+
+シークレットは安全な設定ストアで管理し、JSON-RPCの送信イベントを記録する場合は`connect`の`githubClientSecret`を除外してください。
+
 ## Microsoft Entra ID
 
 組み込みのMicrosoft Entraサインインとトークン更新には、ホストアプリの登録情報をクライアントに設定します。`clientId`にはEntraアプリ登録のアプリケーション（クライアント）IDを指定してください。型または配列で指定でき、空文字列と空白だけの値は受け付けません。
