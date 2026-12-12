@@ -390,6 +390,34 @@ $config = new SessionConfig(
 $response = Copilot::run('...', config: $config);
 ```
 
+## ホストフックとセッション終了タイミング
+
+`enableHostHooks`は既定で`true`です。`false`にすると、ユーザーフック（`$COPILOT_HOME/hooks/*.json`と`$COPILOT_HOME/settings.json`の`hooks`）とプラグインフックを停止します。これには起動時プロンプトや、検出されたユーザー／プラグインのカスタムエージェント内のフックも含まれます。Managed Policyのフック、PHPコールバックの`hooks`、明示的な`hookDirectories`、`enableFileHooks`で制御するリポジトリ由来フックには影響しません。
+
+`sessionLifecycleMode`はローカルのセッション終了フックのタイミングを指定する実験的な設定です。`interactive`はシャットダウン時まで遅延し、`per-turn`は各ターン完了後に実行します。省略するとホスト既定を継承し、SDK所有ホストでは`interactive`です。作成時とコールド再開時に適用され、常駐セッションとクラウドセッションでは無視されます。永続化されないため、コールド再開時には再指定してください。
+
+```php
+use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    enableHostHooks: false,
+    sessionLifecycleMode: SessionLifecycleMode::PerTurn,
+));
+
+$session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    enableHostHooks: false,
+    sessionLifecycleMode: 'per-turn',
+));
+```
+
+作成・再開ともに配列でも`['enableHostHooks' => false, 'sessionLifecycleMode' => 'per-turn']`のように指定できます。
+
 ## サービステアとデフォルトプロバイダー
 
 作成時と再開時の`serviceTier`（実験的機能）で、モデルリクエストのサービステアを指定できます。`flex`は低優先・ベストエフォート処理で、モデルの`ModelInfo.supportedServiceTiers`に`flex`が含まれる場合のみ有効です。それ以外は標準ティアとなり、実効ティアの変更時に`service_tier_unsupported`警告が出ます。再開時に省略すると設定を保持し、`default`を指定するとflexをオフにします。
@@ -448,7 +476,7 @@ $config = new SessionConfig(
 
 モデルのManaged Settingsでは`model`、`autoTier`、`contextTier`、`effortLevel`を指定できます。ランタイムが値を利用可能な設定へ調整した場合、Managed Settingsのメタデータに元の値`requested`が含まれます。
 
-セッション再開時には`ResumeSessionConfig`クラスを使用します。`SessionConfig`とほとんど同じですが少しだけ違います。ResumeSessionConfigは設定を変えたい項目のみ指定します。他は新規セッション開始時の設定が引き継がれます。
+セッション再開時には`ResumeSessionConfig`クラスを使用します。`SessionConfig`とほとんど同じですが少しだけ違います。ResumeSessionConfigは設定を変えたい項目のみ指定します。ただし、`sessionLifecycleMode`など永続化されない設定はコールド再開時に再指定が必要です。
 
 再開時のビルトインサブエージェントの許可リストは`includedBuiltinAgents`で指定できます。セッション作成時またはcold resumeで省略した場合は既定の許可リストが使われ、warm resumeでは現在の許可リストが維持されます。この設定は永続化されないため、runtime再起動後に同じ許可リストを使う場合は再指定してください。
 

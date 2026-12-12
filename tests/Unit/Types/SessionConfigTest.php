@@ -8,6 +8,7 @@ use Revolution\Copilot\Enums\MemoryMode;
 use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
 use Revolution\Copilot\Enums\ServiceTier;
+use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
@@ -26,6 +27,22 @@ use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 
 describe('SessionConfig', function () {
+    it('round-trips host hooks and lifecycle mode', function () {
+        foreach (SessionLifecycleMode::cases() as $mode) {
+            $typed = new SessionConfig(enableHostHooks: false, sessionLifecycleMode: $mode);
+            $fromArray = SessionConfig::fromArray(['enableHostHooks' => false, 'sessionLifecycleMode' => $mode->value]);
+
+            expect($typed->toArray())->toHaveKey('enableHostHooks', false)->toHaveKey('sessionLifecycleMode', $mode->value)
+                ->and($fromArray->enableHostHooks)->toBeFalse()
+                ->and($fromArray->sessionLifecycleMode)->toBe($mode)
+                ->and($fromArray->toArray())->toHaveKey('enableHostHooks', false)->toHaveKey('sessionLifecycleMode', $mode->value);
+        }
+
+        expect((new SessionConfig)->toArray())->not->toHaveKey('enableHostHooks')->not->toHaveKey('sessionLifecycleMode')
+            ->and((new SessionConfig(enableHostHooks: true, sessionLifecycleMode: 'per-turn'))->toArray())
+            ->toHaveKey('enableHostHooks', true)->toHaveKey('sessionLifecycleMode', 'per-turn');
+    });
+
     it('round-trips service tier and distinguishes a cleared default provider', function () {
         $options = ['tier' => 'flex', 'timeoutSeconds' => 0];
         $typed = new SessionConfig(serviceTier: new ServiceTierOptions(ServiceTier::FLEX, 0), defaultProvider: 'my-provider');
