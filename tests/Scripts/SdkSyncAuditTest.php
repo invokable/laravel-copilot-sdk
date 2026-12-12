@@ -765,16 +765,32 @@ describe('SDK sync structural audit', function () {
     it('detects new grouped client options without counting examples in comments as support', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
             $path = 'copilot-sdk/nodejs/src/types.ts';
-            $write($path, str_replace('token?: string;', "clientId?: string;\n            token?: string;", file_get_contents($root.'/'.$path)));
-            $write('src/Client.php', file_get_contents($root.'/src/Client.php')."\n// data_get(\$options, 'client_id');");
+            $write($path, str_replace('token?: string;', "clientId?: string;\n            clientSecret?: string;\n            token?: string;", file_get_contents($root.'/'.$path)));
+            $write('src/Client.php', file_get_contents($root.'/src/Client.php')."\n// data_get(\$options, 'github_client_id');");
 
             expect($audit->report()['client_options']['missing'])->toBe([
                 [
                     'name' => 'github.clientId',
-                    'accepted_names' => ['clientId', 'client_id'],
+                    'accepted_names' => ['githubClientId', 'github_client_id'],
+                    'missing_in' => ['Client', 'CopilotManager::client', 'CopilotManager::useStdio'],
+                ],
+                [
+                    'name' => 'github.clientSecret',
+                    'accepted_names' => ['githubClientSecret', 'github_client_secret'],
                     'missing_in' => ['Client', 'CopilotManager::client', 'CopilotManager::useStdio'],
                 ],
             ]);
+
+            $path = 'src/Client.php';
+            $write($path, str_replace('$options[\'log_level\'];', '$options[\'log_level\']; $options[\'github_client_id\']; $options[\'github_client_secret\'];', file_get_contents($root.'/'.$path)));
+            $path = 'src/CopilotManager.php';
+            $manager = file_get_contents($root.'/'.$path);
+            $manager = str_replace("'log_level' => 'info',", "'log_level' => 'info', 'github_client_id' => null, 'github_client_secret' => null,", $manager);
+            $manager = str_replace("'log_level', 'requestHandler'", "'log_level', 'requestHandler', 'github_client_id', 'github_client_secret'", $manager);
+            $write($path, $manager);
+
+            expect(array_column($audit->report()['client_options']['missing'], 'name'))
+                ->not->toContain('github.clientId', 'github.clientSecret');
         });
     });
 

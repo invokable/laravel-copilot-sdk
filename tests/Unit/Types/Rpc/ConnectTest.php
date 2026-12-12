@@ -41,6 +41,17 @@ describe('ConnectRequest', function () {
                 'entra' => ['clientId' => 'host-application-id'],
             ]);
     });
+
+    it('round-trips and omits optional GitHub OAuth client credentials', function () {
+        $credentials = ['githubClientId' => 'app-id', 'githubClientSecret' => 'example-secret'];
+        $request = ConnectRequest::fromArray($credentials);
+
+        expect($request->githubClientId)->toBe('app-id')
+            ->and($request->githubClientSecret)->toBe('example-secret')
+            ->and($request->toArray())->toBe($credentials)
+            ->and((new ConnectRequest)->toArray())->not->toHaveKeys(['githubClientId', 'githubClientSecret'])
+            ->and((new ConnectRequest(githubClientId: 'app-id'))->toArray())->toBe(['githubClientId' => 'app-id']);
+    });
 });
 
 describe('ConnectResult', function () {

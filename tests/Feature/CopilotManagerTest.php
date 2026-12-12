@@ -428,6 +428,37 @@ describe('CopilotManager', function () {
             return $client;
         });
 
+        it('forwards GitHub OAuth credentials through all manager paths', function (array $credentials) {
+            $receivedOptions = [];
+            $this->app->bind(Client::class, function ($app, array $parameters) use (&$receivedOptions) {
+                $receivedOptions[] = $parameters['options'];
+                $client = Mockery::mock(CopilotClient::class);
+                $client->shouldReceive('start')->once();
+                $client->shouldReceive('stop')->andReturn([]);
+
+                return $client;
+            });
+
+            $manager = new CopilotManager($credentials);
+            $manager->client();
+            $manager->useStdio($credentials);
+            $manager->stop();
+            $tcpManager = new CopilotManager([...$credentials, 'url' => 'tcp://127.0.0.1:12345']);
+            $tcpManager->client();
+            $tcpManager->useTcp('tcp://127.0.0.1:12345');
+            $tcpManager->stop();
+
+            expect($receivedOptions)->toHaveCount(4);
+            foreach ($receivedOptions as $options) {
+                foreach ($credentials as $key => $value) {
+                    expect($options)->toHaveKey($key, $value);
+                }
+            }
+        })->with([
+            [['github_client_id' => 'app-id', 'github_client_secret' => 'example-secret']],
+            [['githubClientId' => 'app-id', 'githubClientSecret' => 'example-secret']],
+        ]);
+
         $manager = new CopilotManager(['entra' => $entra]);
         $manager->client();
         $manager->useStdio(['entra' => $entra]);

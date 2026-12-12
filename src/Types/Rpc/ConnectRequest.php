@@ -20,6 +20,8 @@ readonly class ConnectRequest implements Arrayable
      * @param  ?string  $token  Connection token; required when the server was started with COPILOT_CONNECTION_TOKEN
      * @param  array<TaskKind|string>|null  $supportedTaskKinds  Closed set of public task kinds this connection can negotiate.
      * @param  ?EntraAuthConfig  $entra  Host application's Microsoft Entra registration.
+     * @param  ?string  $githubClientId  Host application's GitHub OAuth client ID.
+     * @param  ?string  $githubClientSecret  Host application's GitHub OAuth client secret.
      */
     public function __construct(
         public ?bool $enableGitHubTelemetryForwarding = null,
@@ -27,6 +29,8 @@ readonly class ConnectRequest implements Arrayable
         public ?ConnectClientInfo $clientInfo = null,
         public ?array $supportedTaskKinds = null,
         public ?EntraAuthConfig $entra = null,
+        public ?string $githubClientId = null,
+        public ?string $githubClientSecret = null,
     ) {}
 
     public static function fromArray(array $data): static
@@ -37,6 +41,8 @@ readonly class ConnectRequest implements Arrayable
             token: $data['token'] ?? null,
             supportedTaskKinds: $data['supportedTaskKinds'] ?? null,
             entra: isset($data['entra']) ? EntraAuthConfig::fromArray($data['entra']) : null,
+            githubClientId: $data['githubClientId'] ?? null,
+            githubClientSecret: $data['githubClientSecret'] ?? null,
         );
     }
 
@@ -50,6 +56,8 @@ readonly class ConnectRequest implements Arrayable
                 ? array_map(fn ($kind) => $kind instanceof TaskKind ? $kind->value : $kind, $this->supportedTaskKinds)
                 : null,
             'entra' => $this->entra?->toArray(),
+            'githubClientId' => $this->githubClientId,
+            'githubClientSecret' => $this->githubClientSecret,
         ], fn ($value) => $value !== null);
     }
 }

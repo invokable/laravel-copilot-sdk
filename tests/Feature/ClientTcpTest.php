@@ -82,6 +82,56 @@ describe('Client TCP Mode', function () {
         ],
     ]);
 
+    it('sends GitHub OAuth client configuration in the handshake', function (array $options, array $credentials) {
+        $transport = Mockery::mock(TcpTransport::class, Transport::class);
+        $transport->shouldReceive('start')->once();
+
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('start')->once();
+        $rpc->shouldReceive('setNotificationHandler')->once();
+        $rpc->shouldReceive('setRequestHandler')->times(35);
+        $rpc->shouldReceive('request')
+            ->with('connect', ['supportedTaskKinds' => ['agent', 'client', 'shell'], ...$credentials])
+            ->once()
+            ->andReturn(['version' => '', 'protocolVersion' => Protocol::version()]);
+        $this->app->bind(JsonRpcClient::class, fn () => $rpc);
+
+        $client = new Client(['cli_url' => 'tcp://127.0.0.1:12345', ...$options]);
+        (new ReflectionClass($client))->getProperty('transport')->setValue($client, $transport);
+        $client->start();
+
+        expect($client->getState())->toBe(ConnectionState::CONNECTED);
+    })->with([
+        'not configured' => [[], []],
+        'ID only' => [['github_client_id' => 'app-id'], ['githubClientId' => 'app-id']],
+        'snake case' => [['github_client_id' => 'app-id', 'github_client_secret' => 'example-secret'], ['githubClientId' => 'app-id', 'githubClientSecret' => 'example-secret']],
+        'camel case' => [['githubClientId' => 'app-id', 'githubClientSecret' => 'example-secret'], ['githubClientId' => 'app-id', 'githubClientSecret' => 'example-secret']],
+    ]);
+
+    it('fails instead of falling back to ping when GitHub OAuth is configured on a legacy runtime', function () {
+        $transport = Mockery::mock(TcpTransport::class, Transport::class);
+        $transport->shouldReceive('start')->once();
+        $transport->shouldReceive('stop')->once();
+
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('start')->once();
+        $rpc->shouldReceive('stop')->once();
+        $rpc->shouldReceive('setNotificationHandler')->once();
+        $rpc->shouldReceive('setRequestHandler')->times(35);
+        $rpc->shouldReceive('request')
+            ->with('connect', ['supportedTaskKinds' => ['agent', 'client', 'shell'], 'githubClientId' => 'app-id'])
+            ->once()
+            ->andThrow(new JsonRpcException(-32601, 'Unhandled method connect'));
+        $rpc->shouldReceive('request')->with('ping', [])->never();
+        $this->app->bind(JsonRpcClient::class, fn () => $rpc);
+
+        $client = new Client(['cli_url' => 'tcp://127.0.0.1:12345', 'github_client_id' => 'app-id']);
+        (new ReflectionClass($client))->getProperty('transport')->setValue($client, $transport);
+
+        expect(fn () => $client->start())
+            ->toThrow(RuntimeException::class, 'This runtime does not support GitHub OAuth client configuration.');
+    });
+
     it('fails instead of falling back to ping when Entra is configured on a legacy runtime', function () {
         $mockTransport = Mockery::mock(TcpTransport::class, Transport::class);
         $mockTransport->shouldReceive('start')->once();
