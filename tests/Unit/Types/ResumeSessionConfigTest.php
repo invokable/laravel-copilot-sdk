@@ -28,6 +28,20 @@ use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
 
 describe('ResumeSessionConfig', function () {
+    it('round-trips the repository trust requirement', function () {
+        foreach ([true, false] as $value) {
+            $typed = new ResumeSessionConfig(requireRepositoryTrust: $value);
+            $fromArray = ResumeSessionConfig::fromArray(['requireRepositoryTrust' => $value]);
+
+            expect($typed->toArray())->toHaveKey('requireRepositoryTrust', $value)
+                ->and($fromArray->requireRepositoryTrust)->toBe($value)
+                ->and($fromArray->toArray())->toHaveKey('requireRepositoryTrust', $value);
+        }
+
+        expect(ResumeSessionConfig::fromArray([])->requireRepositoryTrust)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('requireRepositoryTrust');
+    });
+
     it('round-trips host hooks and lifecycle mode', function () {
         foreach (SessionLifecycleMode::cases() as $mode) {
             $typed = new ResumeSessionConfig(enableHostHooks: false, sessionLifecycleMode: $mode);
