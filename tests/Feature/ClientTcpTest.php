@@ -37,7 +37,7 @@ describe('Client TCP Mode', function () {
         expect($client->isTcpMode())->toBeFalse();
     });
 
-    it('starts a TCP connection with the host Entra registration', function () {
+    it('starts a TCP connection with the host Entra registration', function (EntraAuthConfig|array $entra, array $expectedEntra) {
         $mockTransport = Mockery::mock(TcpTransport::class, Transport::class);
         $mockTransport->shouldReceive('start')->once();
 
@@ -48,7 +48,7 @@ describe('Client TCP Mode', function () {
         $mockRpcClient->shouldReceive('request')
             ->with('connect', [
                 'supportedTaskKinds' => ['agent', 'client', 'shell'],
-                'entra' => ['clientId' => 'host-application-id'],
+                'entra' => $expectedEntra,
             ])
             ->once()
             ->andReturn(['version' => '', 'protocolVersion' => Protocol::version()]);
@@ -57,7 +57,7 @@ describe('Client TCP Mode', function () {
         // Use reflection to inject the mock transport
         $client = new Client([
             'cli_url' => 'tcp://127.0.0.1:12345',
-            'entra' => new EntraAuthConfig(clientId: 'host-application-id'),
+            'entra' => $entra,
         ]);
         $reflection = new ReflectionClass($client);
         $transportProperty = $reflection->getProperty('transport');
@@ -67,7 +67,20 @@ describe('Client TCP Mode', function () {
 
         expect($client->getState())->toBe(ConnectionState::CONNECTED)
             ->and($client->isTcpMode())->toBeTrue();
-    });
+    })->with([
+        'client ID only' => [
+            new EntraAuthConfig(clientId: 'host-application-id'),
+            ['clientId' => 'host-application-id'],
+        ],
+        'typed options' => [
+            new EntraAuthConfig(clientId: 'host-application-id', matsAppName: 'host-app', oneAuthApplicationId: 'one-auth-id'),
+            ['clientId' => 'host-application-id', 'matsAppName' => 'host-app', 'oneAuthApplicationId' => 'one-auth-id'],
+        ],
+        'array options' => [
+            ['clientId' => 'host-application-id', 'matsAppName' => 'host-app', 'oneAuthApplicationId' => 'one-auth-id'],
+            ['clientId' => 'host-application-id', 'matsAppName' => 'host-app', 'oneAuthApplicationId' => 'one-auth-id'],
+        ],
+    ]);
 
     it('fails instead of falling back to ping when Entra is configured on a legacy runtime', function () {
         $mockTransport = Mockery::mock(TcpTransport::class, Transport::class);

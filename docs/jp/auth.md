@@ -23,7 +23,11 @@ use Revolution\Copilot\Facades\Copilot;
 use Revolution\Copilot\Types\EntraAuthConfig;
 
 Copilot::useStdio([
-    'entra' => new EntraAuthConfig(clientId: config('services.entra.client_id')),
+    'entra' => new EntraAuthConfig(
+        clientId: config('services.entra.client_id'),
+        matsAppName: 'my-app',
+        oneAuthApplicationId: 'my-oneauth-application-id',
+    ),
 ])->run(prompt: 'Hello');
 Copilot::stop();
 ```
@@ -32,12 +36,21 @@ Copilot::stop();
 
 ```php
 Copilot::useStdio([
-    'entra' => ['clientId' => config('services.entra.client_id')],
+    'entra' => [
+        'clientId' => config('services.entra.client_id'),
+        'matsAppName' => 'my-app',
+        'oneAuthApplicationId' => 'my-oneauth-application-id',
+    ],
 ])->run(prompt: 'Hello');
 Copilot::stop();
 ```
 
-設定したIDは`server.connect`ハンドシェイクでランタイムに渡されます。Entra設定を指定した場合、`connect`に対応しない古いランタイムでは設定を黙って破棄せず、`This runtime does not support Entra client configuration.`例外を送出します。ランタイムを更新してください。他の認証方法は引き続き利用できます。
+`matsAppName`と`oneAuthApplicationId`はどちらも任意の実験的な設定です。
+
+- `matsAppName`はOneAuthがMicrosoft Auth Telemetry System（MATS）に報告するアプリケーション名です。省略または空白の場合、認証は無効にならずMATSテレメトリのみが無効になります。OneAuthは名前を正規化し、アプリを共有イベントテーブルにまとめる場合があります。
+- `oneAuthApplicationId`はネイティブOneAuthのアプリケーション記述子IDです。省略または空白の場合は`clientId`が使われます。OAuthクライアントIDは変わらず、他アプリとのアカウント分離も行いません。
+
+設定は`server.connect`ハンドシェイクでランタイムに渡されます。省略した任意項目は送信されず、空白文字列はそのまま送信されます。Entra設定を指定した場合、`connect`に対応しない古いランタイムでは設定を黙って破棄せず、`This runtime does not support Entra client configuration.`例外を送出します。ランタイムを更新してください。他の認証方法は引き続き利用できます。
 
 ## ネットワークコールバック
 
