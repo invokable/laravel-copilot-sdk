@@ -827,8 +827,7 @@ describe('SDK sync structural audit', function () {
             $write($path, $manager);
 
             expect(array_column($audit->report()['client_options']['missing'], 'name'))
-                ->not->toContain('entra.clientId', 'entra.matsAppName', 'entra.oneAuthApplicationId')
-                ->toContain('entra.tokenProvider');
+                ->not->toContain('entra.clientId', 'entra.matsAppName', 'entra.oneAuthApplicationId', 'entra.tokenProvider');
         });
     });
 

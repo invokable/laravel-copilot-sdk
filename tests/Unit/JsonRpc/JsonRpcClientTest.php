@@ -476,7 +476,7 @@ describe('JsonRpcClient', function () {
 
         expect($sentResponses)->toHaveCount(1)
             ->and($sentResponses[0])->toContain('"code":-32001')
-            ->and($sentResponses[0])->toContain('Custom error');
+            ->and($sentResponses[0])->toContain('"message":"Custom error"');
     });
 
     it('handles multiple notifications', function () {

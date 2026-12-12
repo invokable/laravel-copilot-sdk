@@ -33,6 +33,7 @@ const SDK_SYNC_CLIENT_OPTION_ALIASES = [
     'entra.clientId' => ['entra'],
     'entra.matsAppName' => ['entra'],
     'entra.oneAuthApplicationId' => ['entra'],
+    'entra.tokenProvider' => ['entra'],
     'network.scope' => ['network'],
     'network.resolveProxy' => ['network'],
     'network.authenticateNegotiate' => ['network'],

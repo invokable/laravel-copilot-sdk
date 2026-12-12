@@ -29,4 +29,9 @@ class JsonRpcException extends Exception
     {
         return new self($this->code, $this->rpcMessage."\n".$diagnostic, $this->data, $this);
     }
+
+    public function rpcMessage(): string
+    {
+        return $this->rpcMessage;
+    }
 }

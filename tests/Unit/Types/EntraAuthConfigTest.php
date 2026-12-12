@@ -6,6 +6,15 @@ use Illuminate\Contracts\Support\Arrayable;
 use Revolution\Copilot\Types\EntraAuthConfig;
 
 describe('EntraAuthConfig', function () {
+    it('normalizes callable providers without serializing them', function () {
+        $provider = fn () => ['kind' => 'unavailable'];
+        $config = EntraAuthConfig::fromArray(['clientId' => 'app', 'tokenProvider' => $provider]);
+
+        expect($config->tokenProvider)->toBe($provider)
+            ->and($config->toArray())->toBe(['clientId' => 'app'])
+            ->and(fn () => EntraAuthConfig::fromArray(['clientId' => 'app', 'tokenProvider' => 'not-callable']))
+            ->toThrow(InvalidArgumentException::class, 'entra.tokenProvider must be callable.');
+    });
     it('round-trips the host application client ID', function () {
         $data = ['clientId' => 'host-application-id'];
         $config = EntraAuthConfig::fromArray($data);

@@ -54,6 +54,8 @@ use Revolution\Copilot\Types\NamedProviderConfig;
 use Revolution\Copilot\Types\ProviderConfig;
 use Revolution\Copilot\Types\ResumeSessionConfig;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
+use Revolution\Copilot\Types\Rpc\EntraTokenAcquireRequest;
+use Revolution\Copilot\Types\Rpc\EntraTokenAcquireResult;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveResult;
 use Revolution\Copilot\Types\Rpc\GitHubTelemetryNotification;
@@ -489,6 +491,13 @@ class Client implements CopilotClient
                 'extensionLaunchProvider.resolve',
                 fn (array $params) => $this->handleExtensionLaunchProviderResolve($params),
             );
+
+            if ($this->entra?->tokenProvider !== null) {
+                $this->rpcClient->setRequestHandler(
+                    'entraToken.getToken',
+                    fn (array $params, CancellationToken $token) => $this->acquireEntraToken($params, $token),
+                );
+            }
 
             if ($this->network !== null && $this->network['resolveProxy'] !== null) {
                 $this->rpcClient->setRequestHandler(
@@ -1769,6 +1778,35 @@ class Client implements CopilotClient
         return (new ProviderTokenAcquireResult(token: $token))->toArray();
     }
 
+    private function acquireEntraToken(array $params, CancellationToken $token): array
+    {
+        try {
+            if ($token->isCancellationRequested()) {
+                throw new JsonRpcException(-32800, 'Entra token acquisition cancelled');
+            }
+
+            $result = ($this->entra->tokenProvider)(EntraTokenAcquireRequest::fromArray($params['request']), $token);
+
+            if ($token->isCancellationRequested()) {
+                throw new JsonRpcException(-32800, 'Entra token acquisition cancelled');
+            }
+
+            if ($result instanceof EntraTokenAcquireResult) {
+                return $result->toArray();
+            }
+
+            if (is_array($result)) {
+                return $result;
+            }
+        } catch (Throwable) {
+            if ($token->isCancellationRequested()) {
+                throw new JsonRpcException(-32800, 'Entra token acquisition cancelled');
+            }
+        }
+
+        throw new RuntimeException('Entra token provider failed');
+    }
+
     private function resolveNetworkProxy(array $params, CancellationToken $token): array|stdClass
     {
         $request = NetworkResolveProxyRequest::fromArray($params);
@@ -2116,15 +2154,20 @@ class Client implements CopilotClient
         try {
             $clientInfo = data_get($this->options, 'client_info', data_get($this->options, 'clientInfo'));
             $clientInfo = $clientInfo instanceof Arrayable ? $clientInfo->toArray() : $clientInfo;
-            $serverVersion = $this->rpc()->connect(array_filter([
+            $connectResult = $this->rpc()->connect(array_filter([
                 'clientInfo' => $clientInfo,
                 'enableGitHubTelemetryForwarding' => $this->onGitHubTelemetry !== null ? true : null,
                 'token' => $this->connectionToken,
                 'supportedTaskKinds' => [TaskKind::AGENT->value, TaskKind::CLIENT->value, TaskKind::SHELL->value],
                 'entra' => $this->entra?->toArray(),
+                'entraTokenProvider' => $this->entra?->tokenProvider !== null ? true : null,
                 'githubClientId' => $this->githubClientId,
                 'githubClientSecret' => $this->githubClientSecret,
-            ], fn ($value) => $value !== null))->protocolVersion;
+            ], fn ($value) => $value !== null));
+            if ($this->entra?->tokenProvider !== null && $connectResult->entraTokenProvider !== true) {
+                throw new RuntimeException('This runtime does not support host-owned Entra token providers.');
+            }
+            $serverVersion = $connectResult->protocolVersion;
         } catch (JsonRpcException $e) {
             if ($e->code === -32601 || str_contains($e->getMessage(), 'Unhandled method connect')) {
                 if ($this->githubClientId !== null) {

@@ -521,7 +521,7 @@ class JsonRpcClient
                 }
             } catch (JsonRpcException $e) {
                 if ($this->running) {
-                    $this->sendErrorResponse($message->id, $e->code, $e->getMessage(), $e->data);
+                    $this->sendErrorResponse($message->id, $e->code, $e->rpcMessage(), $e->data);
                 }
             } catch (\Throwable $e) {
                 if ($this->running) {
