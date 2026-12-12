@@ -81,6 +81,19 @@ describe('Client', function () {
             ->toThrow(InvalidArgumentException::class, 'entra.clientId must be a non-empty string.');
     });
 
+    it('rejects invalid GitHub OAuth client configuration', function (array $options) {
+        expect(fn () => new Client($options))
+            ->toThrow(InvalidArgumentException::class, 'GitHub OAuth requires a non-blank client ID and, if supplied, a non-blank client secret');
+    })->with([
+        [['github_client_secret' => 'example-secret']],
+        [['github_client_id' => '']],
+        [['githubClientId' => " \t"]],
+        [['github_client_id' => 'id', 'github_client_secret' => '']],
+        [['githubClientId' => 'id', 'githubClientSecret' => '  ']],
+        [['github_client_id' => 42]],
+        [['github_client_id' => 'id', 'github_client_secret' => []]],
+    ]);
+
     it('rejects a non-callable GitHub telemetry handler', function () {
         expect(fn () => new Client(['on_github_telemetry' => 'not-callable']))
             ->toThrow(InvalidArgumentException::class, 'onGitHubTelemetry must be callable');

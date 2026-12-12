@@ -154,6 +154,10 @@ class Client implements CopilotClient
 
     protected ?EntraAuthConfig $entra = null;
 
+    private ?string $githubClientId = null;
+
+    private ?string $githubClientSecret = null;
+
     /**
      * @var Closure(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null
      */
@@ -175,6 +179,17 @@ class Client implements CopilotClient
      */
     public function __construct(protected array $options = [])
     {
+        $githubClientId = $options['github_client_id'] ?? $options['githubClientId'] ?? null;
+        $githubClientSecret = $options['github_client_secret'] ?? $options['githubClientSecret'] ?? null;
+        unset($this->options['github_client_secret'], $this->options['githubClientSecret']);
+        if (($githubClientId !== null || $githubClientSecret !== null)
+            && (! is_string($githubClientId) || trim($githubClientId) === ''
+                || ($githubClientSecret !== null && (! is_string($githubClientSecret) || trim($githubClientSecret) === '')))) {
+            throw new InvalidArgumentException('GitHub OAuth requires a non-blank client ID and, if supplied, a non-blank client secret');
+        }
+        $this->githubClientId = $githubClientId;
+        $this->githubClientSecret = $githubClientSecret;
+
         $telemetryOption = array_key_exists('onGitHubTelemetry', $options)
             ? 'onGitHubTelemetry'
             : (array_key_exists('on_github_telemetry', $options) ? 'on_github_telemetry' : null);
@@ -2107,9 +2122,15 @@ class Client implements CopilotClient
                 'token' => $this->connectionToken,
                 'supportedTaskKinds' => [TaskKind::AGENT->value, TaskKind::CLIENT->value, TaskKind::SHELL->value],
                 'entra' => $this->entra?->toArray(),
+                'githubClientId' => $this->githubClientId,
+                'githubClientSecret' => $this->githubClientSecret,
             ], fn ($value) => $value !== null))->protocolVersion;
         } catch (JsonRpcException $e) {
             if ($e->code === -32601 || str_contains($e->getMessage(), 'Unhandled method connect')) {
+                if ($this->githubClientId !== null) {
+                    throw new RuntimeException('This runtime does not support GitHub OAuth client configuration.', previous: $e);
+                }
+
                 if ($this->entra !== null) {
                     throw new RuntimeException('This runtime does not support Entra client configuration.', previous: $e);
                 }
