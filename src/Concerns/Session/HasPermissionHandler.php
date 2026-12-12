@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Revolution\Copilot\Concerns\Session;
 
 use Closure;
+use Revolution\Copilot\Exceptions\JsonRpcException;
+use Revolution\Copilot\Support\CancellationToken;
 use Revolution\Copilot\Support\PermissionDecision;
+use Revolution\Copilot\Types\Rpc\HostPolicyPreCheckRequest;
+use Revolution\Copilot\Types\Rpc\HostPolicyPreCheckResult;
 use Revolution\Copilot\Types\Rpc\PermissionDecisionContext;
 use Revolution\Copilot\Types\Rpc\PermissionDecisionRequest;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -23,6 +28,54 @@ trait HasPermissionHandler
      * @var Closure(array, array): array|null
      */
     protected ?Closure $permissionHandler = null;
+
+    protected ?Closure $hostPolicyPreCheckHandler = null;
+
+    /** @var array<int, CancellationToken> */
+    protected array $pendingHostPolicyPreChecks = [];
+
+    /**
+     * @param  Closure(HostPolicyPreCheckRequest, array{signal: CancellationToken}): HostPolicyPreCheckResult|array  $handler
+     *
+     * @internal
+     */
+    public function registerHostPolicyPreCheckHandler(Closure $handler): void
+    {
+        $this->hostPolicyPreCheckHandler = $handler;
+    }
+
+    /** @internal */
+    public function handleHostPolicyPreCheck(HostPolicyPreCheckRequest $request, CancellationToken $token): HostPolicyPreCheckResult
+    {
+        if ($this->hostPolicyPreCheckHandler === null || $this->disconnected) {
+            throw new RuntimeException('Host policy pre-check owner is unavailable');
+        }
+
+        if ($token->isCancellationRequested()) {
+            throw new JsonRpcException(-32800, 'Host policy pre-check cancelled');
+        }
+
+        $key = spl_object_id($token);
+        $this->pendingHostPolicyPreChecks[$key] = $token;
+        try {
+            $result = ($this->hostPolicyPreCheckHandler)($request, ['signal' => $token]);
+
+            if ($token->isCancellationRequested()) {
+                throw new JsonRpcException(-32800, 'Host policy pre-check cancelled');
+            }
+
+            return $result instanceof HostPolicyPreCheckResult ? $result : HostPolicyPreCheckResult::fromArray($result);
+        } finally {
+            unset($this->pendingHostPolicyPreChecks[$key]);
+        }
+    }
+
+    protected function cancelPendingHostPolicyPreChecks(): void
+    {
+        foreach ($this->pendingHostPolicyPreChecks as $token) {
+            $token->cancel();
+        }
+    }
 
     /**
      * Register a permission handler.

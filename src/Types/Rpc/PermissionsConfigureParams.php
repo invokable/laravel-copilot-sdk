@@ -18,6 +18,7 @@ readonly class PermissionsConfigureParams implements Arrayable
         public ?array $paths = null,
         public ?array $rules = null,
         public ?array $urls = null,
+        public PermissionsConfigureHostPolicyPreCheck|array|null $hostPolicyPreCheck = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -29,6 +30,11 @@ readonly class PermissionsConfigureParams implements Arrayable
             paths: $data['paths'] ?? null,
             rules: $data['rules'] ?? null,
             urls: $data['urls'] ?? null,
+            hostPolicyPreCheck: isset($data['hostPolicyPreCheck'])
+                ? ($data['hostPolicyPreCheck'] instanceof PermissionsConfigureHostPolicyPreCheck
+                    ? $data['hostPolicyPreCheck']
+                    : PermissionsConfigureHostPolicyPreCheck::fromArray($data['hostPolicyPreCheck']))
+                : null,
         );
     }
 
@@ -41,6 +47,9 @@ readonly class PermissionsConfigureParams implements Arrayable
             'paths' => $this->paths,
             'rules' => $this->rules,
             'urls' => $this->urls,
+            'hostPolicyPreCheck' => is_array($this->hostPolicyPreCheck)
+                ? PermissionsConfigureHostPolicyPreCheck::fromArray($this->hostPolicyPreCheck)->toArray()
+                : $this->hostPolicyPreCheck?->toArray(),
         ], fn ($value): bool => $value !== null);
     }
 }

@@ -86,6 +86,7 @@ const SDK_SYNC_SESSION_OPTION_ALIASES = [
     'instructions.organizationText' => 'organizationCustomInstructions',
     'instructions.onDemandDiscovery' => 'enableOnDemandInstructionDiscovery',
     'permissions.onRequest' => 'onPermissionRequest',
+    'permissions.hostPolicyPreCheck' => 'hostPolicyPreCheck',
     'permissions.mode' => 'permissionMode',
     'mcp.onAuthRequest' => 'onMcpAuthRequest',
     'mcp.enableApps' => 'enableMcpApps',

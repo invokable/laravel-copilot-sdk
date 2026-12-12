@@ -21,6 +21,7 @@ readonly class PermissionsCapabilities implements Arrayable
     public function __construct(
         public bool $assistedApproval,
         public bool $bypassPermissions,
+        public ?bool $hostPolicyPreCheck = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -28,14 +29,16 @@ readonly class PermissionsCapabilities implements Arrayable
         return new self(
             assistedApproval: Arr::boolean($data, 'assistedApproval'),
             bypassPermissions: Arr::boolean($data, 'bypassPermissions'),
+            hostPolicyPreCheck: isset($data['hostPolicyPreCheck']) ? Arr::boolean($data, 'hostPolicyPreCheck') : null,
         );
     }
 
     public function toArray(): array
     {
-        return [
+        return array_filter([
             'assistedApproval' => $this->assistedApproval,
             'bypassPermissions' => $this->bypassPermissions,
-        ];
+            'hostPolicyPreCheck' => $this->hostPolicyPreCheck,
+        ], fn ($value): bool => $value !== null);
     }
 }

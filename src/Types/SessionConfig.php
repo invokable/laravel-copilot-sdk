@@ -375,9 +375,14 @@ readonly class SessionConfig implements Arrayable
         public ?bool $enableHostHooks = null,
         public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
         public ?bool $requireRepositoryTrust = null,
+        public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
+        }
+
+        if (is_array($hostPolicyPreCheck)) {
+            HostPolicyPreCheckOptions::fromArray($hostPolicyPreCheck);
         }
     }
 
@@ -512,6 +517,11 @@ readonly class SessionConfig implements Arrayable
             defaultProvider: $data['defaultProvider'] ?? null,
             clearDefaultProvider: array_key_exists('defaultProvider', $data) && $data['defaultProvider'] === null,
             onPermissionRequest: $data['onPermissionRequest'] ?? null,
+            hostPolicyPreCheck: isset($data['hostPolicyPreCheck'])
+                ? ($data['hostPolicyPreCheck'] instanceof HostPolicyPreCheckOptions
+                    ? $data['hostPolicyPreCheck']
+                    : HostPolicyPreCheckOptions::fromArray($data['hostPolicyPreCheck']))
+                : null,
             onUserInputRequest: $data['onUserInputRequest'] ?? null,
             onShellAuthenticationRequest: $data['onShellAuthenticationRequest'] ?? null,
             onElicitationRequest: $data['onElicitationRequest'] ?? null,
@@ -740,6 +750,9 @@ readonly class SessionConfig implements Arrayable
             'serviceTier' => $this->serviceTier instanceof ServiceTierOptions ? $this->serviceTier->toArray() : $this->serviceTier,
             'defaultProvider' => $this->defaultProvider,
             'onPermissionRequest' => $this->onPermissionRequest,
+            'hostPolicyPreCheck' => $this->hostPolicyPreCheck instanceof HostPolicyPreCheckOptions
+                ? $this->hostPolicyPreCheck->toArray()
+                : $this->hostPolicyPreCheck,
             'onUserInputRequest' => $this->onUserInputRequest,
             'onShellAuthenticationRequest' => $this->onShellAuthenticationRequest,
             'createSessionFsProvider' => $this->createSessionFsProvider,

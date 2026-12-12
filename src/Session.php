@@ -1063,6 +1063,7 @@ class Session implements CopilotSession
         }
 
         $this->cancelPendingShellAuthenticationRequests();
+        $this->cancelPendingHostPolicyPreChecks();
 
         $deadline = $timeout === null ? null : microtime(true) + $timeout;
         $response = ['success' => false];
@@ -1091,6 +1092,7 @@ class Session implements CopilotSession
         $this->toolHandlers = [];
         $this->commandHandlers = [];
         $this->permissionHandler = null;
+        $this->hostPolicyPreCheckHandler = null;
         $this->userInputHandler = null;
         $this->elicitationHandler = null;
         $this->exitPlanModeHandler = null;

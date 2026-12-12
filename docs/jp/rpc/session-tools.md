@@ -117,6 +117,8 @@ use Revolution\Copilot\Types\Rpc\PermissionLocationAddToolApprovalParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationApplyParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationResolveParams;
 use Revolution\Copilot\Types\Rpc\PermissionsLocationsAddToolApprovalDetailsCommands;
+use Revolution\Copilot\Types\Rpc\PermissionsConfigureHostPolicyPreCheck;
+use Revolution\Copilot\Types\Rpc\PermissionsConfigureParams;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsCheckSamplingApprovalRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsManagedReviewRequiredRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsNotifyPendingPromptShownRequest;
@@ -139,6 +141,24 @@ $result = $session->permissionModeResult();
 $capabilities = $session->rpc()->permissions()->getCapabilities();
 // $capabilities->assistedApproval - LLM支援の承認が有効か
 // $capabilities->bypassPermissions - 管理ポリシーが無条件承認を許可しているか
+// $capabilities->hostPolicyPreCheck - ホストポリシーの事前判定に対応しているか
+// true の場合のみ SessionConfig の hostPolicyPreCheck が有効になる。
+// false ならコールバックは呼ばれず、通常の権限判定が続く。
+// 既に登録済みのコールバックを持つセッションで、対応ランタイムの宣言を更新する
+// $session は SessionConfig / ResumeSessionConfig でコールバック登録済みとする。
+$policyRevision = 12; // 登録済みコールバックが参照するポリシースナップショットのrevision
+if ($capabilities->hostPolicyPreCheck === true) {
+    $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+        hostPolicyPreCheck: new PermissionsConfigureHostPolicyPreCheck(
+            enabled: true,
+            policyRevision: $policyRevision,
+        ),
+    ));
+}
+// configure() はランタイムへの宣言だけを更新し、PHPコールバック自体は登録しない。
+// $session の所有クライアントで SessionConfig / ResumeSessionConfig により
+// 同じポリシースナップショット・revisionのコールバックを先に登録しておくこと。
+// ポリシー更新時はコールバック側のスナップショットも更新し、新しいrevisionを指定する。
 // 有効な権限昇格と起動時のベースラインを取得
 $allowAll = $session->rpc()->permissions()->getAllowAll();
 // $allowAll->active / $allowAll->baseline->tools
