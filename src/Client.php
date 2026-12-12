@@ -48,6 +48,7 @@ use Revolution\Copilot\Types\EntraAuthConfig;
 use Revolution\Copilot\Types\GetAuthStatusResponse;
 use Revolution\Copilot\Types\GetStatusResponse;
 use Revolution\Copilot\Types\GitHubMcpToolConfig;
+use Revolution\Copilot\Types\HostPolicyPreCheckOptions;
 use Revolution\Copilot\Types\MemoryConfiguration;
 use Revolution\Copilot\Types\NamedProviderConfig;
 use Revolution\Copilot\Types\ProviderConfig;
@@ -116,6 +117,9 @@ class Client implements CopilotClient
      * @var array<string, Session>
      */
     protected array $sessions = [];
+
+    /** @var array<int, array{session: Session, previous: ?Session, revision: ?int}> */
+    protected array $pendingHostPolicyResumes = [];
 
     /**
      * Session-scoped GitHub token callbacks keyed by opaque registration ID.
@@ -414,6 +418,11 @@ class Client implements CopilotClient
             $this->rpcClient->setRequestHandler(
                 'permission.request',
                 fn (array $params) => $this->handlePermissionRequest($params),
+            );
+
+            $this->rpcClient->setRequestHandler(
+                'hostPolicy.preCheck',
+                fn (array $params, CancellationToken $token) => $this->handleHostPolicyPreCheck($params, $token),
             );
 
             $this->rpcClient->setRequestHandler(
@@ -719,6 +728,7 @@ class Client implements CopilotClient
             ]);
         $config = $this->normalizeToolFilters($config);
         $config = $this->applyModeDefaults($config);
+        $config['hostPolicyPreCheck'] = $this->normalizeHostPolicyPreCheck($config['hostPolicyPreCheck'] ?? null);
         [$config, $bearerTokenProviders] = $this->extractBearerTokenProviders($config);
         $storeMemory = $this->memoryStoreCallback($config['memory'] ?? null);
 
@@ -795,6 +805,7 @@ class Client implements CopilotClient
             || $bearerTokenProviders !== []
             || $canvasHandler !== null
             || $config['canvases'] !== null
+            || $config['hostPolicyPreCheck'] !== null
         )
             ? ($config['sessionId'] ?? (string) Str::uuid())
             : null;
@@ -1023,6 +1034,7 @@ class Client implements CopilotClient
         try {
             $this->registerMcpAuthRequestInterest($sessionId, $config);
             $this->applyPostCreateOptionsPatch($sessionId, $session, $config);
+            $this->configureHostPolicyPreCheck($session, $config['hostPolicyPreCheck']);
         } catch (Throwable $e) {
             unset($this->sessions[$sessionId]);
             unset($this->bearerTokenProviders[$sessionId]);
@@ -1061,6 +1073,7 @@ class Client implements CopilotClient
             ]);
         $config = $this->normalizeToolFilters($config);
         $config = $this->applyModeDefaults($config);
+        $config['hostPolicyPreCheck'] = $this->normalizeHostPolicyPreCheck($config['hostPolicyPreCheck'] ?? null);
         [$config, $bearerTokenProviders] = $this->extractBearerTokenProviders($config);
         $storeMemory = $this->memoryStoreCallback($config['memory'] ?? null);
 
@@ -1139,6 +1152,13 @@ class Client implements CopilotClient
         $session->registerSkillProvider($skillProvider);
         $session->registerSessionFsProvider($sessionFsProvider);
         $this->registerSessionHandlers($session, $tools, $commands, $config, $hooks);
+        $pendingHostPolicyResumeKey = spl_object_id($session);
+        $pendingHostPolicyResume = [
+            'session' => $session,
+            'previous' => $this->sessions[$sessionId] ?? null,
+            'revision' => $config['hostPolicyPreCheck']?->policyRevision,
+        ];
+        $this->pendingHostPolicyResumes[$pendingHostPolicyResumeKey] = $pendingHostPolicyResume;
         $this->sessions[$sessionId] = $session;
         unset($this->bearerTokenProviders[$sessionId]);
         if ($bearerTokenProviders !== []) {
@@ -1273,6 +1293,8 @@ class Client implements CopilotClient
             unset($this->sessions[$sessionId]);
             unset($this->bearerTokenProviders[$sessionId]);
             throw $e;
+        } finally {
+            unset($this->pendingHostPolicyResumes[$pendingHostPolicyResumeKey]);
         }
 
         $resumedSessionId = $response['sessionId'] ?? null;
@@ -1321,6 +1343,7 @@ class Client implements CopilotClient
         }
         $this->sessions[$resumedSessionId] = $session;
 
+        $this->pendingHostPolicyResumes[$pendingHostPolicyResumeKey] = $pendingHostPolicyResume;
         try {
             $this->registerMcpAuthRequestInterest($resumedSessionId, $config);
 
@@ -1332,6 +1355,7 @@ class Client implements CopilotClient
             }
 
             $this->applyPostCreateOptionsPatch($resumedSessionId, $session, $config);
+            $this->configureHostPolicyPreCheck($session, $config['hostPolicyPreCheck']);
         } catch (Throwable $e) {
             unset($this->sessions[$resumedSessionId]);
             unset($this->bearerTokenProviders[$resumedSessionId]);
@@ -1339,6 +1363,8 @@ class Client implements CopilotClient
                 unset($this->gitHubTokenProviders[$tokenProviderRegistrationId]);
             }
             throw $e;
+        } finally {
+            unset($this->pendingHostPolicyResumes[$pendingHostPolicyResumeKey]);
         }
 
         ResumeSession::dispatch($session);
@@ -1529,6 +1555,10 @@ class Client implements CopilotClient
         $session->registerCommands($commands);
         $session->registerPermissionHandler($config['onPermissionRequest']);
 
+        if ($config['hostPolicyPreCheck'] !== null) {
+            $session->registerHostPolicyPreCheckHandler($config['hostPolicyPreCheck']->onRequest);
+        }
+
         $storeMemory = $this->memoryStoreCallback($config['memory'] ?? null);
         if ($storeMemory !== null) {
             $session->registerMemoryStoreHandler($storeMemory);
@@ -1561,6 +1591,42 @@ class Client implements CopilotClient
 
         if (isset($config['onEvent']) && is_callable($config['onEvent'])) {
             $session->on($config['onEvent']);
+        }
+    }
+
+    private function normalizeHostPolicyPreCheck(mixed $options): ?HostPolicyPreCheckOptions
+    {
+        if ($options === null || $options instanceof HostPolicyPreCheckOptions) {
+            return $options;
+        }
+
+        if (! is_array($options)) {
+            throw new InvalidArgumentException('hostPolicyPreCheck must be a HostPolicyPreCheckOptions instance or array.');
+        }
+
+        return HostPolicyPreCheckOptions::fromArray($options);
+    }
+
+    private function configureHostPolicyPreCheck(Session $session, ?HostPolicyPreCheckOptions $options): void
+    {
+        if ($options === null) {
+            return;
+        }
+
+        try {
+            $capabilities = $session->rpc()->permissions()->getCapabilities();
+        } catch (JsonRpcException $e) {
+            if ($e->code === -32601) {
+                return;
+            }
+
+            throw $e;
+        }
+
+        if ($capabilities->hostPolicyPreCheck === true) {
+            $session->rpc()->permissions()->configure([
+                'hostPolicyPreCheck' => ['enabled' => true, 'policyRevision' => $options->policyRevision],
+            ]);
         }
     }
 

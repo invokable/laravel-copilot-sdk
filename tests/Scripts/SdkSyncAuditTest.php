@@ -539,6 +539,58 @@ describe('SDK sync structural audit', function () {
         });
     });
 
+    it('maps the host policy pre-check option to both flattened session configs', function () {
+        withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
+            $path = 'copilot-sdk/nodejs/src/types.ts';
+            $types = file_get_contents($root.'/'.$path);
+            $types = str_replace(
+                'export interface SessionOptionsBase {',
+                <<<'TS'
+                    export interface HostPolicyPreCheckOptions {
+                        policyRevision: number;
+                        onRequest: (request: object) => object;
+                    }
+                    export interface SessionPermissionOptions {
+                        hostPolicyPreCheck?: HostPolicyPreCheckOptions;
+                    }
+                    export interface SessionOptionsBase {
+                        permissions?: SessionPermissionOptions;
+                    TS,
+                $types,
+            );
+            $write($path, $types);
+
+            foreach (['SessionConfig', 'ResumeSessionConfig'] as $name) {
+                $path = "src/Types/$name.php";
+                $write($path, str_replace(
+                    'public ?string $model = null,',
+                    'public ?string $model = null, public ?array $hostPolicyPreCheck = null,',
+                    file_get_contents($root.'/'.$path),
+                ));
+            }
+
+            $report = $audit->report();
+
+            expect($report['session_option_aliases']['permissions.hostPolicyPreCheck'])->toBe('hostPolicyPreCheck');
+            expect($report['session_config']['missing'])->toBe([]);
+            expect($report['resume_session_config']['missing'])->toBe([]);
+
+            foreach (['SessionConfig', 'ResumeSessionConfig'] as $name) {
+                $path = "src/Types/$name.php";
+                $write($path, str_replace(
+                    'public ?string $model = null, public ?array $hostPolicyPreCheck = null,',
+                    'public ?string $model = null,',
+                    file_get_contents($root.'/'.$path),
+                ));
+            }
+
+            $report = $audit->report();
+
+            expect($report['session_config']['missing'])->toBe(['permissions.hostPolicyPreCheck']);
+            expect($report['resume_session_config']['missing'])->toBe(['permissions.hostPolicyPreCheck']);
+        });
+    });
+
     it('checks reachable nested RPC methods and retains language disagreement for verification', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write): void {
             $write('src/Rpc/PendingModel.php', '<?php class PendingModel { public function old() { return $this->client->request("session.model.old", []); } }');

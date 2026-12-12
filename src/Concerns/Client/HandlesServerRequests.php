@@ -11,6 +11,7 @@ use Revolution\Copilot\Types\AutoModeSwitchRequest;
 use Revolution\Copilot\Types\ExitPlanModeRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveResult;
+use Revolution\Copilot\Types\Rpc\HostPolicyPreCheckRequest;
 use Revolution\Copilot\Types\Rpc\SessionManagementCreateHostRequest;
 use Revolution\Copilot\Types\Rpc\ShellAuthenticationRequest;
 use Revolution\Copilot\Types\Rpc\ShellAuthenticationResponse;
@@ -119,6 +120,26 @@ trait HandlesServerRequests
         }
 
         return ['result' => $session->handlePermissionRequest($request)];
+    }
+
+    protected function handleHostPolicyPreCheck(array $params, CancellationToken $token): array
+    {
+        $request = HostPolicyPreCheckRequest::fromArray($params);
+        $session = $this->sessions[$request->sessionId] ?? null;
+
+        // The runtime can still use the resident policy until resume settles.
+        foreach ($this->pendingHostPolicyResumes as $pending) {
+            if ($pending['session'] === $session && $request->policyRevision !== $pending['revision']) {
+                $session = $pending['previous'] ?? $session;
+                break;
+            }
+        }
+
+        if ($session === null) {
+            throw new RuntimeException("Session not found: {$request->sessionId}");
+        }
+
+        return $session->handleHostPolicyPreCheck($request, $token)->toArray();
     }
 
     /**

@@ -640,6 +640,46 @@ $config = new SessionConfig(permissionMode: PermissionMode::Assisted);
 
 作成・再開の応答に `permissionModeResult` が含まれている場合、`$session->permissionModeResult()` で適用結果（成功可否と適用後のモード）を取得できます。応答に含まれない場合は `null` です。
 
+## Host policy pre-check
+
+`hostPolicyPreCheck`では、Assisted Permissionsの判定前にホストポリシーを照合するコールバックを設定できます。対象となるパス・読み取り・カスタムツールの権限要求に対して、プロンプトを表示せず副作用のない判定を行ってください。コールバック内でユーザー確認や外部状態の変更を行わないでください。コールバックの第2引数は`array{signal: CancellationToken}`です。`policyRevision`は判定対象のポリシースナップショットを識別する整数で、`0`から`9007199254740991`まで指定できます。ポリシーを変更するたびにrevisionを進め、結果には要求と一致するrevisionを返してください。
+
+```php
+use Revolution\Copilot\Enums\HostPolicyPreCheckDecision;
+use Revolution\Copilot\Support\CancellationToken;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\HostPolicyPreCheckOptions;
+use Revolution\Copilot\Types\Rpc\HostPolicyPreCheckRequest;
+use Revolution\Copilot\Types\Rpc\HostPolicyPreCheckResult;
+use Revolution\Copilot\Types\SessionConfig;
+
+$policyRevision = 12;
+
+$config = new SessionConfig(
+    // これは安全側の例。アプリでは通常の権限処理に使う既存ハンドラーへ置き換える。
+    onPermissionRequest: PermissionHandler::denyAll(),
+    hostPolicyPreCheck: new HostPolicyPreCheckOptions(
+        policyRevision: $policyRevision,
+        onRequest: function (
+            HostPolicyPreCheckRequest $request,
+            array $options,
+        ) use ($policyRevision): HostPolicyPreCheckResult {
+            /** @var CancellationToken $cancellationToken */
+            $cancellationToken = $options['signal'];
+            // ホスト側のポリシーを副作用なく評価する。必要に応じてキャンセル状態を確認する。
+            $decision = HostPolicyPreCheckDecision::Defer;
+
+            return new HostPolicyPreCheckResult(
+                decision: $decision,
+                policyRevision: $policyRevision,
+            );
+        },
+    ),
+);
+```
+
+`Approve`はこの要求を承認し、`Defer`は既存のAssisted Permissions判定・権限ハンドラーへ処理を渡します。結果には判定に使用したポリシースナップショットと一致するrevisionを返します。上の例では`$policyRevision`が設定・コールバック・結果で同一であることを明示しています。ポリシーを更新する場合は、コールバックが参照するスナップショットとrevisionを一緒に更新してください。Laravel SDKはポリシー変更を追跡してrevisionを自動更新しません。SDKは`permissions.getCapabilities()`の`hostPolicyPreCheck`が`true`の場合にだけ機能を宣言します。非対応ランタイムではコールバックは呼ばれず、通常の権限判定が続きます。リモートセッションでは利用できません。セッション再開時も設定は自動復元されないため、`ResumeSessionConfig`に現在のポリシースナップショット、revision、コールバックを含む`hostPolicyPreCheck`を再指定します。
+
 ## Programmatic Tool Calling
 
 `programmaticToolCalling`でProgrammatic Tool Callingをopt-inできます。`enabled: true`にすると、モデルが短いプログラムからツールを呼び出す`run_program`ツールが有効になります。省略時はオフです。
