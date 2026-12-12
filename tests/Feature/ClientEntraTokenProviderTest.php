@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Revolt\EventLoop;
 use Revolution\Copilot\Client;
 use Revolution\Copilot\Contracts\Transport;
 use Revolution\Copilot\Exceptions\JsonRpcException;
@@ -127,6 +128,57 @@ describe('Client Entra token provider', function () {
             'message' => $cancelled ? 'Entra token acquisition cancelled' : 'Entra token provider failed',
             'data' => null,
         ]);
+    })->with([false, true]);
+
+    it('signals a suspended provider when the request or connection ends', function (bool $closeConnection) {
+        $observedCancellation = false;
+        $result = startClientWithEntraProvider([
+            'clientId' => 'app',
+            'tokenProvider' => function (EntraTokenAcquireRequest $request, CancellationToken $token) use (&$observedCancellation) {
+                $suspension = EventLoop::getSuspension();
+                $token->onCancellationRequested(function () use ($token, $suspension, &$observedCancellation): void {
+                    $observedCancellation = $token->isCancellationRequested();
+                    $suspension->resume();
+                });
+                $suspension->suspend();
+
+                return ['kind' => 'unavailable'];
+            },
+        ]);
+        $onReceive = null;
+        $sent = [];
+        $transport = Mockery::mock(Transport::class);
+        $transport->shouldReceive('onReceive')->once()->andReturnUsing(function (Closure $handler) use (&$onReceive): void {
+            $onReceive = $handler;
+        });
+        $transport->shouldReceive('start')->once();
+        $transport->shouldReceive('stop')->zeroOrMoreTimes();
+        $transport->shouldReceive('send')->zeroOrMoreTimes()->andReturnUsing(function (string $message) use (&$sent): void {
+            $sent[] = $message;
+        });
+        $rpc = new JsonRpcClient($transport);
+        $rpc->setRequestHandler('entraToken.getToken', $result['handler']);
+        $rpc->start();
+        $onReceive(JsonRpcMessage::request('request-id', 'entraToken.getToken', [
+            'request' => ['kind' => 'identity', 'clientId' => 'app', 'reason' => 'signIn'],
+        ])->toJson());
+        EventLoop::queue(function () use ($closeConnection, $rpc, &$onReceive): void {
+            if ($closeConnection) {
+                $rpc->stop();
+            } else {
+                $onReceive(JsonRpcMessage::notification('$/cancelRequest', ['id' => 'request-id'])->toJson());
+            }
+        });
+        EventLoop::run();
+
+        expect($observedCancellation)->toBeTrue();
+        if ($closeConnection) {
+            expect($sent)->toBeEmpty();
+        } else {
+            $response = json_decode(substr($sent[0], strpos($sent[0], "\r\n\r\n") + 4), true);
+            expect($response['error']['code'])->toBe(-32800)
+                ->and($response['error']['message'])->toBe('Entra token acquisition cancelled');
+        }
     })->with([false, true]);
 });
 
