@@ -19,6 +19,7 @@ readonly class NetworkSetProviderRequest implements Arrayable
         public NetworkScope|string|null $scope = null,
         public bool $resolveProxy = false,
         public bool $authenticateNegotiate = false,
+        public bool $authenticateBasic = false,
     ) {}
 
     public static function fromArray(array $data): self
@@ -29,6 +30,7 @@ readonly class NetworkSetProviderRequest implements Arrayable
             scope: $scope === null ? null : (NetworkScope::tryFrom($scope) ?? $scope),
             resolveProxy: isset($data['resolveProxy']),
             authenticateNegotiate: isset($data['authenticateNegotiate']),
+            authenticateBasic: isset($data['authenticateBasic']),
         );
     }
 
@@ -40,6 +42,7 @@ readonly class NetworkSetProviderRequest implements Arrayable
             'scope' => $scope,
             'resolveProxy' => $this->resolveProxy ? (object) [] : null,
             'authenticateNegotiate' => $this->authenticateNegotiate ? (object) [] : null,
+            'authenticateBasic' => $this->authenticateBasic ? (object) [] : null,
         ], fn ($value) => $value !== null);
     }
 }

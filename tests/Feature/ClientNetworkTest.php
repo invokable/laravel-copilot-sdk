@@ -10,6 +10,8 @@ use Revolution\Copilot\Process\ProcessManager;
 use Revolution\Copilot\Protocol;
 use Revolution\Copilot\Support\CancellationToken;
 use Revolution\Copilot\Transport\StdioTransport;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicRequest;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicResult;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateRequest;
 use Revolution\Copilot\Types\Rpc\NetworkResolveProxyRequest;
 
@@ -21,11 +23,70 @@ describe('Client network callbacks', function () {
             ['scope' => null, 'resolveProxy' => fn () => null],
             ['resolveProxy' => 'not-callable'],
             ['authenticateNegotiate' => 'not-callable'],
+            ['authenticateBasic' => 'not-callable'],
         ];
 
         foreach ($invalidConfigs as $config) {
             expect(fn () => new Client(['network' => $config]))
                 ->toThrow(InvalidArgumentException::class);
+        }
+    });
+
+    it('registers basic authentication on its own and passes the typed request and token', function () {
+        $received = null;
+        $result = startClientWithNetworkOptions([
+            'network' => [
+                'authenticateBasic' => function (NetworkAuthenticateBasicRequest $request, CancellationToken $token) use (&$received): NetworkAuthenticateBasicResult {
+                    $received = [$request, $token];
+
+                    return new NetworkAuthenticateBasicResult(username: 'user', password: 'pass');
+                },
+            ],
+        ]);
+        $token = new CancellationToken;
+        $response = ($result['handlers']['network.authenticateBasic'])(
+            ['proxy' => 'http://proxy.example:8080', 'realm' => 'example', 'previousRejected' => true],
+            $token,
+        );
+
+        expect($result['requests'][1])->toEqual(['network.setProvider', ['authenticateBasic' => (object) []]])
+            ->and($received[0])->toBeInstanceOf(NetworkAuthenticateBasicRequest::class)
+            ->and($received[0]->proxy)->toBe('http://proxy.example:8080')
+            ->and($received[0]->realm)->toBe('example')
+            ->and($received[0]->previousRejected)->toBeTrue()
+            ->and($received[1])->toBe($token)
+            ->and($response)->toBe(['username' => 'user', 'password' => 'pass']);
+    });
+
+    it('filters basic credentials and serializes unavailable credentials as an object', function () {
+        foreach ([
+            [['username' => 'user', 'password' => 'pass', 'extra' => 'ignored'], ['username' => 'user', 'password' => 'pass']],
+            [['username' => 'user'], ['username' => 'user']],
+            [null, new stdClass],
+            [[], new stdClass],
+            [new NetworkAuthenticateBasicResult, new stdClass],
+        ] as [$credentials, $expected]) {
+            $result = startClientWithNetworkOptions(['network' => ['authenticateBasic' => fn () => $credentials]]);
+            $response = ($result['handlers']['network.authenticateBasic'])(
+                ['proxy' => 'http://proxy.example:8080', 'previousRejected' => false],
+                new CancellationToken,
+            );
+
+            expect($response)->toEqual($expected);
+            if ($expected instanceof stdClass) {
+                expect(json_encode($response))->toBe('{}');
+            }
+        }
+    });
+
+    it('rejects invalid basic callback results without disclosing their contents', function () {
+        foreach ([123, 'secret-value', ['username' => ['secret-value']], ['password' => 123]] as $credentials) {
+            $result = startClientWithNetworkOptions(['network' => ['authenticateBasic' => fn () => $credentials]]);
+
+            expect(fn () => ($result['handlers']['network.authenticateBasic'])(
+                ['proxy' => 'http://proxy.example:8080', 'previousRejected' => false],
+                new CancellationToken,
+            ))->toThrow(UnexpectedValueException::class, 'network.authenticateBasic callback must return credentials or null.');
         }
     });
 
@@ -181,6 +242,8 @@ function startClientWithNetworkOptions(array $options, ?JsonRpcException $regist
     $resolveProxyConfigured = $networkOptionSet && is_callable($network['resolveProxy'] ?? null);
     $authenticateNegotiateConfigured = $networkOptionSet
         && is_callable($network['authenticateNegotiate'] ?? null);
+    $authenticateBasicConfigured = $networkOptionSet
+        && is_callable($network['authenticateBasic'] ?? null);
 
     $processManager = Mockery::mock(ProcessManager::class);
     $processManager->shouldReceive('start')->once();
@@ -197,7 +260,7 @@ function startClientWithNetworkOptions(array $options, ?JsonRpcException $regist
 
             return true;
         })
-        ->times(35 + (int) $resolveProxyConfigured + (int) $authenticateNegotiateConfigured);
+        ->times(35 + (int) $resolveProxyConfigured + (int) $authenticateNegotiateConfigured + (int) $authenticateBasicConfigured);
     $rpcClient->shouldReceive('request')
         ->andReturnUsing(function (string $method, array $params) use (&$requests, $registrationFailure): array {
             $requests[] = [$method, $params];
