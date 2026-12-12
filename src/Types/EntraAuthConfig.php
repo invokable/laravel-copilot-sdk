@@ -14,11 +14,15 @@ readonly class EntraAuthConfig implements Arrayable
 {
     /**
      * @param  string  $clientId  Application (client) ID of the host's Microsoft Entra registration.
+     * @param  ?string  $matsAppName  Application name reported to MATS.
+     * @param  ?string  $oneAuthApplicationId  Native OneAuth application descriptor ID.
      *
      * @throws InvalidArgumentException When the client ID is blank.
      */
     public function __construct(
         public string $clientId,
+        public ?string $matsAppName = null,
+        public ?string $oneAuthApplicationId = null,
     ) {
         if (trim($this->clientId) === '') {
             throw new InvalidArgumentException('entra.clientId must be a non-empty string.');
@@ -33,11 +37,25 @@ readonly class EntraAuthConfig implements Arrayable
             throw new InvalidArgumentException('entra.clientId must be a non-empty string.');
         }
 
-        return new self($clientId);
+        foreach (['matsAppName', 'oneAuthApplicationId'] as $name) {
+            if (isset($data[$name]) && ! is_string($data[$name])) {
+                throw new InvalidArgumentException("entra.$name must be a string.");
+            }
+        }
+
+        return new self(
+            clientId: $clientId,
+            matsAppName: $data['matsAppName'] ?? null,
+            oneAuthApplicationId: $data['oneAuthApplicationId'] ?? null,
+        );
     }
 
     public function toArray(): array
     {
-        return ['clientId' => $this->clientId];
+        return array_filter([
+            'clientId' => $this->clientId,
+            'matsAppName' => $this->matsAppName,
+            'oneAuthApplicationId' => $this->oneAuthApplicationId,
+        ], fn ($value) => $value !== null);
     }
 }

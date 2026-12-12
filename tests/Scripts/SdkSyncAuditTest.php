@@ -735,7 +735,7 @@ describe('SDK sync structural audit', function () {
                 <<<'TS'
                     export type EntraAuthConfig = Pick<
                         import("./generated/rpc.js").EntraAuthConfig,
-                        "clientId" | "matsAppName"
+                        "clientId" | "matsAppName" | "oneAuthApplicationId"
                     >;
                     export interface EntraAuthOptions extends EntraAuthConfig {
                         tokenProvider?: string;
@@ -748,7 +748,19 @@ describe('SDK sync structural audit', function () {
             $write($path, $types);
 
             expect(array_column($audit->report()['client_options']['missing'], 'name'))
-                ->toContain('entra.matsAppName', 'entra.tokenProvider');
+                ->toContain('entra.matsAppName', 'entra.oneAuthApplicationId', 'entra.tokenProvider');
+
+            $path = 'src/Client.php';
+            $write($path, str_replace('$options[\'log_level\'];', '$options[\'log_level\']; $options[\'entra\'];', file_get_contents($root.'/'.$path)));
+            $path = 'src/CopilotManager.php';
+            $manager = file_get_contents($root.'/'.$path);
+            $manager = str_replace("'log_level' => 'info',", "'log_level' => 'info', 'entra' => null,", $manager);
+            $manager = str_replace("'log_level', 'requestHandler'", "'log_level', 'requestHandler', 'entra'", $manager);
+            $write($path, $manager);
+
+            expect(array_column($audit->report()['client_options']['missing'], 'name'))
+                ->not->toContain('entra.clientId', 'entra.matsAppName', 'entra.oneAuthApplicationId')
+                ->toContain('entra.tokenProvider');
         });
     });
 
