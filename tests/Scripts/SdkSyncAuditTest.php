@@ -794,6 +794,35 @@ describe('SDK sync structural audit', function () {
         });
     });
 
+    it('recognizes the network basic authentication alias only when every surface forwards it', function () {
+        withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
+            $path = 'copilot-sdk/nodejs/src/types.ts';
+            $types = file_get_contents($root.'/'.$path);
+            $types = str_replace(
+                'export interface CopilotClientOptions {',
+                "export interface NetworkConfig { authenticateBasic?: string; }\nexport interface CopilotClientOptions {\n    network?: NetworkConfig;",
+                $types,
+            );
+            $write($path, $types);
+
+            expect($audit->report()['client_options']['missing'])->toContain([
+                'name' => 'network.authenticateBasic',
+                'accepted_names' => ['network'],
+                'missing_in' => ['Client', 'CopilotManager::client', 'CopilotManager::useStdio'],
+            ]);
+
+            $path = 'src/Client.php';
+            $write($path, str_replace('$options[\'log_level\'];', '$options[\'log_level\']; $options[\'network\'];', file_get_contents($root.'/'.$path)));
+            $path = 'src/CopilotManager.php';
+            $manager = file_get_contents($root.'/'.$path);
+            $manager = str_replace("'log_level' => 'info',", "'log_level' => 'info', 'network' => null,", $manager);
+            $manager = str_replace("'log_level', 'requestHandler'", "'log_level', 'requestHandler', 'network'", $manager);
+            $write($path, $manager);
+
+            expect(array_column($audit->report()['client_options']['missing'], 'name'))->not->toContain('network.authenticateBasic');
+        });
+    });
+
     it('expands client option groups inherited through Pick type aliases', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
             $path = 'copilot-sdk/nodejs/src/types.ts';

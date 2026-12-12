@@ -66,7 +66,7 @@
 | `entra` | Microsoft Entra認証の設定（`EntraAuthConfig` または配列。どちらでも実験的な`tokenProvider`を指定可能） | 共通 |
 | `on_github_telemetry` | GitHubテレメトリ通知を受け取るコールバック | 共通 |
 | `extension_launch_provider` | 拡張機能の起動解決を行うコールバック | 共通 |
-| `network` | サンドボックスのネットワークプロキシ設定（`scope` / `resolveProxy` / `authenticateNegotiate`） | 共通 |
+| `network` | サンドボックスのネットワークプロキシ設定（`scope` / `resolveProxy` / `authenticateNegotiate` / `authenticateBasic`） | 共通 |
 
 `github_token` と `use_logged_in_user` は、外部サーバーが自身の認証を管理するTCPモードでは使えません。設定したままTCP接続すると例外になります。トークンの実行時切り替えについては [GitHubトークン](github-token.md) も参照してください。
 

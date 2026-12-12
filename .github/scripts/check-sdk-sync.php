@@ -37,6 +37,7 @@ const SDK_SYNC_CLIENT_OPTION_ALIASES = [
     'network.scope' => ['network'],
     'network.resolveProxy' => ['network'],
     'network.authenticateNegotiate' => ['network'],
+    'network.authenticateBasic' => ['network'],
     'sessionFs.initialCwd' => ['sessionFs', 'session_fs'],
     'sessionFs.sessionStatePath' => ['sessionFs', 'session_fs'],
     'sessionFs.conventions' => ['sessionFs', 'session_fs'],
