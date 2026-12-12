@@ -22,6 +22,7 @@ readonly class ConnectRequest implements Arrayable
      * @param  ?EntraAuthConfig  $entra  Host application's Microsoft Entra registration.
      * @param  ?string  $githubClientId  Host application's GitHub OAuth client ID.
      * @param  ?string  $githubClientSecret  Host application's GitHub OAuth client secret.
+     * @param  ?bool  $entraTokenProvider  Opt in to host-owned Entra token acquisition.
      */
     public function __construct(
         public ?bool $enableGitHubTelemetryForwarding = null,
@@ -31,6 +32,7 @@ readonly class ConnectRequest implements Arrayable
         public ?EntraAuthConfig $entra = null,
         public ?string $githubClientId = null,
         public ?string $githubClientSecret = null,
+        public ?bool $entraTokenProvider = null,
     ) {}
 
     public static function fromArray(array $data): static
@@ -43,6 +45,7 @@ readonly class ConnectRequest implements Arrayable
             entra: isset($data['entra']) ? EntraAuthConfig::fromArray($data['entra']) : null,
             githubClientId: $data['githubClientId'] ?? null,
             githubClientSecret: $data['githubClientSecret'] ?? null,
+            entraTokenProvider: isset($data['entraTokenProvider']) ? (bool) $data['entraTokenProvider'] : null,
         );
     }
 
@@ -58,6 +61,7 @@ readonly class ConnectRequest implements Arrayable
             'entra' => $this->entra?->toArray(),
             'githubClientId' => $this->githubClientId,
             'githubClientSecret' => $this->githubClientSecret,
+            'entraTokenProvider' => $this->entraTokenProvider,
         ], fn ($value) => $value !== null);
     }
 }

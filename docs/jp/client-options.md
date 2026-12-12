@@ -63,7 +63,7 @@
 | `github_client_secret` | ブラウザサインイン用のOAuthクライアントシークレット | 共通 |
 | `use_logged_in_user` | CLIにログイン済みのユーザーを使うかどうか | 使えない |
 | `installation_confirmation_handler` | CLIのインストール確認を行うコールバック | 無視される |
-| `entra` | Microsoft Entra認証の設定（`EntraAuthConfig` または配列） | 共通 |
+| `entra` | Microsoft Entra認証の設定（`EntraAuthConfig` または配列。どちらでも実験的な`tokenProvider`を指定可能） | 共通 |
 | `on_github_telemetry` | GitHubテレメトリ通知を受け取るコールバック | 共通 |
 | `extension_launch_provider` | 拡張機能の起動解決を行うコールバック | 共通 |
 | `network` | サンドボックスのネットワークプロキシ設定（`scope` / `resolveProxy` / `authenticateNegotiate`） | 共通 |
@@ -71,5 +71,7 @@
 `github_token` と `use_logged_in_user` は、外部サーバーが自身の認証を管理するTCPモードでは使えません。設定したままTCP接続すると例外になります。トークンの実行時切り替えについては [GitHubトークン](github-token.md) も参照してください。
 
 GitHub OAuthアプリの設定については [認証](auth.md#ホストアプリのgithub-oauthアプリ) を参照してください。
+
+`EntraAuthConfig`または`entra`配列の`tokenProvider`では、ホスト側でEntraのアカウント選択とトークン取得を行えます。`EntraTokenAcquireRequest`、`CancellationToken`および応答形式、アカウント固定とサイレント更新の要件については[認証](auth.md#ホスト側トークンプロバイダー実験的)を参照してください。この機能は実験的です。
 
 多くのオプションには snake_case と camelCase の両方の名前が使えます（例: `session_fs` と `sessionFs`、`builtin_plugin_directories` と `builtinPluginDirectories`、`request_handler` と `requestHandler`）。

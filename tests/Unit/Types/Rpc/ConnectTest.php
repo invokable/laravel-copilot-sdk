@@ -55,6 +55,16 @@ describe('ConnectRequest', function () {
 });
 
 describe('ConnectResult', function () {
+    it('round-trips optional provider negotiation flags', function () {
+        foreach ([true, false] as $flag) {
+            expect(ConnectRequest::fromArray(['entraTokenProvider' => $flag])->toArray())
+                ->toBe(['entraTokenProvider' => $flag])
+                ->and(ConnectResult::fromArray(['entraTokenProvider' => $flag])->toArray()['entraTokenProvider'])->toBe($flag);
+        }
+
+        expect((new ConnectRequest)->toArray())->not->toHaveKey('entraTokenProvider')
+            ->and(ConnectResult::fromArray([])->toArray())->not->toHaveKey('entraTokenProvider');
+    });
     it('can be created from array', function () {
         $result = ConnectResult::fromArray([
             'ok' => true,

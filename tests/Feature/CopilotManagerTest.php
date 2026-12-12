@@ -415,7 +415,7 @@ describe('CopilotManager', function () {
     });
 
     it('forwards Entra registration from manager configuration and transport options', function () {
-        $entra = new EntraAuthConfig(clientId: 'host-application-id');
+        $entra = new EntraAuthConfig(clientId: 'host-application-id', tokenProvider: fn () => ['kind' => 'unavailable']);
         $receivedOptions = [];
 
         $this->app->bind(Client::class, function ($app, array $parameters) use (&$receivedOptions) {
@@ -464,14 +464,16 @@ describe('CopilotManager', function () {
         $manager->useStdio(['entra' => $entra]);
         $manager->stop();
 
-        $tcpManager = new CopilotManager(['entra' => $entra]);
+        $tcpManager = new CopilotManager(['entra' => $entra, 'url' => 'tcp://127.0.0.1:12345']);
+        $tcpManager->client();
         $tcpManager->useTcp('tcp://127.0.0.1:12345');
         $tcpManager->stop();
 
-        expect($receivedOptions)->toHaveCount(3)
+        expect($receivedOptions)->toHaveCount(4)
             ->and($receivedOptions[0]['entra'])->toBe($entra)
             ->and($receivedOptions[1]['entra'])->toBe($entra)
-            ->and($receivedOptions[2]['entra'])->toBe($entra);
+            ->and($receivedOptions[2]['entra'])->toBe($entra)
+            ->and($receivedOptions[3]['entra'])->toBe($entra);
     });
 
     it('forwards built-in plugin directories from manager configuration and useStdio options', function () {

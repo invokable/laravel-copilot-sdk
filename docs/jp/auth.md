@@ -68,7 +68,75 @@ Copilot::stop();
 - `matsAppName`はOneAuthがMicrosoft Auth Telemetry System（MATS）に報告するアプリケーション名です。省略または空白の場合、認証は無効にならずMATSテレメトリのみが無効になります。OneAuthは名前を正規化し、アプリを共有イベントテーブルにまとめる場合があります。
 - `oneAuthApplicationId`はネイティブOneAuthのアプリケーション記述子IDです。省略または空白の場合は`clientId`が使われます。OAuthクライアントIDは変わらず、他アプリとのアカウント分離も行いません。
 
-設定は`server.connect`ハンドシェイクでランタイムに渡されます。省略した任意項目は送信されず、空白文字列はそのまま送信されます。Entra設定を指定した場合、`connect`に対応しない古いランタイムでは設定を黙って破棄せず、`This runtime does not support Entra client configuration.`例外を送出します。ランタイムを更新してください。他の認証方法は引き続き利用できます。
+設定は`server.connect`ハンドシェイクでランタイムに渡されます。省略した任意項目は送信されず、空白文字列はそのまま送信されます。Entra設定を指定した場合、`connect`に対応しない古いランタイムでは設定を黙って破棄せず、`This runtime does not support Entra client configuration.`例外を送出します。`tokenProvider`を指定した場合も、ランタイムがハンドシェイクで有効を明示しなければ例外になります。ランタイムを更新してください。他の認証方法は引き続き利用できます。
+
+### ホスト側トークンプロバイダー（実験的）
+
+ホストアプリでEntraのアカウント選択とリソーストークン取得を管理する場合は、`entra.tokenProvider`コールバックを指定します。`entra.clientId`は引き続き必須です。コールバックには型付きの`EntraTokenAcquireRequest`と`CancellationToken`が渡され、`EntraTokenAcquireResult`または同等の配列を返します。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Support\CancellationToken;
+use Revolution\Copilot\Types\Rpc\EntraTokenAcquireRequest;
+
+// $entraAuth はホスト側の認証サービス
+$entra = [
+    'clientId' => config('services.entra.client_id'),
+    'tokenProvider' => function (EntraTokenAcquireRequest $request, CancellationToken $signal) use ($entraAuth): array {
+        if ($signal->isCancellationRequested()) {
+            return ['kind' => 'cancelled'];
+        }
+
+        if ($request->kind === 'identity') {
+            $identity = $entraAuth->selectIdentity(
+                clientId: $request->clientId,
+                reason: $request->reason,
+                accountId: $request->accountId,
+                signal: $signal,
+            );
+
+            if ($identity === null) {
+                return ['kind' => 'unavailable'];
+            }
+
+            return [
+                'kind' => 'identity',
+                'accountId' => $identity->accountId,
+                'tenantId' => $identity->tenantId,
+            ];
+        }
+
+        $accessToken = $entraAuth->acquireTokenSilently(
+            clientId: $request->clientId,
+            accountId: $request->accountId,
+            scopes: $request->scopes,
+            audience: $request->audience,
+            tenant: $request->tenant,
+            skipCachedAccessToken: $request->skipCachedAccessToken ?? false,
+            signal: $signal,
+        );
+
+        if ($accessToken === null) {
+            return ['kind' => 'unavailable'];
+        }
+
+        return [
+            'kind' => 'token',
+            'accountId' => $request->accountId,
+            'accessToken' => $accessToken,
+        ];
+    },
+];
+
+Copilot::useStdio([
+    'entra' => $entra,
+])->run(prompt: 'Hello');
+Copilot::stop();
+```
+
+`identity`要求ではホスト側のアカウントを選択または再検証し、`token`要求では指定された`accountId`とスコープに対するトークンを取得します。`accountId`はランタイムのアカウントIDとは別の、不透明で安定したホスト側IDです。要求に`accountId`が含まれる場合、応答でも必ず同じIDを返してください。別アカウントへの切り替えはできません。
+
+`reason`は`signIn`、`renewal`、`forceInteractive`のいずれかです。`renewal`は常にサイレントに処理し、対話を要求したり別アカウントを選んだりしないでください。`unavailable`または`cancelled`を返した場合は認証処理が終了し、ランタイムの組み込みサインインや別の認証手段にはフォールバックしません。渡された`CancellationToken`は要求または元の接続が終了したときにキャンセルされるため、ホスト側の処理にも伝播してください。このコールバック機能と関連型は実験的です。
 
 ## ネットワークコールバック
 
