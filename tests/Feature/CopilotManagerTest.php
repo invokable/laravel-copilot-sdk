@@ -541,6 +541,36 @@ describe('CopilotManager', function () {
             ->and($receivedOptions[2]['extension_launch_provider'])->toBe($handler);
     });
 
+    it('forwards session handoff options through every transport path', function () {
+        $handoff = ['progress' => fn () => null, 'confirm' => fn () => true];
+        $receivedOptions = [];
+        $this->app->bind(Client::class, function ($app, array $parameters) use (&$receivedOptions) {
+            $receivedOptions[] = $parameters['options'];
+            $client = Mockery::mock(CopilotClient::class);
+            $client->shouldReceive('start')->once();
+            $client->shouldReceive('stop')->andReturn([]);
+
+            return $client;
+        });
+
+        $manager = new CopilotManager(['sessionHandoff' => $handoff]);
+        $manager->client();
+        $manager->useStdio(['session_handoff' => $handoff]);
+        $manager->stop();
+        $tcpManager = new CopilotManager(['url' => 'tcp://127.0.0.1:12345', 'session_handoff' => $handoff]);
+        $tcpManager->client();
+        $tcpManager->stop();
+        $useTcpManager = new CopilotManager(['sessionHandoff' => $handoff]);
+        $useTcpManager->useTcp('tcp://127.0.0.1:12345');
+        $useTcpManager->stop();
+
+        expect($receivedOptions)->toHaveCount(4)
+            ->and($receivedOptions[0]['sessionHandoff'])->toBe($handoff)
+            ->and($receivedOptions[1]['session_handoff'])->toBe($handoff)
+            ->and($receivedOptions[2]['session_handoff'])->toBe($handoff)
+            ->and($receivedOptions[3]['sessionHandoff'])->toBe($handoff);
+    });
+
     it('forwards network options from manager and transport configuration', function () {
         $network = [
             'resolveProxy' => fn () => 'DIRECT',

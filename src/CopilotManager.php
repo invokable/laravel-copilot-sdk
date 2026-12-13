@@ -220,7 +220,7 @@ class CopilotManager implements Factory
     /**
      * Get or create the CopilotClient instance.
      *
-     * @param  ?array{resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, ...}  $config  Override configuration options.
+     * @param  ?array{resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, sessionHandoff?: array{progress?: callable, confirm?: callable}, session_handoff?: array{progress?: callable, confirm?: callable}, ...}  $config  Override configuration options.
      */
     public function client(?array $config = null): CopilotClient
     {
@@ -237,6 +237,7 @@ class CopilotManager implements Factory
                     ...Arr::only($this->config, ['on_github_telemetry', 'onGitHubTelemetry']),
                     ...Arr::only($this->config, ['extension_launch_provider', 'extensionLaunchProvider']),
                     ...Arr::only($this->config, ['network']),
+                    ...Arr::only($this->config, ['sessionHandoff', 'session_handoff']),
                     ...Arr::only($this->config, ['request_handler', 'requestHandler']),
                 ];
             } else {
@@ -262,6 +263,7 @@ class CopilotManager implements Factory
                     ...Arr::only($this->config, ['on_github_telemetry', 'onGitHubTelemetry']),
                     ...Arr::only($this->config, ['extension_launch_provider', 'extensionLaunchProvider']),
                     ...Arr::only($this->config, ['network']),
+                    ...Arr::only($this->config, ['sessionHandoff', 'session_handoff']),
                     ...Arr::only($this->config, ['request_handler', 'requestHandler']),
                 ];
             }
@@ -293,7 +295,7 @@ class CopilotManager implements Factory
     /**
      * Configure the client to use stdio transport with given options.
      *
-     * @param  ?array{cli_path: string, cli_args?: array, cwd?: string, log_level?: string, env?: array, mode?: CopilotClientMode|string, github_token?: string, github_client_id?: string, githubClientId?: string, github_client_secret?: string, githubClientSecret?: string, use_logged_in_user?: bool, telemetry?: TelemetryConfig|array|null, session_idle_timeout_seconds?: int, copilot_home?: string, base_directory?: string, baseDirectory?: string, installation_confirmation_handler?: callable, installationConfirmationHandler?: callable, session_fs?: SessionFsConfig|array, sessionFs?: SessionFsConfig|array, resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, builtin_plugin_directories?: list<string>, builtinPluginDirectories?: list<string>, on_github_telemetry?: callable(GitHubTelemetryNotification): void, onGitHubTelemetry?: callable(GitHubTelemetryNotification): void, extension_launch_provider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, extensionLaunchProvider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, request_handler?: CopilotRequestHandler|Closure|null, requestHandler?: CopilotRequestHandler|Closure|null}  $config  Configuration options for stdio transport.
+     * @param  ?array{cli_path: string, cli_args?: array, cwd?: string, log_level?: string, env?: array, mode?: CopilotClientMode|string, github_token?: string, github_client_id?: string, githubClientId?: string, github_client_secret?: string, githubClientSecret?: string, use_logged_in_user?: bool, telemetry?: TelemetryConfig|array|null, session_idle_timeout_seconds?: int, copilot_home?: string, base_directory?: string, baseDirectory?: string, installation_confirmation_handler?: callable, installationConfirmationHandler?: callable, session_fs?: SessionFsConfig|array, sessionFs?: SessionFsConfig|array, resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, builtin_plugin_directories?: list<string>, builtinPluginDirectories?: list<string>, on_github_telemetry?: callable(GitHubTelemetryNotification): void, onGitHubTelemetry?: callable(GitHubTelemetryNotification): void, extension_launch_provider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, extensionLaunchProvider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, sessionHandoff?: array{progress?: callable, confirm?: callable}, session_handoff?: array{progress?: callable, confirm?: callable}, request_handler?: CopilotRequestHandler|Closure|null, requestHandler?: CopilotRequestHandler|Closure|null}  $config  Configuration options for stdio transport.
      */
     public function useStdio(?array $config = null): static
     {
@@ -333,6 +335,8 @@ class CopilotManager implements Factory
             'extension_launch_provider',
             'extensionLaunchProvider',
             'network',
+            'sessionHandoff',
+            'session_handoff',
             'request_handler',
             'requestHandler',
         ]));
@@ -372,6 +376,7 @@ class CopilotManager implements Factory
             ...Arr::only($this->config, ['request_handler', 'requestHandler']),
             ...Arr::only($this->config, ['extension_launch_provider', 'extensionLaunchProvider']),
             ...Arr::only($this->config, ['network']),
+            ...Arr::only($this->config, ['sessionHandoff', 'session_handoff']),
         ]);
 
         return $this;

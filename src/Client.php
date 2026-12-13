@@ -72,6 +72,9 @@ use Revolution\Copilot\Types\Rpc\PermissionsSetModeResult;
 use Revolution\Copilot\Types\Rpc\ProviderTokenAcquireRequest;
 use Revolution\Copilot\Types\Rpc\ProviderTokenAcquireResult;
 use Revolution\Copilot\Types\Rpc\SandboxConfig;
+use Revolution\Copilot\Types\Rpc\SessionHandoffConfirmRequest;
+use Revolution\Copilot\Types\Rpc\SessionHandoffConfirmResult;
+use Revolution\Copilot\Types\Rpc\SessionHandoffProgressRequest;
 use Revolution\Copilot\Types\RuntimeConnection;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionEvent;
@@ -181,12 +184,15 @@ class Client implements CopilotClient
      */
     protected ?array $network = null;
 
+    /** @var array{progress: ?Closure, confirm: ?Closure}|null */
+    protected ?array $sessionHandoff = null;
+
     protected CopilotRequestHandler|Closure|null $requestHandler = null;
 
     /**
      * Create a new CopilotClient.
      *
-     * @param  array{sessionFs?: SessionFsConfig|array, session_fs?: SessionFsConfig|array, resolveSessionFsProvider?: callable(string): (SessionFsProvider|array), resolve_session_fs_provider?: callable(string): (SessionFsProvider|array), ...}  $options
+     * @param  array{sessionFs?: SessionFsConfig|array, session_fs?: SessionFsConfig|array, resolveSessionFsProvider?: callable(string): (SessionFsProvider|array), resolve_session_fs_provider?: callable(string): (SessionFsProvider|array), sessionHandoff?: array{progress?: callable(SessionHandoffProgressRequest): mixed, confirm?: callable(SessionHandoffConfirmRequest): (SessionHandoffConfirmResult|bool|array)}, session_handoff?: array{progress?: callable(SessionHandoffProgressRequest): mixed, confirm?: callable(SessionHandoffConfirmRequest): (SessionHandoffConfirmResult|bool|array)}, ...}  $options
      */
     public function __construct(protected array $options = [])
     {
@@ -230,6 +236,23 @@ class Client implements CopilotClient
         $this->extensionLaunchProvider = $extensionLaunchProvider === null
             ? null
             : Closure::fromCallable($extensionLaunchProvider);
+        $sessionHandoff = array_key_exists('sessionHandoff', $options)
+            ? $options['sessionHandoff']
+            : ($options['session_handoff'] ?? null);
+        if ($sessionHandoff !== null) {
+            if (! is_array($sessionHandoff)) {
+                throw new InvalidArgumentException('sessionHandoff must be an array.');
+            }
+            foreach (['progress', 'confirm'] as $name) {
+                if (array_key_exists($name, $sessionHandoff) && ! is_callable($sessionHandoff[$name])) {
+                    throw new InvalidArgumentException("sessionHandoff.{$name} must be callable.");
+                }
+            }
+            $this->sessionHandoff = [
+                'progress' => isset($sessionHandoff['progress']) ? Closure::fromCallable($sessionHandoff['progress']) : null,
+                'confirm' => isset($sessionHandoff['confirm']) ? Closure::fromCallable($sessionHandoff['confirm']) : null,
+            ];
+        }
         $network = $options['network'] ?? null;
         if ($network !== null) {
             if (! is_array($network)) {
@@ -522,6 +545,26 @@ class Client implements CopilotClient
                 'extensionLaunchProvider.resolve',
                 fn (array $params) => $this->handleExtensionLaunchProviderResolve($params),
             );
+
+            if ($this->sessionHandoff['confirm'] ?? null) {
+                $this->rpcClient->setRequestHandler(
+                    'sessionHandoff.confirm',
+                    function (array $params): array {
+                        $result = ($this->sessionHandoff['confirm'])(SessionHandoffConfirmRequest::fromArray($params));
+                        if ($result instanceof SessionHandoffConfirmResult) {
+                            return $result->toArray();
+                        }
+                        if (is_bool($result)) {
+                            return ['confirmed' => $result];
+                        }
+                        if (is_array($result) && is_bool($result['confirmed'] ?? null)) {
+                            return ['confirmed' => $result['confirmed']];
+                        }
+
+                        throw new UnexpectedValueException('sessionHandoff.confirm callback must return a confirmation result.');
+                    },
+                );
+            }
 
             if ($this->entra?->tokenProvider !== null) {
                 $this->rpcClient->setRequestHandler(
@@ -2308,6 +2351,14 @@ class Client implements CopilotClient
                 ($this->onGitHubTelemetry)($notification);
             } catch (Throwable) {
                 // Telemetry handlers must not interrupt RPC notification processing.
+            }
+        }
+
+        if ($method === 'sessionHandoff.progress' && ($this->sessionHandoff['progress'] ?? null)) {
+            try {
+                ($this->sessionHandoff['progress'])(SessionHandoffProgressRequest::fromArray($params));
+            } catch (Throwable) {
+                // Progress handlers must not interrupt RPC notification processing.
             }
         }
     }
