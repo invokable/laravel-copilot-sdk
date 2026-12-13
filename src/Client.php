@@ -377,7 +377,7 @@ class Client implements CopilotClient
             'cliArgs' => $connection->args ?? data_get($options, 'cli_args', []),
             'cwd' => data_get($options, 'cwd'),
             'logLevel' => data_get($options, 'log_level', 'info'),
-            'env' => data_get($options, 'env'),
+            'env' => $connection->env ?? data_get($options, 'env'),
             'gitHubToken' => data_get($options, 'github_token'),
             'useLoggedInUser' => data_get($options, 'use_logged_in_user'),
             'telemetry' => data_get($options, 'telemetry'),

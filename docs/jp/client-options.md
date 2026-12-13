@@ -57,6 +57,7 @@
 
 | オプション | 内容 | TCPモード |
 | --- | --- | --- |
+| `connection` | 接続方法を指定する `RuntimeConnection` または配列 | 接続方法を決定 |
 | `env` | 起動するCLIプロセスに追加で渡す環境変数の配列 | 無視される |
 | `github_token` | 認証に使うGitHubトークン | 使えない |
 | `github_client_id` | ホストアプリのGitHub.com OAuthクライアントID | 共通 |
@@ -69,6 +70,39 @@
 | `extension_launch_provider` | 拡張機能の起動解決を行うコールバック | 共通 |
 | `network` | サンドボックスのネットワークプロキシ設定（`scope` / `resolveProxy` / `authenticateNegotiate` / `authenticateBasic`） | 共通 |
 | `session_handoff` / `sessionHandoff` | リモートセッション handoff の `progress` / `confirm` コールバック（experimental）。[使用例](rpc/server-sessions.md#リモートセッションの-handoff) | 共通 |
+
+### 接続方法の明示
+
+`connection` は `url` / `cli_url` より優先されます。stdio 接続では `connection` 内の `path` / `args` / `env` が対応する `cli_path` / `cli_args` / `env` より優先され、省略した値には Client に渡された従来のオプションが使われます。Manager の設定に `url` がある場合、Manager は `cli_path` などのプロセス用オプションを Client に渡しません。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Types\RuntimeConnection;
+
+Copilot::useStdio([
+    'connection' => RuntimeConnection::forStdio(
+        path: '/usr/local/bin/copilot',
+        args: ['--yolo'],
+        env: ['EXAMPLE' => 'value'],
+    ),
+]);
+```
+
+既存ランタイムには `forUri()` で接続でき、必要に応じて接続ハンドシェイク用の `connectionToken` を指定できます。Manager の設定（`config/copilot.php` 相当）に含めるか、`Copilot::client(['connection' => ...])` に直接渡すこともできます。`RuntimeConnection::toArray()` と同じ形式の配列も使えます。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Types\RuntimeConnection;
+
+config(['copilot.connection' => RuntimeConnection::forUri(
+    url: 'tcp://127.0.0.1:12345',
+    connectionToken: env('COPILOT_CONNECTION_TOKEN'),
+)]);
+
+$client = Copilot::client();
+```
+
+`forUri()` は `url` と同じ既存ランタイムへの TCP 接続です。下記の認証オプションの制限が適用され、CLI プロセス用のオプションは使われません。`useTcp()` は引数の URL を使って接続を指定します。
 
 `github_token` と `use_logged_in_user` は、外部サーバーが自身の認証を管理するTCPモードでは使えません。設定したままTCP接続すると例外になります。トークンの実行時切り替えについては [GitHubトークン](github-token.md) も参照してください。
 
