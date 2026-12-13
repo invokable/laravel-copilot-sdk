@@ -205,7 +205,8 @@ $result = $session->rpc()->permissions()->clearResumeEscalation();
 // $result->success
 // パス権限
 $paths = $session->rpc()->permissions()->paths()->list();
-$session->rpc()->permissions()->paths()->add(new PermissionPathsAddParams(path: '/path/to/allow'));
+$result = $session->rpc()->permissions()->paths()->add(new PermissionPathsAddParams(path: '/path/to/allow'));
+// $result->directoryGranted - このリクエストで受け付けられた解決済みディレクトリ（任意、カタログ更新前）
 $session->rpc()->permissions()->paths()->updatePrimary(new PermissionPathsUpdatePrimaryParams(path: '/path/to/allow'));
 $session->rpc()->permissions()->paths()->isPathWithinAllowedDirectories(new PermissionPathsAllowedCheckParams(path: '/path/to/allow/file.txt'));
 $session->rpc()->permissions()->paths()->isPathWithinWorkspace(new PermissionPathsWorkspaceCheckParams(path: '/path/to/allow/file.txt'));
@@ -258,6 +259,9 @@ $result = $session->rpc()->commands()->invoke(new CommandsInvokeRequest(
     name: 'help',
     input: 'optional input text',
 ));
+// テキスト結果の場合、$result['directoryGranted'] はこの呼び出しで付与された解決済みディレクトリ（任意）。
+// 他の呼び出し元による付与は含まず、リポジトリフックの信頼も付与しない。
+// invoke() は配列を返す。テキスト結果は SlashCommandTextResult::fromArray($result) にも変換できる。
 
 // commands: コマンド呼び出しイベントへの応答
 $session->rpc()->commands()->handlePendingCommand(new CommandsHandlePendingCommandRequest(

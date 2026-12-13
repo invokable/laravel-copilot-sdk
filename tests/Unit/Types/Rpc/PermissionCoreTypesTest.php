@@ -87,6 +87,17 @@ describe('permission common request/result types', function () {
             ->and($request->toArray())->toBe(['required' => true]);
     });
 
+    it('round trips the optional granted directory in path permission results', function (array $data, ?string $directory) {
+        $result = PermissionsPathsAddResult::fromArray($data);
+
+        expect($result->directoryGranted)->toBe($directory)
+            ->and($result->toArray())->toBe($data);
+    })->with([
+        'with directory' => [['success' => true, 'directoryGranted' => '/resolved/path'], '/resolved/path'],
+        'without directory' => [['success' => false], null],
+        'empty directory' => [['success' => true, 'directoryGranted' => ''], ''],
+    ]);
+
     it('maps success-only permission responses', function () {
         expect(PermissionsConfigureResult::fromArray(['success' => true])->toArray())->toBe(['success' => true])
             ->and(PermissionsModifyRulesResult::fromArray(['success' => true])->toArray())->toBe(['success' => true])
