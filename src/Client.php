@@ -187,6 +187,11 @@ class Client implements CopilotClient
     /** @var array{progress: ?Closure, confirm: ?Closure}|null */
     protected ?array $sessionHandoff = null;
 
+    /** @var list<array> */
+    protected array $sessionHandoffProgressQueue = [];
+
+    protected bool $handlingSessionHandoffProgress = false;
+
     protected CopilotRequestHandler|Closure|null $requestHandler = null;
 
     /**
@@ -2355,10 +2360,23 @@ class Client implements CopilotClient
         }
 
         if ($method === 'sessionHandoff.progress' && ($this->sessionHandoff['progress'] ?? null)) {
+            $this->sessionHandoffProgressQueue[] = $params;
+            if ($this->handlingSessionHandoffProgress) {
+                return;
+            }
+
+            $this->handlingSessionHandoffProgress = true;
             try {
-                ($this->sessionHandoff['progress'])(SessionHandoffProgressRequest::fromArray($params));
-            } catch (Throwable) {
-                // Progress handlers must not interrupt RPC notification processing.
+                while ($this->sessionHandoffProgressQueue !== []) {
+                    $progress = array_shift($this->sessionHandoffProgressQueue);
+                    try {
+                        ($this->sessionHandoff['progress'])(SessionHandoffProgressRequest::fromArray($progress));
+                    } catch (Throwable) {
+                        // Progress handlers must not interrupt RPC notification processing.
+                    }
+                }
+            } finally {
+                $this->handlingSessionHandoffProgress = false;
             }
         }
     }

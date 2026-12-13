@@ -62,6 +62,30 @@ describe('session handoff callbacks', function () {
         }
     });
 
+    it('processes reentrant progress notifications in arrival order', function () {
+        $events = [];
+        $notification = null;
+        $result = startClientWithSessionHandoff(['sessionHandoff' => [
+            'progress' => function (SessionHandoffProgressRequest $request) use (&$events, &$notification): void {
+                $events[] = 'start-'.$request->callbackId;
+                if ($request->callbackId === 'first') {
+                    $notification('sessionHandoff.progress', [
+                        'callbackId' => 'second',
+                        'update' => ['step' => 'copy', 'status' => 'running'],
+                    ]);
+                }
+                $events[] = 'end-'.$request->callbackId;
+            },
+        ]]);
+        $notification = $result['notification'];
+        $notification('sessionHandoff.progress', [
+            'callbackId' => 'first',
+            'update' => ['step' => 'copy', 'status' => 'running'],
+        ]);
+
+        expect($events)->toBe(['start-first', 'end-first', 'start-second', 'end-second']);
+    });
+
     it('round trips the callback payload types', function () {
         $progress = ['callbackId' => 'id', 'update' => ['step' => 'copy', 'status' => 'done', 'message' => 'ok']];
         $confirm = ['callbackId' => 'id', 'localRepo' => 'a/b', 'remoteRepo' => 'c/d'];

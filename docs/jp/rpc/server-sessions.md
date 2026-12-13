@@ -155,7 +155,15 @@ $client = Copilot::client([
     ],
 ]);
 
-// $metadata は sessions.list（source: remote）で取得したリモートセッションのメタデータ
+// リモートセッションの完全なメタデータを用意します（値は例）。
+$metadata = [
+    'sessionId' => 'remote-session-id',
+    'startTime' => '2026-01-01T00:00:00Z',
+    'modifiedTime' => '2026-01-01T00:00:00Z',
+    'isRemote' => true,
+    'repository' => ['owner' => 'example', 'name' => 'project', 'branch' => 'main'],
+    'remoteSessionIds' => ['remote-session-id'],
+];
 $opened = $client->rpc()->sessions()->open(new SessionsOpenHandoffRequest(
     metadata: $metadata,
     callbackId: (string) Str::uuid(),
@@ -163,6 +171,8 @@ $opened = $client->rpc()->sessions()->open(new SessionsOpenHandoffRequest(
 ```
 
 `confirm` は `bool`、`SessionHandoffConfirmResult`、または `confirmed` が bool の配列を返します。確認がない、失敗した、または拒否された場合、リポジトリ不一致の handoff は拒否されます。`progress` が未設定の場合は通知を無視し、コールバックの例外も handoff の成否には影響しません。
+
+現在 Laravel の `sessions.list` が返す `SessionMetadata` は `repository` や `remoteSessionIds` を保持しないため、これらを含む完全なリモートメタデータを別途用意してください。
 
 ## sessions.findByName（experimental）
 
