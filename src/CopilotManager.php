@@ -220,7 +220,7 @@ class CopilotManager implements Factory
     /**
      * Get or create the CopilotClient instance.
      *
-     * @param  ?array{entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, ...}  $config  Override configuration options.
+     * @param  ?array{resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, ...}  $config  Override configuration options.
      */
     public function client(?array $config = null): CopilotClient
     {
@@ -231,6 +231,7 @@ class CopilotManager implements Factory
                     'cli_url' => $this->config['url'],
                     'mode' => $this->config['mode'] ?? config('copilot.mode', CopilotClientMode::CopilotCli->value),
                     'session_fs' => $this->config['session_fs'] ?? $this->config['sessionFs'] ?? null,
+                    ...Arr::only($this->config, ['resolveSessionFsProvider', 'resolve_session_fs_provider']),
                     ...Arr::only($this->config, ['entra', 'github_client_id', 'githubClientId', 'github_client_secret', 'githubClientSecret']),
                     ...Arr::only($this->config, ['builtin_plugin_directories', 'builtinPluginDirectories']),
                     ...Arr::only($this->config, ['on_github_telemetry', 'onGitHubTelemetry']),
@@ -255,6 +256,7 @@ class CopilotManager implements Factory
                     'installation_confirmation_handler' => $this->config['installation_confirmation_handler']
                         ?? $this->config['installationConfirmationHandler'] ?? null,
                     'session_fs' => $this->config['session_fs'] ?? $this->config['sessionFs'] ?? null,
+                    ...Arr::only($this->config, ['resolveSessionFsProvider', 'resolve_session_fs_provider']),
                     ...Arr::only($this->config, ['entra', 'github_client_id', 'githubClientId', 'github_client_secret', 'githubClientSecret']),
                     ...Arr::only($this->config, ['builtin_plugin_directories', 'builtinPluginDirectories']),
                     ...Arr::only($this->config, ['on_github_telemetry', 'onGitHubTelemetry']),
@@ -291,7 +293,7 @@ class CopilotManager implements Factory
     /**
      * Configure the client to use stdio transport with given options.
      *
-     * @param  ?array{cli_path: string, cli_args?: array, cwd?: string, log_level?: string, env?: array, mode?: CopilotClientMode|string, github_token?: string, github_client_id?: string, githubClientId?: string, github_client_secret?: string, githubClientSecret?: string, use_logged_in_user?: bool, telemetry?: TelemetryConfig|array|null, session_idle_timeout_seconds?: int, copilot_home?: string, base_directory?: string, baseDirectory?: string, installation_confirmation_handler?: callable, installationConfirmationHandler?: callable, session_fs?: SessionFsConfig|array, sessionFs?: SessionFsConfig|array, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, builtin_plugin_directories?: list<string>, builtinPluginDirectories?: list<string>, on_github_telemetry?: callable(GitHubTelemetryNotification): void, onGitHubTelemetry?: callable(GitHubTelemetryNotification): void, extension_launch_provider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, extensionLaunchProvider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, request_handler?: CopilotRequestHandler|Closure|null, requestHandler?: CopilotRequestHandler|Closure|null}  $config  Configuration options for stdio transport.
+     * @param  ?array{cli_path: string, cli_args?: array, cwd?: string, log_level?: string, env?: array, mode?: CopilotClientMode|string, github_token?: string, github_client_id?: string, githubClientId?: string, github_client_secret?: string, githubClientSecret?: string, use_logged_in_user?: bool, telemetry?: TelemetryConfig|array|null, session_idle_timeout_seconds?: int, copilot_home?: string, base_directory?: string, baseDirectory?: string, installation_confirmation_handler?: callable, installationConfirmationHandler?: callable, session_fs?: SessionFsConfig|array, sessionFs?: SessionFsConfig|array, resolveSessionFsProvider?: callable, resolve_session_fs_provider?: callable, entra?: EntraAuthConfig|array{clientId: string, matsAppName?: ?string, oneAuthApplicationId?: ?string, tokenProvider?: callable}, builtin_plugin_directories?: list<string>, builtinPluginDirectories?: list<string>, on_github_telemetry?: callable(GitHubTelemetryNotification): void, onGitHubTelemetry?: callable(GitHubTelemetryNotification): void, extension_launch_provider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, extensionLaunchProvider?: callable(ExtensionLaunchProviderResolveRequest): ExtensionLaunchProviderResolveResult|array|null, network?: array{scope?: string, resolveProxy?: callable, authenticateNegotiate?: callable, authenticateBasic?: callable}, request_handler?: CopilotRequestHandler|Closure|null, requestHandler?: CopilotRequestHandler|Closure|null}  $config  Configuration options for stdio transport.
      */
     public function useStdio(?array $config = null): static
     {
@@ -321,6 +323,8 @@ class CopilotManager implements Factory
             'installationConfirmationHandler',
             'session_fs',
             'sessionFs',
+            'resolveSessionFsProvider',
+            'resolve_session_fs_provider',
             'entra',
             'builtin_plugin_directories',
             'builtinPluginDirectories',
@@ -355,6 +359,7 @@ class CopilotManager implements Factory
             'connection' => RuntimeConnection::forUri($url),
             'mode' => $this->config['mode'] ?? config('copilot.mode', CopilotClientMode::CopilotCli->value),
             'session_fs' => $this->config['session_fs'] ?? $this->config['sessionFs'] ?? config('copilot.session_fs'),
+            ...Arr::only($this->config, ['resolveSessionFsProvider', 'resolve_session_fs_provider']),
             ...Arr::only($this->config, ['entra', 'github_client_id', 'githubClientId', 'github_client_secret', 'githubClientSecret']),
             'builtin_plugin_directories' => $this->config['builtin_plugin_directories']
                 ?? $this->config['builtinPluginDirectories']

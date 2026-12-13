@@ -604,6 +604,21 @@ $session = $client->createSession(new SessionConfig(
 
 `createSessionFsProvider`は`Closure`で、`SessionConfig`と`ResumeSessionConfig`の配列/`fromArray()`/`toArray()`でも使えます。`capabilities.sqlite`を指定した場合はプロバイダーが`SessionFsSqliteCapableProvider`（または配列の`sqlite`キー）、`capabilities.binary`を指定した場合は`SessionFsBinaryProvider`（または`readFileBytes`/`writeFileBytes`）を実装している必要があります。満たさない場合は`InvalidArgumentException`になります。
 
+アクティブなセッションハンドルがないID宛てのリクエストには、クライアントオプション`resolveSessionFsProvider`（`resolve_session_fs_provider`でも可）を使えます。
+
+```php
+$client = new Client([
+    'sessionFs' => [
+        'initialCwd' => '/workspace',
+        'sessionStatePath' => '/session-state',
+        'conventions' => 'posix',
+    ],
+    'resolveSessionFsProvider' => fn (string $sessionId) => new MySessionFsProvider($sessionId),
+]);
+```
+
+`resolveSessionFsProvider`には`sessionFs`が必須で、既存ハンドルのプロバイダーが優先されます。リゾルバはリクエストごとに呼ばれるため、同じセッションIDには同じバッキングストレージを返してください。返すプロバイダーにも上記のcapabilitiesの要件が適用されます。通常のセッション作成・再開には引き続き`createSessionFsProvider`が必要です。
+
 クライアントオプション`sessionFs`が無い場合、`createSessionFsProvider`は呼び出されず、従来の`sessionFsProvider`（`readFile`/`writeFile`のみ）がそのまま使えます。詳細は[Getting Started](../getting-started.md)を参照してください。
 
 ## 高度なセッションオプション

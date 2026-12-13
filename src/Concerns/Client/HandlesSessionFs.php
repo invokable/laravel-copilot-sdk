@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use Revolution\Copilot\Contracts\CopilotSession;
 use Revolution\Copilot\Contracts\SessionFsProvider;
 use Revolution\Copilot\Session;
+use Revolution\Copilot\Support\SessionFsHandler;
 use Revolution\Copilot\Support\SessionFsProviderSupport;
 use Revolution\Copilot\Types\Rpc\SessionFsAppendFileRequest;
 use Revolution\Copilot\Types\Rpc\SessionFsExistsRequest;
@@ -32,16 +33,28 @@ use Throwable;
 
 trait HandlesSessionFs
 {
-    private function sessionForFsRequest(array $params): Session
+    private function sessionForFsRequest(array $params): Session|SessionFsHandler
     {
         $sessionId = $params['sessionId'] ?? null;
         $session = is_string($sessionId) ? ($this->sessions[$sessionId] ?? null) : null;
 
-        if (! $session instanceof Session) {
-            throw new RuntimeException('Session not found for SessionFs request');
+        if ($session instanceof Session && ($this->resolveSessionFsProvider === null || ! $session->isDisconnected())) {
+            return $session;
         }
 
-        return $session;
+        if (is_string($sessionId) && $this->resolveSessionFsProvider !== null) {
+            $provider = ($this->resolveSessionFsProvider)($sessionId);
+
+            if ($provider === null) {
+                throw new InvalidArgumentException('resolveSessionFsProvider must return a SessionFsProvider.');
+            }
+
+            $this->validateConfiguredSessionFsProvider($provider);
+
+            return new SessionFsHandler($provider);
+        }
+
+        throw new RuntimeException('Session not found for SessionFs request');
     }
 
     private function handleSessionFsReadFile(array $params): array
@@ -233,6 +246,13 @@ trait HandlesSessionFs
             throw new InvalidArgumentException('createSessionFsProvider must return a SessionFsProvider.');
         }
 
+        $this->validateConfiguredSessionFsProvider($provider);
+
+        return $provider;
+    }
+
+    private function validateConfiguredSessionFsProvider(mixed $provider): void
+    {
         $this->validateSessionFsProvider($provider);
 
         if ($this->sessionFsConfig?->supportsSqlite() && ! SessionFsProviderSupport::supportsSqlite($provider)) {
@@ -247,7 +267,6 @@ trait HandlesSessionFs
             );
         }
 
-        return $provider;
     }
 
     private function validateSessionFsProvider(mixed $provider): void

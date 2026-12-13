@@ -20,6 +20,7 @@ use Revolution\Copilot\Concerns\Client\ManagesModels;
 use Revolution\Copilot\Concerns\Client\ManagesSessions;
 use Revolution\Copilot\Contracts\CopilotClient;
 use Revolution\Copilot\Contracts\CopilotSession;
+use Revolution\Copilot\Contracts\SessionFsProvider;
 use Revolution\Copilot\Contracts\Transport;
 use Revolution\Copilot\Enums\ConnectionState;
 use Revolution\Copilot\Enums\CopilotClientMode;
@@ -144,6 +145,9 @@ class Client implements CopilotClient
      */
     protected ?SessionFsConfig $sessionFsConfig = null;
 
+    /** @var Closure(string): (SessionFsProvider|array)|null */
+    protected ?Closure $resolveSessionFsProvider = null;
+
     protected CopilotClientMode $mode = CopilotClientMode::CopilotCli;
 
     /**
@@ -181,6 +185,8 @@ class Client implements CopilotClient
 
     /**
      * Create a new CopilotClient.
+     *
+     * @param  array{sessionFs?: SessionFsConfig|array, session_fs?: SessionFsConfig|array, resolveSessionFsProvider?: callable(string): (SessionFsProvider|array), resolve_session_fs_provider?: callable(string): (SessionFsProvider|array), ...}  $options
      */
     public function __construct(protected array $options = [])
     {
@@ -289,6 +295,19 @@ class Client implements CopilotClient
                 ?? throw new InvalidArgumentException('mode must be either "copilot-cli" or "empty".');
         $this->builtinPluginDirectories = $this->normalizeBuiltinPluginDirectories($options);
         $this->sessionFsConfig = $this->normalizeSessionFsConfig($options);
+        $resolverKey = array_key_exists('resolveSessionFsProvider', $options)
+            ? 'resolveSessionFsProvider'
+            : (array_key_exists('resolve_session_fs_provider', $options) ? 'resolve_session_fs_provider' : null);
+        if ($resolverKey !== null) {
+            $resolver = $options[$resolverKey];
+            if (! is_callable($resolver)) {
+                throw new InvalidArgumentException('resolveSessionFsProvider must be callable.');
+            }
+            if ($this->sessionFsConfig === null) {
+                throw new InvalidArgumentException('resolveSessionFsProvider requires sessionFs in client options.');
+            }
+            $this->resolveSessionFsProvider = Closure::fromCallable($resolver);
+        }
 
         $connection = $this->normalizeConnection($options);
         $baseDirectory = $options['baseDirectory'] ?? $options['base_directory'] ?? $options['copilot_home'] ?? null;
