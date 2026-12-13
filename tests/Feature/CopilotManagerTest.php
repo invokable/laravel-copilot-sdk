@@ -157,6 +157,12 @@ describe('CopilotManager', function () {
 
     it('preserves legacy connection options when no explicit connection is configured', function () {
         $receivedOptions = [];
+        $processOptions = [];
+        $this->app->bind(ProcessManager::class, function ($app, array $parameters) use (&$processOptions) {
+            $processOptions = $parameters;
+
+            return Mockery::mock(ProcessManager::class);
+        });
         $this->app->bind(Client::class, function ($app, array $parameters) use (&$receivedOptions) {
             $receivedOptions[] = $parameters['options'];
             $client = Mockery::mock(CopilotClient::class);
@@ -191,7 +197,27 @@ describe('CopilotManager', function () {
             ->and($receivedOptions[0]['cli_args'])->toBe(['--legacy'])
             ->and($receivedOptions[1])->not->toHaveKey('connection')
             ->and($receivedOptions[1]['cli_url'])->toBe('tcp://127.0.0.1:12345');
+
+        $stdioClient = new Client($receivedOptions[0]);
+        $tcpClient = new Client($receivedOptions[1]);
+        expect($stdioClient->isTcpMode())->toBeFalse()
+            ->and($processOptions['cliPath'])->toBe('/legacy/copilot')
+            ->and($processOptions['cliArgs'])->toBe(['--legacy'])
+            ->and($tcpClient->isTcpMode())->toBeTrue()
+            ->and((new ReflectionClass($tcpClient))->getProperty('transport')->getValue($tcpClient)->port())->toBe(12345);
     });
+
+    it('rejects process authentication options with a configured URI connection', function (array $auth) {
+        $manager = new CopilotManager([
+            'connection' => RuntimeConnection::forUri('tcp://127.0.0.1:23456'),
+            ...$auth,
+        ]);
+
+        expect(fn () => $manager->client())->toThrow(InvalidArgumentException::class, 'external server manages its own auth');
+    })->with([
+        [['github_token' => 'example']],
+        [['use_logged_in_user' => false]],
+    ]);
 
     it('can be instantiated with config', function () {
         $manager = new CopilotManager([
