@@ -8,6 +8,7 @@ use Revolution\Copilot\Contracts\CopilotClient;
 use Revolution\Copilot\Contracts\CopilotSession;
 use Revolution\Copilot\CopilotManager;
 use Revolution\Copilot\Enums\AgentMode;
+use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Facades\Copilot;
 use Revolution\Copilot\Types\EntraAuthConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
@@ -373,7 +374,8 @@ describe('CopilotManager', function () {
             $mock->expects('start')->once();
             $mock->expects('resumeSession')
                 ->with('resume-id', Mockery::on(fn ($config) => $config->toolSearch instanceof ToolSearchConfig
-                    && $config->toolSearch->deferThreshold === 9))
+                    && $config->toolSearch->deferThreshold === 9
+                    && $config->trustWorkingDirectory === WorkingDirectoryTrust::Session))
                 ->once()
                 ->andReturn($mockSession);
             $mock->expects('stop')->andReturn([]);
@@ -383,7 +385,10 @@ describe('CopilotManager', function () {
         $manager = new CopilotManager;
         $manager->start(
             function () {},
-            config: new ResumeSessionConfig(toolSearch: new ToolSearchConfig(enabled: true, deferThreshold: 9)),
+            config: new ResumeSessionConfig(
+                toolSearch: new ToolSearchConfig(enabled: true, deferThreshold: 9),
+                trustWorkingDirectory: WorkingDirectoryTrust::Session,
+            ),
             resume: 'resume-id',
         );
 

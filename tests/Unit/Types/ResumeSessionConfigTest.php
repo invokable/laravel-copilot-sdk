@@ -9,6 +9,7 @@ use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
 use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\CanvasProviderIdentity;
 use Revolution\Copilot\Types\ExtensionSources;
@@ -40,6 +41,28 @@ describe('ResumeSessionConfig', function () {
 
         expect(ResumeSessionConfig::fromArray([])->requireRepositoryTrust)->toBeNull()
             ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('requireRepositoryTrust');
+    });
+
+    it('supports session-only working directory trust on resume', function () {
+        $typed = new ResumeSessionConfig(trustWorkingDirectory: WorkingDirectoryTrust::Session);
+        $fromString = ResumeSessionConfig::fromArray(['trustWorkingDirectory' => 'session']);
+        $fromEnum = ResumeSessionConfig::fromArray(['trustWorkingDirectory' => WorkingDirectoryTrust::Session]);
+        $stringConfig = new ResumeSessionConfig(trustWorkingDirectory: 'session');
+
+        expect($typed->toArray())->toHaveKey('trustWorkingDirectory', 'session')
+            ->and($fromString->trustWorkingDirectory)->toBe(WorkingDirectoryTrust::Session)
+            ->and($fromString->toArray())->toHaveKey('trustWorkingDirectory', 'session')
+            ->and($fromEnum->toArray())->toHaveKey('trustWorkingDirectory', 'session')
+            ->and($stringConfig->toArray())->toHaveKey('trustWorkingDirectory', 'session')
+            ->and(ResumeSessionConfig::fromArray([])->trustWorkingDirectory)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('trustWorkingDirectory');
+
+        expect(fn () => new ResumeSessionConfig(trustWorkingDirectory: WorkingDirectoryTrust::User))
+            ->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory')
+            ->and(fn () => ResumeSessionConfig::fromArray(['trustWorkingDirectory' => 'user']))
+            ->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory')
+            ->and(fn () => ResumeSessionConfig::fromArray(['trustWorkingDirectory' => 'invalid']))
+            ->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory');
     });
 
     it('round-trips host hooks and lifecycle mode', function () {

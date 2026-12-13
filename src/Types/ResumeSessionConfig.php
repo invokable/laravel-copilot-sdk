@@ -12,6 +12,7 @@ use Revolution\Copilot\Enums\AskUserVariant;
 use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\CanvasHandler;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\Rpc\AutopilotOptions;
@@ -210,6 +211,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  ?int  $maxToolTurns  Maximum logical model turns per request; zero prevents primary model calls.
      * @param  ?bool  $enableHostHooks  Enable user and plugin hooks. Defaults to true.
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
+     * @param  WorkingDirectoryTrust|string|null  $trustWorkingDirectory  Trust the explicit local working directory for this session only. Re-supply after runtime restart.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -331,9 +333,16 @@ readonly class ResumeSessionConfig implements Arrayable
         public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
         public ?bool $requireRepositoryTrust = null,
         public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
+        public WorkingDirectoryTrust|string|null $trustWorkingDirectory = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
+        }
+
+        if ($trustWorkingDirectory !== null
+            && $trustWorkingDirectory !== WorkingDirectoryTrust::Session
+            && $trustWorkingDirectory !== 'session') {
+            throw new \InvalidArgumentException("trustWorkingDirectory only supports 'session' on resume.");
         }
 
         if (is_array($hostPolicyPreCheck)) {
@@ -590,6 +599,11 @@ readonly class ResumeSessionConfig implements Arrayable
             sessionFsProvider: $data['sessionFsProvider'] ?? null,
             interactiveUser: $data['interactiveUser'] ?? null,
             autoModeRecovery: $data['autoModeRecovery'] ?? null,
+            trustWorkingDirectory: isset($data['trustWorkingDirectory'])
+                ? (is_string($data['trustWorkingDirectory'])
+                    ? (WorkingDirectoryTrust::tryFrom($data['trustWorkingDirectory']) ?? $data['trustWorkingDirectory'])
+                    : $data['trustWorkingDirectory'])
+                : null,
         );
     }
 
@@ -796,6 +810,9 @@ readonly class ResumeSessionConfig implements Arrayable
             'allowedModels' => $this->allowedModels,
             'interactiveUser' => $this->interactiveUser,
             'autoModeRecovery' => $this->autoModeRecovery,
+            'trustWorkingDirectory' => $this->trustWorkingDirectory instanceof WorkingDirectoryTrust
+                ? $this->trustWorkingDirectory->value
+                : $this->trustWorkingDirectory,
         ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }

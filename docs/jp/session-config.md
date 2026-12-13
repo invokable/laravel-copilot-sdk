@@ -453,6 +453,8 @@ $session = Copilot::client()->createSession(new SessionConfig(
 $session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
     onPermissionRequest: PermissionHandler::approveAll(),
     requireRepositoryTrust: true,
+    workingDirectory: '/workspace/project',
+    trustWorkingDirectory: WorkingDirectoryTrust::Session,
 ));
 ```
 
@@ -536,7 +538,7 @@ $config = new SessionConfig(
 回復オファーは `AutoModeSwitchRequest` の `$request->autoModeRecovery` にコンテキストが設定されます。
 この機能を使わない場合、既存の `onAutoModeSwitchRequest` による将来メッセージ向けの切り替え動作は変わりません。
 
-`trustWorkingDirectory`には`WorkingDirectoryTrust::Session`または`WorkingDirectoryTrust::User`を指定できます。`Session`は現在のセッションだけ、`User`は後続セッションにも適用される永続的な信頼設定です。省略時は信頼状態を変更しません。この設定は新規セッション作成時のみ利用でき、再開時の`ResumeSessionConfig`には指定できません。
+`trustWorkingDirectory`は作成時には`WorkingDirectoryTrust::Session`または`WorkingDirectoryTrust::User`を指定できます。再開時の`ResumeSessionConfig`では`Session`スコープのみ指定でき、明示的な絶対パスのローカル`workingDirectory`が必要です。`Session`は現在のランタイム内だけ有効な信頼です。ランタイム再起動後に同じ信頼を付与するには再指定してください。省略時は信頼状態を変更しません。この設定はツールやシークレットへのアクセス権を付与しません。
 
 `skillDirectories`、`agentDirectories`、`hookDirectories`、`instructionDirectories` は、それぞれスキル・カスタムエージェント・ファイルフック・カスタム指示の**検出専用ルート**です。これらを指定しても、エージェントに一般的なファイルアクセス権限は付与されません。通常のファイルアクセス先を追加する場合は `additionalDirectories` を使います。
 
