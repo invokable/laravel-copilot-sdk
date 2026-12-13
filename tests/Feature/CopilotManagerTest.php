@@ -544,6 +544,7 @@ describe('CopilotManager', function () {
     it('forwards network options from manager and transport configuration', function () {
         $network = [
             'resolveProxy' => fn () => 'DIRECT',
+            'authenticateBasic' => fn () => null,
         ];
         $receivedOptions = [];
 

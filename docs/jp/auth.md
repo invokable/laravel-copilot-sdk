@@ -140,11 +140,13 @@ Copilot::stop();
 
 ## ネットワークコールバック
 
-`network`設定で、ランタイムのプロキシ解決とKerberos Negotiate認証をホスト側のコールバックに委譲できます。利用するCopilotランタイムは`network.setProvider` RPCをサポートしている必要があります。未対応の場合、クライアント起動時にランタイムの更新を案内する例外が発生します。コールバックにはリクエスト型と、キャンセルを確認できる`CancellationToken`が渡されます。
+`network`設定で、ランタイムのプロキシ解決とKerberos Negotiate認証、Basic認証をホスト側のコールバックに委譲できます。利用するCopilotランタイムは`network.setProvider` RPCをサポートしている必要があります。未対応の場合、クライアント起動時にランタイムの更新を案内する例外が発生します。コールバックにはリクエスト型と、キャンセルを確認できる`CancellationToken`が渡されます。
 
 ```php
 use Revolution\Copilot\Facades\Copilot;
 use Revolution\Copilot\Support\CancellationToken;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicRequest;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicResult;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateRequest;
 use Revolution\Copilot\Types\Rpc\NetworkResolveProxyRequest;
 
@@ -157,12 +159,19 @@ Copilot::useStdio([
         'authenticateNegotiate' => function (NetworkAuthenticateNegotiateRequest $request, CancellationToken $signal) use ($credentials): ?string {
             return $credentials->acquire($request->spn, $signal);
         },
+        'authenticateBasic' => function (NetworkAuthenticateBasicRequest $request, CancellationToken $signal) use ($credentials): ?NetworkAuthenticateBasicResult {
+            return $credentials->forProxy($request->proxy, $request->previousRejected, $signal);
+        },
     ],
 ])->run(prompt: 'Hello');
 Copilot::stop();
 ```
 
-`resolveProxy`は`PROXY proxy.example:8080; DIRECT`のようなPAC形式の文字列、または直接接続する`DIRECT`を返します。`null`はランタイム自身にプロキシを解決させます。認証コールバックは`Negotiate `プレフィックスを含まない、単回使用のbase64 SPNEGOトークンを返し、資格情報がなければ`null`を返します。コールバックが例外を投げた場合はRPCが失敗し、直接接続にはフォールバックしません。SPNは資格情報を発行する前に検証してください。
+`resolveProxy`は`PROXY proxy.example:8080; DIRECT`のようなPAC形式の文字列、または直接接続する`DIRECT`を返します。`null`はランタイム自身にプロキシを解決させます。`authenticateNegotiate`は`Negotiate `プレフィックスを含まない、単回使用のbase64 SPNEGOトークンを返し、資格情報がなければ`null`を返します。コールバックが例外を投げた場合はRPCが失敗し、直接接続にはフォールバックしません。SPNは資格情報を発行する前に検証してください。
+
+`authenticateBasic`は実験的機能で、`https` / `wss`のトンネル接続に適用されます。`NetworkAuthenticateBasicResult`または`username` / `password`を持つ配列を返し、資格情報がなければ`null`を返します。ランタイムは回答をプロキシごとに記憶し、拒否されると`previousRejected`を`true`にして再度問い合わせます。別の資格情報か`null`を返してください。`realm`はプロキシ由来の未信頼テキストです。空のユーザー名は未供給扱いで、ユーザー名にコロンは使えず、ユーザー名とパスワードに制御文字は使えません。パスワードの省略は空パスワードを意味します。NegotiateとBasicの両方が提示された場合はNegotiateが優先され、利用できないか拒否された場合にBasicが使われます。
+
+資格情報をログや永続ストレージに保存しないでください。JSON-RPCの送信イベントを監視する場合も、Basic認証の応答に資格情報が含まれるため記録しないでください。
 
 `scope`は省略すると`connection`です。`connection`はこのクライアントが作成または再開したセッションのリクエストだけを対象にします。`runtime`は共有のバックグラウンド通信も対象にしますが、同時にこのscopeを保持できる接続は1つだけです。
 

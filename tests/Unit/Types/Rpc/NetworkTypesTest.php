@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\NetworkScope;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicRequest;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicResult;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateRequest;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateResult;
 use Revolution\Copilot\Types\Rpc\NetworkResolveProxyRequest;
@@ -15,19 +17,42 @@ describe('NetworkSetProviderRequest', function () {
             'scope' => 'runtime',
             'resolveProxy' => [],
             'authenticateNegotiate' => [],
+            'authenticateBasic' => [],
         ]);
 
         expect($request->scope)->toBe(NetworkScope::Runtime)
             ->and($request->resolveProxy)->toBeTrue()
             ->and($request->authenticateNegotiate)->toBeTrue()
+            ->and($request->authenticateBasic)->toBeTrue()
             ->and($request->toArray())->toEqual([
                 'scope' => 'runtime',
                 'resolveProxy' => (object) [],
                 'authenticateNegotiate' => (object) [],
+                'authenticateBasic' => (object) [],
             ])
             ->and(json_encode($request->toArray()))->toBe(
-                '{"scope":"runtime","resolveProxy":{},"authenticateNegotiate":{}}',
+                '{"scope":"runtime","resolveProxy":{},"authenticateNegotiate":{},"authenticateBasic":{}}',
             );
+    });
+
+    describe('NetworkAuthenticateBasicRequest', function () {
+        it('round-trips required and optional challenge fields', function () {
+            $data = ['proxy' => 'http://proxy.example:8080', 'realm' => 'example', 'previousRejected' => true];
+            expect(NetworkAuthenticateBasicRequest::fromArray($data)->toArray())->toBe($data);
+
+            $data = ['proxy' => 'http://proxy.example:8080', 'previousRejected' => false];
+            $request = NetworkAuthenticateBasicRequest::fromArray($data);
+            expect($request->realm)->toBeNull()->and($request->toArray())->toBe($data);
+        });
+    });
+
+    describe('NetworkAuthenticateBasicResult', function () {
+        it('round-trips credentials and omits unavailable fields', function () {
+            $data = ['username' => 'user', 'password' => ''];
+            expect(NetworkAuthenticateBasicResult::fromArray($data)->toArray())->toBe($data)
+                ->and(NetworkAuthenticateBasicResult::fromArray(['username' => 'user'])->toArray())->toBe(['username' => 'user'])
+                ->and((new NetworkAuthenticateBasicResult)->toArray())->toBe([]);
+        });
     });
 
     it('omits absent scope and callback markers', function () {

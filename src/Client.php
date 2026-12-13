@@ -60,6 +60,8 @@ use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveResult;
 use Revolution\Copilot\Types\Rpc\GitHubTelemetryNotification;
 use Revolution\Copilot\Types\Rpc\InstallationConfirmationRequest;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicRequest;
+use Revolution\Copilot\Types\Rpc\NetworkAuthenticateBasicResult;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateRequest;
 use Revolution\Copilot\Types\Rpc\NetworkAuthenticateNegotiateResult;
 use Revolution\Copilot\Types\Rpc\NetworkResolveProxyRequest;
@@ -169,7 +171,8 @@ class Client implements CopilotClient
      * @var array{
      *     scope: ?NetworkScope,
      *     resolveProxy: ?Closure(NetworkResolveProxyRequest, CancellationToken): mixed,
-     *     authenticateNegotiate: ?Closure(NetworkAuthenticateNegotiateRequest, CancellationToken): mixed
+     *     authenticateNegotiate: ?Closure(NetworkAuthenticateNegotiateRequest, CancellationToken): mixed,
+     *     authenticateBasic: ?Closure(NetworkAuthenticateBasicRequest, CancellationToken): mixed
      * }|null
      */
     protected ?array $network = null;
@@ -247,16 +250,25 @@ class Client implements CopilotClient
                 throw new InvalidArgumentException('network.authenticateNegotiate must be callable.');
             }
 
+            $authenticateBasic = $network['authenticateBasic'] ?? null;
+            if ($authenticateBasic !== null && ! is_callable($authenticateBasic)) {
+                throw new InvalidArgumentException('network.authenticateBasic must be callable.');
+            }
+
             $resolveProxy = $resolveProxy === null ? null : Closure::fromCallable($resolveProxy);
             $authenticateNegotiate = $authenticateNegotiate === null
                 ? null
                 : Closure::fromCallable($authenticateNegotiate);
+            $authenticateBasic = $authenticateBasic === null
+                ? null
+                : Closure::fromCallable($authenticateBasic);
 
-            if ($resolveProxy !== null || $authenticateNegotiate !== null) {
+            if ($resolveProxy !== null || $authenticateNegotiate !== null || $authenticateBasic !== null) {
                 $this->network = [
                     'scope' => $networkScope === null ? null : NetworkScope::from($networkScope),
                     'resolveProxy' => $resolveProxy,
                     'authenticateNegotiate' => $authenticateNegotiate,
+                    'authenticateBasic' => $authenticateBasic,
                 ];
             }
         }
@@ -513,6 +525,13 @@ class Client implements CopilotClient
                 );
             }
 
+            if ($this->network !== null && $this->network['authenticateBasic'] !== null) {
+                $this->rpcClient->setRequestHandler(
+                    'network.authenticateBasic',
+                    fn (array $params, CancellationToken $token) => $this->authenticateNetworkBasic($params, $token),
+                );
+            }
+
             foreach ([
                 'canvas.open' => 'handleCanvasOpen',
                 'canvas.close' => 'handleCanvasClose',
@@ -586,6 +605,7 @@ class Client implements CopilotClient
                         scope: $this->network['scope'],
                         resolveProxy: $this->network['resolveProxy'] !== null,
                         authenticateNegotiate: $this->network['authenticateNegotiate'] !== null,
+                        authenticateBasic: $this->network['authenticateBasic'] !== null,
                     ));
                 } catch (JsonRpcException $exception) {
                     if ($exception->code !== -32601) {
@@ -1835,6 +1855,34 @@ class Client implements CopilotClient
         return $result === null
             ? new stdClass
             : (new NetworkAuthenticateNegotiateResult(token: $result))->toArray();
+    }
+
+    private function authenticateNetworkBasic(array $params, CancellationToken $token): array|stdClass
+    {
+        $request = NetworkAuthenticateBasicRequest::fromArray($params);
+        $result = $this->network['authenticateBasic']($request, $token);
+
+        if ($result === null) {
+            return new stdClass;
+        }
+
+        if (is_array($result)) {
+            foreach (['username', 'password'] as $field) {
+                if (isset($result[$field]) && ! is_string($result[$field])) {
+                    throw new UnexpectedValueException('network.authenticateBasic callback must return credentials or null.');
+                }
+            }
+
+            $result = NetworkAuthenticateBasicResult::fromArray($result);
+        }
+
+        if (! $result instanceof NetworkAuthenticateBasicResult) {
+            throw new UnexpectedValueException('network.authenticateBasic callback must return credentials or null.');
+        }
+
+        $credentials = $result->toArray();
+
+        return $credentials === [] ? new stdClass : $credentials;
     }
 
     protected function forgetGitHubTokenProviderForSession(string $sessionId): void
