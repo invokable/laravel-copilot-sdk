@@ -176,6 +176,12 @@ class Session implements CopilotSession
         return $this->sessionId;
     }
 
+    /** @internal */
+    public function isDisconnected(): bool
+    {
+        return $this->disconnected;
+    }
+
     public function setOnDisconnected(?Closure $callback): void
     {
         $this->onDisconnected = $callback;

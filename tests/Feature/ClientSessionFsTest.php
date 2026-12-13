@@ -267,6 +267,153 @@ describe('Client sessionFs option', function () {
     });
 });
 
+describe('resolveSessionFsProvider', function () {
+    it('requires a callable and sessionFs', function (string $key) {
+        expect(fn () => new Client(['sessionFs' => sessionFsOptions(), $key => false]))
+            ->toThrow(InvalidArgumentException::class, 'resolveSessionFsProvider must be callable')
+            ->and(fn () => new Client(['sessionFs' => sessionFsOptions(), $key => null]))
+            ->toThrow(InvalidArgumentException::class, 'resolveSessionFsProvider must be callable')
+            ->and(fn () => new Client([$key => fn () => sessionFsTestFactoryProvider()]))
+            ->toThrow(InvalidArgumentException::class, 'resolveSessionFsProvider requires sessionFs');
+    })->with(['resolveSessionFsProvider', 'resolve_session_fs_provider']);
+
+    it('resolves every request without caching and prefers existing session handles', function (string $key) {
+        $handlers = [];
+        $requests = [];
+        $calls = [];
+        $client = startSessionFsClient([
+            'session_fs' => sessionFsOptions(),
+            $key => function (string $sessionId) use (&$calls) {
+                $calls[] = $sessionId;
+
+                return ['readFile' => fn () => 'resolved', 'writeFile' => fn () => null];
+            },
+        ], $handlers, $requests);
+
+        $session = $client->createSession([
+            'sessionId' => 'active',
+            'onPermissionRequest' => PermissionHandler::approveAll(),
+            'createSessionFsProvider' => fn () => sessionFsTestFactoryProvider(),
+        ]);
+
+        expect($handlers['sessionFs.readFile'](['sessionId' => 'active', 'path' => '/a']))->toBe(['content' => 'read:/a'])
+            ->and($calls)->toBe([])
+            ->and($handlers['sessionFs.readFile'](['sessionId' => 'missing', 'path' => '/a']))->toBe(['content' => 'resolved'])
+            ->and($handlers['sessionFs.readFile'](['sessionId' => 'missing', 'path' => '/b']))->toBe(['content' => 'resolved']);
+
+        $session->disconnect();
+
+        expect($handlers['sessionFs.readFile'](['sessionId' => 'active', 'path' => '/a']))->toBe(['content' => 'resolved'])
+            ->and($calls)->toBe(['missing', 'missing', 'active'])
+            ->and(fn () => $handlers['sessionFs.readFile'](['path' => '/a']))
+            ->toThrow(RuntimeException::class, 'Session not found');
+    })->with(['resolveSessionFsProvider', 'resolve_session_fs_provider']);
+
+    it('validates resolver results and declared capabilities', function (mixed $provider, array $capabilities, string $message) {
+        $handlers = [];
+        $requests = [];
+        startSessionFsClient([
+            'sessionFs' => sessionFsOptions(['capabilities' => $capabilities]),
+            'resolveSessionFsProvider' => fn () => $provider,
+        ], $handlers, $requests);
+
+        expect(fn () => $handlers['sessionFs.readFile'](['sessionId' => 'missing', 'path' => '/a']))
+            ->toThrow(InvalidArgumentException::class, $message);
+    })->with([
+        'null' => [null, [], 'resolveSessionFsProvider must return a SessionFsProvider'],
+        'wrong type' => ['invalid', [], 'sessionFsProvider must implement SessionFsProvider'],
+        'incomplete array' => [['readFile' => 'strlen'], [], 'sessionFsProvider must implement SessionFsProvider'],
+        'sqlite' => [['readFile' => 'strlen', 'writeFile' => 'strlen'], ['sqlite' => true], 'capabilities.sqlite'],
+        'binary' => [['readFile' => 'strlen', 'writeFile' => 'strlen'], ['binary' => true], 'capabilities.binary'],
+    ]);
+
+    it('reuses all SessionFs operations and their error conversion', function () {
+        $handlers = [];
+        $requests = [];
+        $calls = [];
+        $writes = [];
+        $provider = [
+            'readFile' => fn () => 'text',
+            'writeFile' => function ($path, $content) use (&$writes) {
+                $writes[] = [$path, $content];
+            },
+            'readFileBytes' => fn () => "\0binary",
+            'writeFileBytes' => function ($path, $content) use (&$writes) {
+                $writes[] = [$path, $content];
+            },
+            'appendFile' => fn () => null,
+            'exists' => fn () => true,
+            'stat' => fn () => ['birthtime' => 'b', 'mtime' => 'm', 'isFile' => false, 'isDirectory' => true, 'size' => 0],
+            'mkdir' => fn () => null,
+            'readdir' => fn () => ['a'],
+            'readdirWithTypes' => fn () => [['name' => 'a', 'type' => 'file']],
+            'rm' => fn () => throw new RuntimeException('missing', 2),
+            'rename' => fn () => null,
+            'sqlite' => [
+                'query' => fn () => ['columns' => ['c'], 'rows' => [], 'rowsAffected' => 0],
+                'exists' => fn () => true,
+                'transaction' => fn (array $statements) => [['columns' => [], 'rows' => [], 'rowsAffected' => count($statements)]],
+            ],
+        ];
+        startSessionFsClient([
+            'sessionFs' => sessionFsOptions(['capabilities' => ['sqlite' => true, 'binary' => true]]),
+            'resolveSessionFsProvider' => function (string $sessionId) use (&$calls, $provider) {
+                $calls[] = $sessionId;
+
+                return $provider;
+            },
+        ], $handlers, $requests);
+        $base = ['sessionId' => 'missing', 'path' => '/p'];
+
+        expect($handlers['sessionFs.readFile']($base))->toBe(['content' => 'text'])
+            ->and($handlers['sessionFs.readFileBytes']($base))->toBe(['content' => base64_encode("\0binary")])
+            ->and($handlers['sessionFs.writeFile']($base + ['content' => 'text']))->toBe([])
+            ->and($handlers['sessionFs.writeFileBytes']($base + ['content' => base64_encode("\0binary")]))->toBe([])
+            ->and($handlers['sessionFs.appendFile']($base + ['content' => 'x']))->toBe([])
+            ->and($handlers['sessionFs.exists']($base))->toBe(['exists' => true])
+            ->and($handlers['sessionFs.stat']($base)['isDirectory'])->toBeTrue()
+            ->and($handlers['sessionFs.mkdir']($base))->toBe([])
+            ->and($handlers['sessionFs.readdir']($base))->toBe(['entries' => ['a']])
+            ->and($handlers['sessionFs.readdirWithTypes']($base))->toBe(['entries' => [['name' => 'a', 'type' => 'file']]])
+            ->and($handlers['sessionFs.rm']($base)['code'])->toBe('ENOENT')
+            ->and($handlers['sessionFs.rename'](['sessionId' => 'missing', 'src' => '/a', 'dest' => '/b']))->toBe([])
+            ->and($handlers['sessionFs.sqliteQuery'](['sessionId' => 'missing', 'query' => 'select', 'queryType' => 'query'])['columns'])->toBe(['c'])
+            ->and($handlers['sessionFs.sqliteTransaction'](['sessionId' => 'missing', 'statements' => [['query' => 'x', 'queryType' => 'run']]])['results'][0]['rowsAffected'])->toBe(1)
+            ->and($handlers['sessionFs.sqliteExists'](['sessionId' => 'missing']))->toBe(['exists' => true])
+            ->and($writes)->toBe([['/p', 'text'], ['/p', "\0binary"]])
+            ->and($calls)->toBe(array_fill(0, 15, 'missing'));
+    });
+
+    it('forwards both aliases through manager configuration and transport methods', function (string $key) {
+        $captured = [];
+        $this->app->bind(Client::class, function ($app, array $parameters) use (&$captured) {
+            $captured[] = $parameters['options'];
+
+            return Mockery::mock(CopilotClient::class, function ($mock) {
+                $mock->shouldReceive('start');
+                $mock->shouldReceive('stop')->andReturn([]);
+            });
+        });
+        $resolver = fn () => sessionFsTestFactoryProvider();
+        $config = ['session_fs' => sessionFsOptions(), $key => $resolver];
+
+        $manager = new CopilotManager($config);
+        $manager->client();
+        $manager->useStdio($config);
+        $manager->useTcp('tcp://127.0.0.1:1234');
+        $manager->client($config);
+        $manager->stop();
+        $tcpManager = new CopilotManager($config + ['url' => '127.0.0.1:1234']);
+        $tcpManager->client();
+        $tcpManager->stop();
+
+        expect($captured)->toHaveCount(5);
+        foreach ($captured as $options) {
+            expect($options[$key])->toBe($resolver)->and($options['session_fs'])->toBe(sessionFsOptions());
+        }
+    })->with(['resolveSessionFsProvider', 'resolve_session_fs_provider']);
+});
+
 describe('createSessionFsProvider', function () {
     it('requires the factory for create and resume when sessionFs is enabled', function () {
         $handlers = [];

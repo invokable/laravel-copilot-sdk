@@ -38,7 +38,7 @@ trait HandlesSessionFs
         $sessionId = $params['sessionId'] ?? null;
         $session = is_string($sessionId) ? ($this->sessions[$sessionId] ?? null) : null;
 
-        if ($session instanceof Session) {
+        if ($session instanceof Session && ($this->resolveSessionFsProvider === null || ! $session->isDisconnected())) {
             return $session;
         }
 
