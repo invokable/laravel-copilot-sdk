@@ -85,6 +85,7 @@ const SDK_SYNC_SESSION_OPTION_ALIASES = [
     'github.tokenProvider' => 'gitHubTokenProvider',
     'github.fetchManagedSettings' => 'enableManagedSettings',
     'filesystem.trackFileChanges' => 'enableFileChangeTracking',
+    'filesystem.trustWorkingDirectory' => 'trustWorkingDirectory',
     'execution.limits' => 'sessionLimits',
     'instructions.directories' => 'instructionDirectories',
     'instructions.organizationText' => 'organizationCustomInstructions',

@@ -1169,6 +1169,17 @@ class Client implements CopilotClient
      */
     public function resumeSession(string $sessionId, #[SensitiveParameter] ResumeSessionConfig|array $config): CopilotSession
     {
+        $trustWorkingDirectory = $config instanceof ResumeSessionConfig
+            ? $config->trustWorkingDirectory
+            : ($config['trustWorkingDirectory'] ?? null);
+        $trustWorkingDirectory = $trustWorkingDirectory instanceof WorkingDirectoryTrust
+            ? $trustWorkingDirectory->value
+            : $trustWorkingDirectory;
+
+        if ($trustWorkingDirectory !== null && $trustWorkingDirectory !== 'session') {
+            throw new InvalidArgumentException("trustWorkingDirectory only supports 'session' on resume.");
+        }
+
         $this->ensureConnected();
 
         $config = $this->normalizeSessionConfigAliases(is_array($config)
@@ -1327,6 +1338,9 @@ class Client implements CopilotClient
                 'requestAutoModeRecovery' => ($config['autoModeRecovery'] ?? false) === true ? true : null,
                 'hooks' => $hasHooks,
                 'workingDirectory' => $config['workingDirectory'] ?? null,
+                'trustWorkingDirectory' => ($config['trustWorkingDirectory'] ?? null) instanceof WorkingDirectoryTrust
+                    ? $config['trustWorkingDirectory']->value
+                    : ($config['trustWorkingDirectory'] ?? null),
                 'additionalDirectories' => $config['additionalDirectories'] ?? null,
                 'streaming' => $config['streaming'] ?? null,
                 'includeSubAgentStreamingEvents' => $config['includeSubAgentStreamingEvents'] ?? null,

@@ -1345,6 +1345,61 @@ describe('Client', function () {
         expect($payloads[3])->not->toHaveKey('trustWorkingDirectory');
     });
 
+    it('forwards only session working directory trust when resuming', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with('session.resume', Mockery::on(function (array $params) use (&$payloads): bool {
+                $payloads[] = $params;
+
+                return true;
+            }))
+            ->times(3)
+            ->andReturnUsing(fn (string $method, array $params): array => ['sessionId' => $params['sessionId']]);
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $client->resumeSession('resume-trust-session-1', new ResumeSessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+            trustWorkingDirectory: WorkingDirectoryTrust::Session,
+        ));
+        $client->resumeSession('resume-trust-session-2', [
+            'onPermissionRequest' => PermissionHandler::approveAll(),
+            'trustWorkingDirectory' => 'session',
+        ]);
+        $client->resumeSession('resume-trust-session-3', [
+            'onPermissionRequest' => PermissionHandler::approveAll(),
+        ]);
+
+        expect($payloads[0])->toHaveKey('trustWorkingDirectory', 'session')
+            ->and($payloads[1])->toHaveKey('trustWorkingDirectory', 'session')
+            ->and($payloads[2])->not->toHaveKey('trustWorkingDirectory');
+    });
+
+    it('rejects unsupported working directory trust scopes before resuming', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldNotReceive('request');
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([
+            WorkingDirectoryTrust::User,
+            'user',
+            'invalid',
+        ] as $trustWorkingDirectory) {
+            expect(fn () => $client->resumeSession('invalid-trust-session', [
+                'onPermissionRequest' => PermissionHandler::approveAll(),
+                'trustWorkingDirectory' => $trustWorkingDirectory,
+            ]))->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory');
+        }
+    });
+
     it('forwards sandbox configuration when creating and resuming sessions', function () {
         $createPayloads = [];
         $createdSessionNumber = 0;
