@@ -136,4 +136,15 @@ describe('plugin, sandbox, and shutdown types', function () {
             ->and($command->sandboxSessionChange)->toBe(SandboxSessionChange::DISABLED)
             ->and($command->toArray()['sandboxSessionChange'])->toBe('disabled');
     });
+
+    it('round trips the optional granted directory in slash-command text results', function (array $data, ?string $directory) {
+        $result = SlashCommandTextResult::fromArray($data);
+
+        expect($result->directoryGranted)->toBe($directory)
+            ->and($result->toArray())->toBe($data);
+    })->with([
+        'with directory' => [['kind' => 'text', 'text' => 'Granted', 'markdown' => false, 'directoryGranted' => '/resolved/path'], '/resolved/path'],
+        'without directory' => [['kind' => 'text', 'text' => 'Done'], null],
+        'empty directory' => [['kind' => 'text', 'text' => 'Done', 'directoryGranted' => ''], ''],
+    ]);
 });

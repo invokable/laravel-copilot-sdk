@@ -20,6 +20,7 @@ readonly class SlashCommandTextResult implements Arrayable
         public ?bool $preserveAnsi = null,
         public ?bool $runtimeSettingsChanged = null,
         public SandboxSessionChange|string|null $sandboxSessionChange = null,
+        public ?string $directoryGranted = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -34,6 +35,7 @@ readonly class SlashCommandTextResult implements Arrayable
             sandboxSessionChange: is_string($sandboxSessionChange)
                 ? (SandboxSessionChange::tryFrom($sandboxSessionChange) ?? $sandboxSessionChange)
                 : $sandboxSessionChange,
+            directoryGranted: $data['directoryGranted'] ?? null,
         );
     }
 
@@ -48,6 +50,7 @@ readonly class SlashCommandTextResult implements Arrayable
             'sandboxSessionChange' => $this->sandboxSessionChange instanceof SandboxSessionChange
                 ? $this->sandboxSessionChange->value
                 : $this->sandboxSessionChange,
+            'directoryGranted' => $this->directoryGranted,
         ], fn ($value) => $value !== null);
     }
 }
