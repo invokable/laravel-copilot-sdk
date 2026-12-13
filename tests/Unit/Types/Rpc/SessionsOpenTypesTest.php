@@ -44,6 +44,7 @@ describe('sessions.open request types', function () {
                 'kind' => 'handoff',
                 'metadata' => ['sessionId' => 'remote-2'],
                 'taskType' => 'cca',
+                'callbackId' => 'callback-1',
             ],
         ];
 

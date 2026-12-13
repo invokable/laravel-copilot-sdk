@@ -132,6 +132,48 @@ $env = Copilot::client()->rpc()->environments()->get(['environmentId' => 'env-id
 Copilot::client()->rpc()->environments()->delete(['environmentId' => 'env-id']);
 ```
 
+## リモートセッションの handoff
+
+`sessionHandoff` は実験的なクライアントオプションです。`sessions.open` の `callbackId` を使い、同じ接続上の進捗通知とリポジトリ不一致の確認を相関させます。
+
+```php
+use Illuminate\Support\Str;
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Types\Rpc\SessionHandoffConfirmRequest;
+use Revolution\Copilot\Types\Rpc\SessionHandoffProgressRequest;
+use Revolution\Copilot\Types\Rpc\SessionsOpenHandoffRequest;
+
+$client = Copilot::client([
+    'sessionHandoff' => [
+        'progress' => function (SessionHandoffProgressRequest $request): void {
+            logger()->info('Handoff progress', $request->toArray());
+        },
+        'confirm' => function (SessionHandoffConfirmRequest $request): bool {
+            // アプリケーションのポリシーまたはユーザーの判断に従って確認する
+            return $request->localRepo === $request->remoteRepo;
+        },
+    ],
+]);
+
+// リモートセッションの完全なメタデータを用意します（値は例）。
+$metadata = [
+    'sessionId' => 'remote-session-id',
+    'startTime' => '2026-01-01T00:00:00Z',
+    'modifiedTime' => '2026-01-01T00:00:00Z',
+    'isRemote' => true,
+    'repository' => ['owner' => 'example', 'name' => 'project', 'branch' => 'main'],
+    'remoteSessionIds' => ['remote-session-id'],
+];
+$opened = $client->rpc()->sessions()->open(new SessionsOpenHandoffRequest(
+    metadata: $metadata,
+    callbackId: (string) Str::uuid(),
+));
+```
+
+`confirm` は `bool`、`SessionHandoffConfirmResult`、または `confirmed` が bool の配列を返します。確認がない、失敗した、または拒否された場合、リポジトリ不一致の handoff は拒否されます。`progress` が未設定の場合は通知を無視し、コールバックの例外も handoff の成否には影響しません。
+
+現在 Laravel の `sessions.list` が返す `SessionMetadata` は `repository` や `remoteSessionIds` を保持しないため、これらを含む完全なリモートメタデータを別途用意してください。
+
 ## sessions.findByName（experimental）
 
 `findByName()`は設定済みのローカルセッションプロファイルから友好名に一致する候補をすべて返します。`configDir`を指定すると別のプロファイルを検索できます。検索語は空白の除去、Unicode のケースフォールディングと正規化後に照合されます（保存済みの名前はトリムされません）。空白のみの検索語は一致なしになります。

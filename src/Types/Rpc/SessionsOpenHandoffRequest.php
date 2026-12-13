@@ -19,6 +19,7 @@ readonly class SessionsOpenHandoffRequest extends SessionsOpenRequest
         public array $metadata,
         public SessionOpenOptions|SessionConfig|ResumeSessionConfig|array|null $options = null,
         public SessionsOpenHandoffTaskType|string|null $taskType = null,
+        public ?string $callbackId = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -29,6 +30,7 @@ readonly class SessionsOpenHandoffRequest extends SessionsOpenRequest
             taskType: isset($data['taskType'])
                 ? SessionsOpenHandoffTaskType::tryFrom($data['taskType']) ?? $data['taskType']
                 : null,
+            callbackId: $data['callbackId'] ?? null,
         );
     }
 
@@ -41,6 +43,7 @@ readonly class SessionsOpenHandoffRequest extends SessionsOpenRequest
             'taskType' => $this->taskType instanceof SessionsOpenHandoffTaskType
                 ? $this->taskType->value
                 : $this->taskType,
+            'callbackId' => $this->callbackId,
         ], fn ($value) => $value !== null);
     }
 }
