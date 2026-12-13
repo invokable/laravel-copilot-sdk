@@ -10,11 +10,13 @@ use Revolution\Copilot\CopilotManager;
 use Revolution\Copilot\Enums\AgentMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Process\ProcessManager;
 use Revolution\Copilot\Types\EntraAuthConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
 use Revolution\Copilot\Types\ResumeSessionConfig;
 use Revolution\Copilot\Types\Rpc\ExtensionLaunchProviderResolveRequest;
 use Revolution\Copilot\Types\Rpc\GitHubTelemetryNotification;
+use Revolution\Copilot\Types\RuntimeConnection;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\ToolSearchConfig;
@@ -94,6 +96,103 @@ describe('ensurePermissionHandler', function () {
 });
 
 describe('CopilotManager', function () {
+    it('forwards explicit connections through manager and facade entry points', function (RuntimeConnection|array $connection, array $expected) {
+        $clients = [];
+        $processOptions = [];
+
+        $this->app->bind(ProcessManager::class, function ($app, array $parameters) use (&$processOptions) {
+            $processOptions[] = $parameters;
+
+            return Mockery::mock(ProcessManager::class);
+        });
+        $this->app->bind(Client::class, function ($app, array $parameters) use (&$clients) {
+            $client = Mockery::mock(Client::class, [$parameters['options']])->makePartial();
+            $client->shouldReceive('start')->once();
+            $client->shouldReceive('stop')->andReturn([]);
+            $clients[] = [$client, $parameters['options']];
+
+            return $client;
+        });
+
+        $manager = new CopilotManager(['connection' => $connection, 'cli_path' => '/fallback', 'cli_args' => ['--fallback'], 'env' => ['EXAMPLE' => 'fallback']]);
+        $manager->client();
+        $manager->useStdio(['connection' => $connection, 'cli_path' => '/fallback', 'env' => ['EXAMPLE' => 'fallback']]);
+        $manager->stop();
+
+        $tcpManager = new CopilotManager(['connection' => $connection, 'url' => 'tcp://127.0.0.1:12345']);
+        $tcpManager->client();
+        $tcpManager->stop();
+
+        config()->set('copilot.connection', $connection);
+        $this->app->forgetInstance('copilot');
+        Copilot::clearResolvedInstances();
+        Copilot::client();
+        Copilot::stop();
+
+        expect($clients)->toHaveCount(4);
+        foreach ($clients as [$client, $options]) {
+            expect($options['connection'])->toBe($connection)
+                ->and($client->isTcpMode())->toBe($expected['tcp']);
+            if ($expected['tcp']) {
+                $reflection = new ReflectionClass($client);
+                expect($reflection->getProperty('connectionToken')->getValue($client))->toBe($expected['token'])
+                    ->and($reflection->getProperty('transport')->getValue($client)->port())->toBe(23456);
+            }
+        }
+
+        if (! $expected['tcp']) {
+            expect($processOptions)->toHaveCount(4);
+            foreach ($processOptions as $options) {
+                expect($options['cliPath'])->toBe('/explicit/copilot')
+                    ->and($options['cliArgs'])->toBe(['--explicit'])
+                    ->and($options['env'])->toBe(['EXAMPLE' => 'value']);
+            }
+        }
+    })->with([
+        'stdio object' => [RuntimeConnection::forStdio('/explicit/copilot', ['--explicit'], ['EXAMPLE' => 'value']), ['tcp' => false]],
+        'stdio array' => [['kind' => 'stdio', 'path' => '/explicit/copilot', 'args' => ['--explicit'], 'env' => ['EXAMPLE' => 'value']], ['tcp' => false]],
+        'uri object' => [RuntimeConnection::forUri('tcp://127.0.0.1:23456', 'test-token'), ['tcp' => true, 'token' => 'test-token']],
+        'uri array' => [['kind' => 'uri', 'url' => 'tcp://127.0.0.1:23456', 'connectionToken' => 'test-token'], ['tcp' => true, 'token' => 'test-token']],
+    ]);
+
+    it('preserves legacy connection options when no explicit connection is configured', function () {
+        $receivedOptions = [];
+        $this->app->bind(Client::class, function ($app, array $parameters) use (&$receivedOptions) {
+            $receivedOptions[] = $parameters['options'];
+            $client = Mockery::mock(CopilotClient::class);
+            $client->shouldReceive('start')->once();
+            $client->shouldReceive('stop')->andReturn([]);
+
+            return $client;
+        });
+
+        it('uses the legacy environment when the stdio connection does not specify one', function () {
+            $processOptions = [];
+            $this->app->bind(ProcessManager::class, function ($app, array $parameters) use (&$processOptions) {
+                $processOptions = $parameters;
+
+                return Mockery::mock(ProcessManager::class);
+            });
+
+            new Client(['connection' => RuntimeConnection::forStdio(), 'env' => ['EXAMPLE' => 'fallback']]);
+
+            expect($processOptions['env'])->toBe(['EXAMPLE' => 'fallback']);
+        });
+
+        $manager = new CopilotManager(['cli_path' => '/legacy/copilot', 'cli_args' => ['--legacy']]);
+        $manager->client();
+        $manager->stop();
+        $tcpManager = new CopilotManager(['url' => 'tcp://127.0.0.1:12345']);
+        $tcpManager->client();
+        $tcpManager->stop();
+
+        expect($receivedOptions[0])->not->toHaveKey('connection')
+            ->and($receivedOptions[0]['cli_path'])->toBe('/legacy/copilot')
+            ->and($receivedOptions[0]['cli_args'])->toBe(['--legacy'])
+            ->and($receivedOptions[1])->not->toHaveKey('connection')
+            ->and($receivedOptions[1]['cli_url'])->toBe('tcp://127.0.0.1:12345');
+    });
+
     it('can be instantiated with config', function () {
         $manager = new CopilotManager([
             'cli_path' => '/usr/bin/copilot',
