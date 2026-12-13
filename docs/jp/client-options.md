@@ -63,6 +63,7 @@
 | `github_client_secret` | ブラウザサインイン用のOAuthクライアントシークレット | 共通 |
 | `use_logged_in_user` | CLIにログイン済みのユーザーを使うかどうか | 使えない |
 | `installation_confirmation_handler` | CLIのインストール確認を行うコールバック | 無視される |
+| `resolve_session_fs_provider` | ハンドルのないセッションIDからSessionFsプロバイダーを解決するコールバック（`session_fs`必須）。詳細は[SessionFsプロバイダー](session-config.md#sessionfsプロバイダー) | 共通 |
 | `entra` | Microsoft Entra認証の設定（`EntraAuthConfig` または配列。どちらでも実験的な`tokenProvider`を指定可能） | 共通 |
 | `on_github_telemetry` | GitHubテレメトリ通知を受け取るコールバック | 共通 |
 | `extension_launch_provider` | 拡張機能の起動解決を行うコールバック | 共通 |
