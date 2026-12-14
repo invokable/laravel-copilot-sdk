@@ -14,6 +14,11 @@ readonly class NextActionPredictionOptions implements Arrayable
         public ?bool $workIq = null,
         public ?bool $answerQuestions = null,
         public ?bool $applySteers = null,
+        public ?bool $suggestReplies = null,
+        public ?bool $suggestSteers = null,
+        public ?bool $suggestRedrafts = null,
+        public ?bool $suggestAnswers = null,
+        public ?bool $suggestPlanReviews = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -23,6 +28,11 @@ readonly class NextActionPredictionOptions implements Arrayable
             workIq: $data['workIq'] ?? null,
             answerQuestions: $data['answerQuestions'] ?? null,
             applySteers: $data['applySteers'] ?? null,
+            suggestReplies: $data['suggestReplies'] ?? null,
+            suggestSteers: $data['suggestSteers'] ?? null,
+            suggestRedrafts: $data['suggestRedrafts'] ?? null,
+            suggestAnswers: $data['suggestAnswers'] ?? null,
+            suggestPlanReviews: $data['suggestPlanReviews'] ?? null,
         );
     }
 
@@ -33,6 +43,11 @@ readonly class NextActionPredictionOptions implements Arrayable
             'workIq' => $this->workIq,
             'answerQuestions' => $this->answerQuestions,
             'applySteers' => $this->applySteers,
+            'suggestReplies' => $this->suggestReplies,
+            'suggestSteers' => $this->suggestSteers,
+            'suggestRedrafts' => $this->suggestRedrafts,
+            'suggestAnswers' => $this->suggestAnswers,
+            'suggestPlanReviews' => $this->suggestPlanReviews,
         ], static fn ($value) => $value !== null);
     }
 }

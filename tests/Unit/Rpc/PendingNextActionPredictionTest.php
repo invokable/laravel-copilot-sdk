@@ -9,11 +9,29 @@ use Revolution\Copilot\Rpc\PendingNextActionPrediction;
 use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionReportInteractionRequest;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionReportSessionsRequest;
+use Revolution\Copilot\Types\Rpc\NextActionPredictionSuggestResult;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionUpdateInputRequest;
 use Revolution\Copilot\Types\Rpc\NextActionReportedSession;
 use Revolution\Copilot\Types\Rpc\NextActionReportedTurn;
 
 describe('Next Action Prediction RPC', function () {
+    it('requests a suggestion for the scoped session', function (array $response) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('session.nextActionPrediction.suggest', ['sessionId' => 'session-1'])
+            ->andReturn($response);
+
+        $result = (new SessionRpc($client, 'session-1'))->nextActionPrediction()->suggest();
+
+        expect($result)->toBeInstanceOf(NextActionPredictionSuggestResult::class)
+            ->and($result->suggestionId)->toBe($response['suggestionId'] ?? null)
+            ->and($result->reason)->toBe($response['reason'] ?? null)
+            ->and($result->toArray())->toBe($response);
+    })->with([
+        'suggestion' => [['suggestionId' => 'suggestion-1']],
+        'no suggestion' => [['reason' => 'disabled']],
+    ]);
+
     it('sends typed and array requests with the scoped session ID', function (string $operation, object $typed, array $params) {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')
