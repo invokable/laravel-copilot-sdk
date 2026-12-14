@@ -3,10 +3,20 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Support\Arrayable;
+use Revolution\Copilot\Enums\McpRegistryPolicyFilterKind;
+use Revolution\Copilot\Enums\McpRegistryPolicyLogLevel;
 use Revolution\Copilot\Enums\OptionsUpdateToolFilterPrecedence;
+use Revolution\Copilot\Types\Rpc\McpAllowedServer;
+use Revolution\Copilot\Types\Rpc\McpFilteredServer;
 use Revolution\Copilot\Types\Rpc\McpRegistryCancelRequest;
 use Revolution\Copilot\Types\Rpc\McpRegistryCancelResult;
+use Revolution\Copilot\Types\Rpc\McpRegistryFilterConfigRequest;
+use Revolution\Copilot\Types\Rpc\McpRegistryFilterConfigResult;
+use Revolution\Copilot\Types\Rpc\McpRegistryPolicy;
+use Revolution\Copilot\Types\Rpc\McpRegistryPolicyLog;
 use Revolution\Copilot\Types\Rpc\McpRegistryRequestIdResult;
+use Revolution\Copilot\Types\Rpc\McpRegistryResolvePolicyRequest;
+use Revolution\Copilot\Types\Rpc\McpRegistryResolvePolicyResult;
 use Revolution\Copilot\Types\Rpc\McpRegistrySearchRequest;
 use Revolution\Copilot\Types\Rpc\McpRegistrySearchResult;
 use Revolution\Copilot\Types\Rpc\McpShouldExcludeGitHubToolsRequest;
@@ -91,6 +101,80 @@ describe('McpRegistrySearchResult', function () {
 
         expect($result->servers)->toBe($servers)
             ->and($result->toArray())->toBe(['servers' => $servers]);
+    });
+
+    describe('MCP registry policy types', function () {
+        it('round trips every policy and log enum value', function () {
+            foreach (McpRegistryPolicyFilterKind::cases() as $kind) {
+                $data = ['filterKind' => $kind->value, 'outcome' => 'some_outcome', 'registryUrls' => ['https://registry.example.com', 'https://other.example.com']];
+                $policy = McpRegistryPolicy::fromArray($data);
+                expect($policy)->toBeInstanceOf(Arrayable::class)
+                    ->and($policy->filterKind)->toBe($kind)
+                    ->and($policy->toArray())->toBe($data);
+            }
+
+            foreach (McpRegistryPolicyLogLevel::cases() as $level) {
+                $data = ['level' => $level->value, 'message' => 'message'];
+                $log = McpRegistryPolicyLog::fromArray($data);
+                expect($log->level)->toBe($level)->and($log->toArray())->toBe($data);
+            }
+        });
+
+        it('preserves opaque authentication and omits only null request fields', function () {
+            $data = [
+                'authInfo' => ['identity' => (object) ['kind' => 'env'], 'metadata' => []],
+                'sessionId' => '',
+                'mcp3pEnabled' => false,
+                'cwd' => '/workspace',
+                'userAgent' => 'host',
+            ];
+            expect(McpRegistryResolvePolicyRequest::fromArray($data)->toArray())->toBe($data)
+                ->and(McpRegistryResolvePolicyRequest::fromArray(['authInfo' => null, 'mcp3pEnabled' => null])->toArray())->toBe([])
+                ->and((new McpRegistryResolvePolicyRequest)->toArray())->toBe([]);
+        });
+
+        it('round trips policy resolution with optional telemetry or without it', function () {
+            $data = [
+                'policy' => ['filterKind' => 'block_all', 'outcome' => 'policy_fetch_error', 'registryUrls' => []],
+                'hasGitHubToken' => false,
+                'registryCount' => 0,
+                'orgCount' => 0,
+                'durationMs' => 1.5,
+                'errorType' => 'fetch_error',
+                'statusCode' => 503,
+                'errorMessage' => 'unavailable',
+                'logs' => [['level' => 'warning', 'message' => 'failed']],
+            ];
+            $result = McpRegistryResolvePolicyResult::fromArray($data);
+            expect($result->policy)->toBeInstanceOf(McpRegistryPolicy::class)
+                ->and($result->logs[0])->toBeInstanceOf(McpRegistryPolicyLog::class)
+                ->and($result->toArray())->toBe($data);
+
+            unset($data['registryCount'], $data['orgCount'], $data['errorType'], $data['statusCode'], $data['errorMessage']);
+            expect(McpRegistryResolvePolicyResult::fromArray($data)->toArray())->toBe($data);
+        });
+
+        it('preserves policies and opaque configurations across filtering', function () {
+            $policy = ['filterKind' => 'registry', 'outcome' => 'registry', 'registryUrls' => ['https://registry.example.com']];
+            $config = ['mcpServers' => ['local' => ['serverInstance' => true]], 'extra' => (object) []];
+            $request = ['policy' => $policy, 'config' => $config];
+            $result = [
+                'config' => $config,
+                'filteredServers' => [
+                    ['name' => 'blocked', 'reason' => 'policy', 'redactedReason' => ''],
+                    ['name' => 'other', 'reason' => 'policy'],
+                ],
+                'allowedServers' => [['name' => 'local', 'redactedNote' => ''], ['name' => 'another']],
+                'logs' => [['level' => 'debug', 'message' => 'filtered']],
+            ];
+            $filtered = McpRegistryFilterConfigResult::fromArray($result);
+            expect(McpRegistryFilterConfigRequest::fromArray($request)->toArray())->toBe($request)
+                ->and($filtered->filteredServers[0])->toBeInstanceOf(McpFilteredServer::class)
+                ->and($filtered->allowedServers[0])->toBeInstanceOf(McpAllowedServer::class)
+                ->and($filtered->logs[0])->toBeInstanceOf(McpRegistryPolicyLog::class)
+                ->and($filtered->toArray())->toBe($result)
+                ->and(McpRegistryFilterConfigRequest::fromArray(['policy' => $policy, 'config' => null])->toArray()['config'])->toBeNull();
+        });
     });
 });
 

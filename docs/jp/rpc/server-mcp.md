@@ -16,6 +16,8 @@ use Revolution\Copilot\Types\Rpc\McpInstallationsRequest;
 use Revolution\Copilot\Types\Rpc\McpPlanUninstallRequest;
 use Revolution\Copilot\Types\Rpc\McpPrepareInstallRequest;
 use Revolution\Copilot\Types\Rpc\McpRegistryCancelRequest;
+use Revolution\Copilot\Types\Rpc\McpRegistryFilterConfigRequest;
+use Revolution\Copilot\Types\Rpc\McpRegistryResolvePolicyRequest;
 use Revolution\Copilot\Types\Rpc\McpRegistrySearchRequest;
 use Revolution\Copilot\Types\Rpc\McpServerCardReference;
 use Revolution\Copilot\Types\Rpc\McpShouldExcludeGitHubToolsRequest;
@@ -54,6 +56,23 @@ $servers = $registry->search(new McpRegistrySearchRequest(
 $unusedRequestId = $registry->allocateRequestId()->requestId;
 $cancelResult = $registry->cancel(new McpRegistryCancelRequest(requestId: $unusedRequestId));
 // 未使用IDの解放ではcanceledはfalse。実行中の検索を停止した場合のみtrue。
+
+// MCPレジストリポリシー (experimental/internal)
+// ランタイムセッション外でホストが起動するMCPサーバーに適用します。
+$resolved = $registry->resolvePolicy(new McpRegistryResolvePolicyRequest(
+    authInfo: $authInfo,
+    cwd: '/path/to/repository',
+));
+// 資格情報はランタイム内で解決され、返されません。hasGitHubTokenは資格情報の有無だけを示します。
+// ポリシー取得に失敗した場合、非デフォルトの全サーバーをブロックするポリシーが返ります。
+$filtered = $registry->filterConfig(new McpRegistryFilterConfigRequest(
+    policy: $resolved->policy, // 変更せずそのまま渡します
+    config: ['mcpServers' => [
+        'my-server' => ['type' => 'local', 'command' => 'example-server'],
+    ]],
+));
+// $filtered->config、filteredServers、allowedServers、logs を参照できます。
+// 同じポリシーで複数の設定をフィルタできます。
 
 // MCPカタログ経由のインストール / アンインストール (experimental)
 // 結果は kind を持つ判別ユニオンの連想配列です。kind を確認してから各フィールドを参照してください。
