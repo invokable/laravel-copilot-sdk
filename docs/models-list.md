@@ -11,7 +11,6 @@ The available models may change depending on Copilot CLI updates and your organi
  │ claude-sonnet-5    │ Claude Sonnet 5    │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-fable-5.2   │ Claude Fable 5.2   │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-fable-5.1   │ Claude Fable 5.1   │ 1000000            │ Yes            │ Yes                       │ Yes                         │
- │ claude-fable-5     │ Claude Fable 5     │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-opus-5.5    │ Claude Opus 5.5    │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-haiku-5.5   │ Claude Haiku 5.5   │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-haiku-4.5   │ Claude Haiku 4.5   │ 144000             │ Yes            │ No                        │ No                          │
@@ -31,10 +30,7 @@ The available models may change depending on Copilot CLI updates and your organi
  │ gemini-4-neon      │ Gemini 4 Neon      │ 1048576            │ Yes            │ Yes                       │ No                          │
  │ gemini-4-hydrogen  │ Gemini 4 Hydrogen  │ 1048576            │ Yes            │ Yes                       │ No                          │
  │ gemini-4-carbon    │ Gemini 4 Carbon    │ 1000000            │ Yes            │ Yes                       │ No                          │
- │ gemini-4-argon     │ Gemini 4 Argon     │ 1048576            │ Yes            │ Yes                       │ No                          │
- │ gemini-3.8-flash   │ Gemini 3.8 Flash   │ 1048576            │ Yes            │ Yes                       │ No                          │
  │ grok-4.7           │ Grok 4.7           │ 500000             │ Yes            │ Yes                       │ Yes                         │
- │ grok-4.6           │ Grok 4.6           │ 500000             │ Yes            │ Yes                       │ Yes                         │
  │ kimi-k3            │ Kimi K3            │ 1048576            │ Yes            │ Yes                       │ Yes                         │
  │ gpt-6.3-astra      │ GPT-6.3 Astra      │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  └────────────────────┴────────────────────┴────────────────────┴────────────────┴───────────────────────────┴─────────────────────────────┘
