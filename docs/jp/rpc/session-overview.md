@@ -68,7 +68,7 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 ## Next Action Prediction
 
-`nextActionPrediction()`は、提案に対する操作を`reportInteraction()`、入力欄の状態を`updateInput()`、外部セッションの一覧を`reportSessions()`で報告します（experimental）。使用例は [Next Action Prediction](session-next-action-prediction.md) を参照してください。
+`nextActionPrediction()`は、`suggest()`で提案を要求し、提案に対する操作を`reportInteraction()`、入力欄の状態を`updateInput()`、外部セッションの一覧を`reportSessions()`で報告します（experimental）。使用例は [Next Action Prediction](session-next-action-prediction.md) を参照してください。
 
 ## ライフサイクル・リモート・ホスト連携
 

@@ -7,6 +7,7 @@ namespace Revolution\Copilot\Rpc;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionReportInteractionRequest;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionReportSessionsRequest;
+use Revolution\Copilot\Types\Rpc\NextActionPredictionSuggestResult;
 use Revolution\Copilot\Types\Rpc\NextActionPredictionUpdateInputRequest;
 
 /**
@@ -20,6 +21,14 @@ class PendingNextActionPrediction
         protected JsonRpcClient $client,
         protected string $sessionId,
     ) {}
+
+    /** @experimental */
+    public function suggest(): NextActionPredictionSuggestResult
+    {
+        return NextActionPredictionSuggestResult::fromArray(
+            $this->client->request('session.nextActionPrediction.suggest', ['sessionId' => $this->sessionId]),
+        );
+    }
 
     /** @experimental */
     public function reportInteraction(NextActionPredictionReportInteractionRequest|array $params): void

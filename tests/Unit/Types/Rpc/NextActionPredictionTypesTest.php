@@ -42,6 +42,26 @@ describe('Next Action Prediction types', function () {
     it('round trips options and omits only null values', function () {
         $data = ['enabled' => false, 'workIq' => true, 'answerQuestions' => false, 'applySteers' => true];
         expect(NextActionPredictionOptions::fromArray($data)->toArray())->toBe($data)
+            ->and((new NextActionPredictionOptions(false, true, false, true))->toArray())->toBe($data)
             ->and((new NextActionPredictionOptions)->toArray())->toBe([]);
+    });
+
+    it('round trips automatic suggestion options including false', function () {
+        $data = [
+            'suggestReplies' => false,
+            'suggestSteers' => true,
+            'suggestRedrafts' => false,
+            'suggestAnswers' => true,
+            'suggestPlanReviews' => false,
+        ];
+        $options = NextActionPredictionOptions::fromArray($data);
+
+        expect($options->suggestReplies)->toBeFalse()
+            ->and($options->suggestSteers)->toBeTrue()
+            ->and($options->suggestRedrafts)->toBeFalse()
+            ->and($options->suggestAnswers)->toBeTrue()
+            ->and($options->suggestPlanReviews)->toBeFalse()
+            ->and($options->toArray())->toBe($data)
+            ->and(NextActionPredictionOptions::fromArray([])->toArray())->toBe([]);
     });
 });
