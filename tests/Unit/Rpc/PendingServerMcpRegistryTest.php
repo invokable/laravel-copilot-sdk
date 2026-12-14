@@ -159,4 +159,22 @@ describe('PendingServerMcpRegistry', function () {
                 ->and($result->toArray())->toBe($response);
         }
     });
+
+    it('reuses the policy returned by resolution without modifying it', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $policy = ['filterKind' => 'registry', 'outcome' => 'registry', 'registryUrls' => ['https://registry.example.com', 'https://other.example.com']];
+        $config = ['mcpServers' => ['local' => ['serverInstance' => true]]];
+        $client->shouldReceive('request')->once()
+            ->with('mcp.registry.resolvePolicy', [])
+            ->andReturn(['policy' => $policy, 'hasGitHubToken' => false, 'durationMs' => 0, 'logs' => []]);
+        $client->shouldReceive('request')->once()
+            ->with('mcp.registry.filterConfig', ['policy' => $policy, 'config' => $config])
+            ->andReturn(['config' => $config, 'filteredServers' => [], 'allowedServers' => [], 'logs' => []]);
+
+        $registry = new PendingServerMcpRegistry($client);
+        $resolved = $registry->resolvePolicy();
+        $filtered = $registry->filterConfig(new McpRegistryFilterConfigRequest(policy: $resolved->policy, config: $config));
+
+        expect($filtered->config)->toBe($config);
+    });
 });
