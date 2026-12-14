@@ -20,7 +20,7 @@ use Revolution\Copilot\Types\Rpc\PermissionLocationResolveParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationResolveResult;
 use Revolution\Copilot\Types\Rpc\PermissionsLocationsAddToolApprovalDetailsCommands;
 
-it('exposes session locations and folder trust RPC groups', function () {
+it('exposes session locations and folder trust accessors', function () {
     $permissions = new PendingPermissions(Mockery::mock(JsonRpcClient::class), 'session-1');
 
     expect($permissions->locations())->toBeInstanceOf(PendingPermissionsLocations::class)

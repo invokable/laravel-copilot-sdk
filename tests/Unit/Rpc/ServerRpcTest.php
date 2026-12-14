@@ -114,7 +114,7 @@ describe('ServerRpc', function () {
         (new ServerRpc($client))->registerExtensionLaunchProvider();
     });
 
-    it('exposes new server groups and dispatches their RPC methods', function () {
+    it('exposes server RPC group accessors as typed Pending classes', function () {
         $rpc = new ServerRpc(new JsonRpcClient(new StdioTransport(
             fopen('php://memory', 'r'),
             fopen('php://memory', 'w'),
