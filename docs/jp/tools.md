@@ -104,6 +104,44 @@ Tool::define(
 ),
 ```
 
+## ツールの公開とビルトインツールの置換
+
+`exposure` はエージェントへの公開方法を指定します。省略時の `"automatic"` は通常のツール選択、`"explicit"` は `tools` リストで名前を指定したカスタムエージェントにのみ公開します。実行権限の設定ではありません。
+
+`onlyOverridesBuiltInTool: true` は、同名のビルトインツールが有効な場合にのみ置換し、一致しない場合は通常の外部ツールとして扱いません。`overridesBuiltInTool` より優先され、併用する必要はありません。後者は一致しない場合に通常の外部ツールとして扱います。
+
+## ホスト紐付け対象の宣言 (experimental)
+
+`targetBinding` は、ツールがセッションのホスト紐付け対象で動作することを宣言し、Assisted Permissions の judge に対象を伝えます。現在の `target` は `"pullRequest"` のみです。`arguments.repository` と `arguments.number` は、別の対象を明示するツール入力スキーマのプロパティ名です。
+
+宣言したハンドラーは、引数が別の対象を明示しない限り紐付け対象だけに作用し、別の対象に属する識別子（レビュースレッド ID など）を拒否する必要があります。宣言自体は権限の付与でも、この制約の自動実施でもありません。
+
+`$session->rpc()->permissions()->getCapabilities()->boundTargets` が `true` の場合のみ宣言を送信し、対象自体は [permissions.configure](rpc/session-tools.md) で設定してください。例えば、対応状況を確認済みのセッションでツールを置き換える場合:
+
+```php
+use Revolution\Copilot\Types\Tool;
+use Revolution\Copilot\Types\ToolTargetArguments;
+use Revolution\Copilot\Types\ToolTargetBinding;
+
+if ($session->rpc()->permissions()->getCapabilities()->boundTargets === true) {
+    $session->setTools([
+        Tool::define(
+            name: 'review_pull_request',
+            description: 'Review a pull request.',
+            parameters: $parameters, // repository と number を含む入力スキーマ
+            handler: $reviewHandler, // 上記の対象制約を実施するハンドラー
+            exposure: 'explicit',
+            targetBinding: new ToolTargetBinding(
+                target: 'pullRequest',
+                arguments: new ToolTargetArguments(repository: 'repository', number: 'number'),
+            ),
+        ),
+    ]);
+}
+```
+
+`targetBinding` と `arguments` は配列でも指定できます。対応状況を確認できている場合は、同じツール定義をセッション作成・再開時の `tools` にも指定できます。
+
 ## isTerminal
 
 `isTerminal: true` を指定すると、ツールが成功した時点で現在のエージェントターンを終了します。

@@ -25,8 +25,9 @@ use Revolution\Copilot\Types\McpAuthResult;
 use Revolution\Copilot\Types\McpAuthToken;
 use Revolution\Copilot\Types\Rpc\ModelSwitchAutoTierResult;
 use Revolution\Copilot\Types\SessionEvent;
-use Revolution\Copilot\Types\ToolResultObject;
 use Revolution\Copilot\Types\Tool;
+use Revolution\Copilot\Types\ToolResultObject;
+use Revolution\Copilot\Types\ToolTargetArguments;
 use Revolution\Copilot\Types\ToolTargetBinding;
 
 beforeEach(function () {
@@ -43,6 +44,7 @@ describe('Session', function () {
                 ['name' => 'typed', 'description' => '', 'parameters' => [], 'onlyOverridesBuiltInTool' => true, 'exposure' => 'explicit', 'targetBinding' => $binding, 'defer' => 'auto'],
                 ['name' => 'array', 'description' => '', 'parameters' => [], 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
                 ['name' => 'default', 'description' => '', 'parameters' => []],
+                ['name' => 'object-binding', 'description' => '', 'parameters' => [], 'targetBinding' => ['target' => 'pullRequest', 'arguments' => ['number' => 'pr']]],
             ],
             'sessionId' => 'session-1',
         ])->andReturn([]);
@@ -51,7 +53,21 @@ describe('Session', function () {
             new Tool('typed', null, null, onlyOverridesBuiltInTool: true, exposure: 'explicit', targetBinding: ToolTargetBinding::fromArray($binding)),
             ['name' => 'array', 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
             ['name' => 'default'],
+            ['name' => 'object-binding', 'targetBinding' => new ToolTargetBinding('pullRequest', new ToolTargetArguments(number: 'pr'))],
         ]);
+    });
+
+    it('sends empty target arguments as a JSON object', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('session.tools.set', Mockery::on(function (array $params): bool {
+                return json_decode(json_encode($params))->tools[0]->targetBinding->arguments instanceof stdClass;
+            }))->andReturn([]);
+
+        (new Session('session-1', $client))->setTools([[
+            'name' => 'review',
+            'targetBinding' => ['target' => 'pullRequest', 'arguments' => []],
+        ]]);
     });
 
     it('updates local tool handlers only after the runtime accepts replacement tools', function () {

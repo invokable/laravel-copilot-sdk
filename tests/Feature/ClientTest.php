@@ -42,6 +42,8 @@ use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\Tool;
 use Revolution\Copilot\Types\ToolSearchConfig;
+use Revolution\Copilot\Types\ToolTargetArguments;
+use Revolution\Copilot\Types\ToolTargetBinding;
 
 beforeEach(function () {
     Copilot::clearResolvedInstances();
@@ -73,6 +75,8 @@ describe('Client', function () {
             Tool::define('defined', null, null, onlyOverridesBuiltInTool: true, exposure: 'explicit', targetBinding: $binding),
             ['name' => 'array', 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
             ['name' => 'default'],
+            ['name' => 'empty-arguments', 'targetBinding' => ['target' => 'pullRequest', 'arguments' => []]],
+            ['name' => 'object-binding', 'targetBinding' => new ToolTargetBinding('pullRequest', new ToolTargetArguments(number: 'pr'))],
         ];
         $config = ['onPermissionRequest' => PermissionHandler::approveAll(), 'tools' => $tools];
         $client->createSession($config);
@@ -85,7 +89,9 @@ describe('Client', function () {
                 ->and($definitions[1])->toHaveKey('onlyOverridesBuiltInTool', false)
                 ->and($definitions[1])->toHaveKey('exposure', 'automatic')
                 ->and($definitions[1])->toHaveKey('targetBinding', $binding)
-                ->and($definitions[2])->not->toHaveKeys(['onlyOverridesBuiltInTool', 'exposure', 'targetBinding']);
+                ->and($definitions[2])->not->toHaveKeys(['onlyOverridesBuiltInTool', 'exposure', 'targetBinding'])
+                ->and(json_decode(json_encode($definitions[3]))->targetBinding->arguments)->toBeInstanceOf(stdClass::class)
+                ->and($definitions[4]['targetBinding'])->toBe(['target' => 'pullRequest', 'arguments' => ['number' => 'pr']]);
         }
         expect($payloads)->toHaveCount(2);
     });

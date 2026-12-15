@@ -51,4 +51,24 @@ readonly class ToolTargetBinding implements Arrayable
 
         return $array;
     }
+
+    /**
+     * @internal
+     */
+    public static function forRequest(self|array|null $binding): ?array
+    {
+        if ($binding instanceof self) {
+            $binding = $binding->toArray();
+        }
+
+        if (isset($binding['arguments']) && $binding['arguments'] instanceof ToolTargetArguments) {
+            $binding['arguments'] = $binding['arguments']->toArray();
+        }
+
+        if (isset($binding['arguments']) && $binding['arguments'] === []) {
+            $binding['arguments'] = (object) [];
+        }
+
+        return $binding;
+    }
 }
