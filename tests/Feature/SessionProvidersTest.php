@@ -211,4 +211,18 @@ describe('custom apply_patch tool arguments', function () {
         expect(fn () => $session->getToolHandler('apply_patch')(['wrong' => 'shape'], []))
             ->toThrow(InvalidArgumentException::class, 'requires a string input');
     });
+
+    it('normalizes apply_patch arguments for only-overrides tools', function () {
+        $session = new Session('session-1', Mockery::mock(JsonRpcClient::class));
+        $session->registerTools([[
+            'name' => 'apply_patch',
+            'onlyOverridesBuiltInTool' => true,
+            'parameters' => ['type' => 'string'],
+            'handler' => fn (string $arguments) => $arguments,
+        ]]);
+
+        expect($session->getToolHandler('apply_patch')(['input' => 'patch'], []))->toBe('patch')
+            ->and(fn () => $session->getToolHandler('apply_patch')(['wrong' => 'shape'], []))
+            ->toThrow(InvalidArgumentException::class, 'requires a string input');
+    });
 });

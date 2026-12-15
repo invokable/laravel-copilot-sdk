@@ -40,7 +40,7 @@ trait HasToolHandlers
 
                 if (
                     $tool['name'] === 'apply_patch'
-                    && ($tool['overridesBuiltInTool'] ?? false)
+                    && (($tool['overridesBuiltInTool'] ?? false) || ($tool['onlyOverridesBuiltInTool'] ?? false))
                     && is_array($schema)
                     && ($schema['type'] ?? null) === 'string'
                 ) {

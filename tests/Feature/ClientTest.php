@@ -49,6 +49,47 @@ beforeEach(function () {
 });
 
 describe('Client', function () {
+    it('forwards optional tool definition fields when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach (['session.create', 'session.resume'] as $method) {
+            $rpc->shouldReceive('request')
+                ->with($method, Mockery::on(function (array $params) use (&$payloads, $method): bool {
+                    $payloads[$method] = $params['tools'];
+
+                    return true;
+                }))
+                ->once()
+                ->andReturnUsing(fn (string $method, array $params): array => ['sessionId' => $params['sessionId'] ?? 'created-session']);
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $binding = ['target' => 'pullRequest', 'arguments' => ['repository' => 'repo', 'number' => 'pr']];
+        $tools = [
+            Tool::define('defined', null, null, onlyOverridesBuiltInTool: true, exposure: 'explicit', targetBinding: $binding),
+            ['name' => 'array', 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
+            ['name' => 'default'],
+        ];
+        $config = ['onPermissionRequest' => PermissionHandler::approveAll(), 'tools' => $tools];
+        $client->createSession($config);
+        $client->resumeSession('resumed-session', $config);
+
+        foreach ($payloads as $definitions) {
+            expect($definitions[0])->toHaveKey('onlyOverridesBuiltInTool', true)
+                ->and($definitions[0])->toHaveKey('exposure', 'explicit')
+                ->and($definitions[0])->toHaveKey('targetBinding', $binding)
+                ->and($definitions[1])->toHaveKey('onlyOverridesBuiltInTool', false)
+                ->and($definitions[1])->toHaveKey('exposure', 'automatic')
+                ->and($definitions[1])->toHaveKey('targetBinding', $binding)
+                ->and($definitions[2])->not->toHaveKeys(['onlyOverridesBuiltInTool', 'exposure', 'targetBinding']);
+        }
+        expect($payloads)->toHaveCount(2);
+    });
+
     it('can be instantiated with options', function () {
         $client = new Client([
             'cli_path' => '/test/copilot',

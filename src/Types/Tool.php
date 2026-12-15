@@ -27,6 +27,9 @@ readonly class Tool implements Arrayable
      * @param  ToolNamespace|array|null  $namespace  Experimental grouping for model tool discovery.
      * @param  ?string  $title  Optional display title for the tool.
      * @param  bool  $idempotent  Whether the tool has no side effects.
+     * @param  bool  $onlyOverridesBuiltInTool  Only replace a matching built-in tool.
+     * @param  ?string  $exposure  Agent exposure: "automatic" or "explicit".
+     * @param  ToolTargetBinding|array|null  $targetBinding  Experimental host-bound target declaration.
      */
     public function __construct(
         public string $name,
@@ -41,6 +44,9 @@ readonly class Tool implements Arrayable
         public ToolNamespace|array|null $namespace = null,
         public ?string $title = null,
         public bool $idempotent = false,
+        public bool $onlyOverridesBuiltInTool = false,
+        public ?string $exposure = null,
+        public ToolTargetBinding|array|null $targetBinding = null,
     ) {}
 
     /**
@@ -59,6 +65,9 @@ readonly class Tool implements Arrayable
         ToolNamespace|array|null $namespace = null,
         ?string $title = null,
         bool $idempotent = false,
+        bool $onlyOverridesBuiltInTool = false,
+        ?string $exposure = null,
+        ToolTargetBinding|array|null $targetBinding = null,
     ): array {
         return new self(
             name: $name,
@@ -73,13 +82,16 @@ readonly class Tool implements Arrayable
             namespace: $namespace,
             title: $title,
             idempotent: $idempotent,
+            onlyOverridesBuiltInTool: $onlyOverridesBuiltInTool,
+            exposure: $exposure,
+            targetBinding: $targetBinding,
         )->toArray();
     }
 
     /**
      * Create from array.
      *
-     * @param  array{name: string, description?: string, parameters?: array, handler?: callable, overridesBuiltInTool?: bool, skipPermission?: bool, defer?: string, metadata?: array, isTerminal?: bool, namespace?: ToolNamespace|array, title?: string, idempotent?: bool}  $data
+     * @param  array{name: string, description?: string, parameters?: array, handler?: callable, overridesBuiltInTool?: bool, skipPermission?: bool, defer?: string, metadata?: array, isTerminal?: bool, namespace?: ToolNamespace|array, title?: string, idempotent?: bool, onlyOverridesBuiltInTool?: bool, exposure?: string, targetBinding?: ToolTargetBinding|array}  $data
      */
     public static function fromArray(array $data): self
     {
@@ -98,13 +110,18 @@ readonly class Tool implements Arrayable
                 : null,
             title: $data['title'] ?? null,
             idempotent: Arr::boolean($data, 'idempotent', false),
+            onlyOverridesBuiltInTool: Arr::boolean($data, 'onlyOverridesBuiltInTool', false),
+            exposure: $data['exposure'] ?? null,
+            targetBinding: isset($data['targetBinding'])
+                ? ($data['targetBinding'] instanceof ToolTargetBinding ? $data['targetBinding'] : ToolTargetBinding::fromArray($data['targetBinding']))
+                : null,
         );
     }
 
     /**
      * Convert to array.
      *
-     * @return array{name: string, description: string|null, parameters: array|null, handler: Closure|null, overridesBuiltInTool?: bool, skipPermission?: bool, defer?: string, metadata?: array, isTerminal?: bool, namespace?: array, title?: string, idempotent?: bool}
+     * @return array{name: string, description: string|null, parameters: array|null, handler: Closure|null, overridesBuiltInTool?: bool, skipPermission?: bool, defer?: string, metadata?: array, isTerminal?: bool, namespace?: array, title?: string, idempotent?: bool, onlyOverridesBuiltInTool?: bool, exposure?: string, targetBinding?: array}
      */
     public function toArray(): array
     {
@@ -147,6 +164,20 @@ readonly class Tool implements Arrayable
 
         if ($this->idempotent) {
             $array['idempotent'] = true;
+        }
+
+        if ($this->onlyOverridesBuiltInTool) {
+            $array['onlyOverridesBuiltInTool'] = true;
+        }
+
+        if ($this->exposure !== null) {
+            $array['exposure'] = $this->exposure;
+        }
+
+        if ($this->targetBinding !== null) {
+            $array['targetBinding'] = $this->targetBinding instanceof ToolTargetBinding
+                ? $this->targetBinding->toArray()
+                : $this->targetBinding;
         }
 
         return $array;

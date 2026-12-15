@@ -26,6 +26,8 @@ use Revolution\Copilot\Types\McpAuthToken;
 use Revolution\Copilot\Types\Rpc\ModelSwitchAutoTierResult;
 use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\ToolResultObject;
+use Revolution\Copilot\Types\Tool;
+use Revolution\Copilot\Types\ToolTargetBinding;
 
 beforeEach(function () {
     Copilot::clearResolvedInstances();
@@ -33,6 +35,25 @@ beforeEach(function () {
 });
 
 describe('Session', function () {
+    it('sends optional tool binding and exposure on replacement', function () {
+        $binding = ['target' => 'pullRequest', 'arguments' => ['number' => 'pr']];
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()->with('session.tools.set', [
+            'tools' => [
+                ['name' => 'typed', 'description' => '', 'parameters' => [], 'onlyOverridesBuiltInTool' => true, 'exposure' => 'explicit', 'targetBinding' => $binding, 'defer' => 'auto'],
+                ['name' => 'array', 'description' => '', 'parameters' => [], 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
+                ['name' => 'default', 'description' => '', 'parameters' => []],
+            ],
+            'sessionId' => 'session-1',
+        ])->andReturn([]);
+
+        (new Session('session-1', $client))->setTools([
+            new Tool('typed', null, null, onlyOverridesBuiltInTool: true, exposure: 'explicit', targetBinding: ToolTargetBinding::fromArray($binding)),
+            ['name' => 'array', 'onlyOverridesBuiltInTool' => false, 'exposure' => 'automatic', 'targetBinding' => $binding],
+            ['name' => 'default'],
+        ]);
+    });
+
     it('updates local tool handlers only after the runtime accepts replacement tools', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $originalHandler = fn () => 'original';
