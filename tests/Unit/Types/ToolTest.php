@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Contracts\Support\Arrayable;
 use Revolution\Copilot\Types\Tool;
 use Revolution\Copilot\Types\ToolNamespace;
+use Revolution\Copilot\Types\ToolTargetArguments;
+use Revolution\Copilot\Types\ToolTargetBinding;
 
 describe('Tool', function () {
     it('can be created from array', function () {
@@ -267,5 +269,37 @@ describe('Tool', function () {
         expect($tool['name'])->toBe('lookup_fruit')
             ->and($tool['namespace'])->toBe(['name' => 'fruit', 'description' => 'Fruit lookups'])
             ->and(Tool::fromArray($tool)->namespace)->toBeInstanceOf(ToolNamespace::class);
+    });
+
+    it('round trips tool exposure, override and target binding options', function () {
+        $binding = ['target' => 'pullRequest', 'arguments' => ['repository' => 'repo', 'number' => 'pr']];
+        $defined = Tool::define(
+            name: 'review',
+            description: null,
+            parameters: null,
+            onlyOverridesBuiltInTool: true,
+            exposure: 'explicit',
+            targetBinding: new ToolTargetBinding('pullRequest', new ToolTargetArguments('repo', 'pr')),
+        );
+
+        expect($defined)->toHaveKey('onlyOverridesBuiltInTool', true)
+            ->and($defined)->toHaveKey('exposure', 'explicit')
+            ->and($defined)->toHaveKey('targetBinding', $binding)
+            ->and(Tool::fromArray($defined)->toArray())->toBe($defined)
+            ->and(Tool::fromArray($defined)->targetBinding)->toBeInstanceOf(ToolTargetBinding::class)
+            ->and(ToolTargetBinding::fromArray($binding)->toArray())->toBe($binding)
+            ->and(ToolTargetBinding::fromArray(['target' => 'pullRequest'])->toArray())->toBe(['target' => 'pullRequest'])
+            ->and(ToolTargetArguments::fromArray(['number' => 'pr'])->toArray())->toBe(['number' => 'pr']);
+    });
+
+    it('omits unspecified tool options and accepts an array binding', function () {
+        $default = Tool::define('review', null, null);
+        $binding = ['target' => 'pullRequest', 'arguments' => ['number' => 'pr']];
+        $tool = Tool::fromArray(['name' => 'review', 'targetBinding' => $binding, 'exposure' => 'automatic']);
+
+        expect($default)->not->toHaveKeys(['onlyOverridesBuiltInTool', 'exposure', 'targetBinding'])
+            ->and($tool->toArray()['targetBinding'])->toBe($binding)
+            ->and($tool->toArray()['exposure'])->toBe('automatic')
+            ->and(Tool::define('review', null, null, targetBinding: $binding)['targetBinding'])->toBe($binding);
     });
 });

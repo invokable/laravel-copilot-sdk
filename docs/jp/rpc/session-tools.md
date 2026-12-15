@@ -230,11 +230,15 @@ if ($capabilities->boundTargets === true) {
     // targets: null で全対象をクリア。boundTargets 自体の null は不正。
     $session->rpc()->permissions()->configure(['boundTargets' => ['targets' => null]]);
 }
-// boundTargets は対象の情報であり、権限の付与ではない。tool の targetBinding 宣言はこの API では設定しない。
+// boundTargets は対象の情報であり、権限の付与ではない。
 // 5項目はいずれも省略時は変更されず、再開後は再適用が必要。リモートセッションでは使用しない。
 // authority / hostPolicyPermissionHandler / boundTargets は所有する非 extension 接続のみ設定可能。
 // 文字数・件数、revision、対象の形式などの検証はランタイムが行う。
+```
 
+ツール側の `targetBinding` 宣言とハンドラーの義務は [ツール定義](../tools.md#ホスト紐付け対象の宣言-experimental) を参照してください。
+
+```php
 // true の場合のみ SessionConfig の hostPolicyPreCheck が有効になる。
 // false ならコールバックは呼ばれず、通常の権限判定が続く。
 // 既に登録済みのコールバックを持つセッションで、対応ランタイムの宣言を更新する

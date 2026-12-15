@@ -79,6 +79,7 @@ use Revolution\Copilot\Types\RuntimeConnection;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\SessionFsConfig;
+use Revolution\Copilot\Types\ToolTargetBinding;
 use Revolution\Copilot\Types\TranscriptRecovery;
 use RuntimeException;
 use SensitiveParameter;
@@ -892,6 +893,9 @@ class Client implements CopilotClient
             'hasHandler' => ($tool['handler'] ?? null) !== null,
             'idempotent' => $tool['idempotent'] ?? null,
             'overridesBuiltInTool' => $tool['overridesBuiltInTool'] ?? null,
+            'onlyOverridesBuiltInTool' => $tool['onlyOverridesBuiltInTool'] ?? null,
+            'exposure' => $tool['exposure'] ?? null,
+            'targetBinding' => ToolTargetBinding::forRequest($tool['targetBinding'] ?? null),
             'skipPermission' => $tool['skipPermission'] ?? null,
             'defer' => $tool['defer'] ?? null,
             'metadata' => $tool['metadata'] ?? null,
@@ -1238,6 +1242,9 @@ class Client implements CopilotClient
             'hasHandler' => ($tool['handler'] ?? null) !== null,
             'idempotent' => $tool['idempotent'] ?? null,
             'overridesBuiltInTool' => $tool['overridesBuiltInTool'] ?? null,
+            'onlyOverridesBuiltInTool' => $tool['onlyOverridesBuiltInTool'] ?? null,
+            'exposure' => $tool['exposure'] ?? null,
+            'targetBinding' => ToolTargetBinding::forRequest($tool['targetBinding'] ?? null),
             'skipPermission' => $tool['skipPermission'] ?? null,
             'defer' => $tool['defer'] ?? null,
             'metadata' => $tool['metadata'] ?? null,
