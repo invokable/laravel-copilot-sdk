@@ -71,10 +71,25 @@ it('round trips host configuration, connection binding, and resident preference'
 });
 
 describe('HostStartRequest workspace', function () {
-    it('omits workspace when it is not specified', function () {
+    it('omits workspace options when they are not specified', function () {
         $request = new HostStartRequest(hostId: 'host-1');
 
-        expect($request->toArray())->toBe(['hostId' => 'host-1']);
+        expect($request->toArray())->toBe(['hostId' => 'host-1'])
+            ->and(HostStartRequest::fromArray(['hostId' => 'host-1'])->toArray())->toBe(['hostId' => 'host-1']);
+    });
+
+    it('round trips workspace lists without changing their order', function () {
+        $data = [
+            'hostId' => 'host-1',
+            'workspaces' => ['/runtime/primary', '/runtime/secondary'],
+            'homeWorkingRoots' => ['/runtime/data/clones', '/runtime/data/worktrees'],
+        ];
+
+        $request = HostStartRequest::fromArray($data);
+
+        expect($request->workspaces)->toBe($data['workspaces'])
+            ->and($request->homeWorkingRoots)->toBe($data['homeWorkingRoots'])
+            ->and($request->toArray())->toBe($data);
     });
 });
 
