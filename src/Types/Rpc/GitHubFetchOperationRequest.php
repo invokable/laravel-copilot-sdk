@@ -19,7 +19,6 @@ readonly class GitHubFetchOperationRequest implements Arrayable
         public GitHubFetchOperation $operation,
         public array $params,
         public ?string $sessionId = null,
-        public ?string $authOwnerId = null,
         public ?string $bodyJson = null,
     ) {}
 
@@ -30,7 +29,6 @@ readonly class GitHubFetchOperationRequest implements Arrayable
             operation: GitHubFetchOperation::from(Arr::string($data, 'operation', '')),
             params: Arr::array($data, 'params', []),
             sessionId: isset($data['sessionId']) ? Arr::string($data, 'sessionId') : null,
-            authOwnerId: isset($data['authOwnerId']) ? Arr::string($data, 'authOwnerId') : null,
             bodyJson: isset($data['bodyJson']) ? Arr::string($data, 'bodyJson') : null,
         );
     }
@@ -40,7 +38,6 @@ readonly class GitHubFetchOperationRequest implements Arrayable
         return array_filter([
             'requestId' => $this->requestId,
             'sessionId' => $this->sessionId,
-            'authOwnerId' => $this->authOwnerId,
             'operation' => $this->operation->value,
             'params' => array_filter($this->params, static fn ($value): bool => $value !== null),
             'bodyJson' => $this->bodyJson,

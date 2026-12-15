@@ -21,7 +21,6 @@ readonly class GitHubFetchRequest implements Arrayable
         public array $headers,
         public string $apiName,
         public ?string $sessionId = null,
-        public ?string $authOwnerId = null,
         public ?string $bodyBase64 = null,
         public ?GitHubFetchRetryConfig $retryOptions = null,
         public ?string $redirect = null,
@@ -48,7 +47,6 @@ readonly class GitHubFetchRequest implements Arrayable
             ),
             apiName: Arr::string($data, 'apiName', ''),
             sessionId: isset($data['sessionId']) ? Arr::string($data, 'sessionId') : null,
-            authOwnerId: isset($data['authOwnerId']) ? Arr::string($data, 'authOwnerId') : null,
             bodyBase64: isset($data['bodyBase64']) ? Arr::string($data, 'bodyBase64') : null,
             retryOptions: isset($data['retryOptions']) ? GitHubFetchRetryConfig::fromArray($data['retryOptions']) : null,
             redirect: isset($data['redirect']) ? Arr::string($data, 'redirect') : null,
@@ -74,7 +72,6 @@ readonly class GitHubFetchRequest implements Arrayable
         return array_filter([
             'requestId' => $this->requestId,
             'sessionId' => $this->sessionId,
-            'authOwnerId' => $this->authOwnerId,
             'method' => $this->method,
             'url' => $this->url,
             'headers' => array_map(static fn (GitHubFetchHeader $header): array => $header->toArray(), $this->headers),
