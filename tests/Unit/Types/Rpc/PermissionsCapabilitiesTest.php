@@ -49,6 +49,20 @@ describe('PermissionsCapabilities', function () {
             ->and($capabilities->toArray())->toBe($data);
     })->with([true, false]);
 
+    it('preserves the optional bound targets capability', function (bool $supported) {
+        $data = [
+            'assistedApproval' => true,
+            'bypassPermissions' => false,
+            'boundTargets' => $supported,
+        ];
+
+        $capabilities = PermissionsCapabilities::fromArray($data);
+
+        expect($capabilities->boundTargets)->toBe($supported)
+            ->and($capabilities->toArray())->toBe($data)
+            ->and(PermissionsCapabilities::fromArray(['assistedApproval' => true, 'bypassPermissions' => false])->boundTargets)->toBeNull();
+    })->with([true, false]);
+
     it('requires both flags', function () {
         PermissionsCapabilities::fromArray([
             'assistedApproval' => true,

@@ -112,6 +112,11 @@ $result = $session->rpc()->tools()->updateSubagentSettings(new UpdateSubagentSet
 // 設定を適用すると空の ToolsUpdateSubagentSettingsResult が返る
 
 // permissions (プロトコルv3+: permission.requestedイベントへの応答)
+use Revolution\Copilot\Enums\TargetProvider;
+use Revolution\Copilot\Types\Rpc\AuthenticatedAuthorityGrant;
+use Revolution\Copilot\Types\Rpc\AuthenticatedAuthorityUpdate;
+use Revolution\Copilot\Types\Rpc\BoundTargets;
+use Revolution\Copilot\Types\Rpc\BoundTargetsUpdate;
 use Revolution\Copilot\Types\Rpc\DelegatedUserMessagesUpdate;
 use Revolution\Copilot\Types\Rpc\FolderTrustAddParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationAddToolApprovalParams;
@@ -119,7 +124,10 @@ use Revolution\Copilot\Types\Rpc\PermissionLocationApplyParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationResolveParams;
 use Revolution\Copilot\Types\Rpc\PermissionsLocationsAddToolApprovalDetailsCommands;
 use Revolution\Copilot\Types\Rpc\PermissionsConfigureHostPolicyPreCheck;
+use Revolution\Copilot\Types\Rpc\PermissionsConfigureAssistedApprovalContext;
 use Revolution\Copilot\Types\Rpc\PermissionsConfigureParams;
+use Revolution\Copilot\Types\Rpc\PullRequestTarget;
+use Revolution\Copilot\Types\Rpc\RepositoryTarget;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsCheckSamplingApprovalRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsManagedReviewRequiredRequest;
 use Revolution\Copilot\Types\Rpc\SessionPermissionsNotifyPendingPromptShownRequest;
@@ -144,6 +152,7 @@ $capabilities = $session->rpc()->permissions()->getCapabilities();
 // $capabilities->bypassPermissions - 管理ポリシーが無条件承認を許可しているか
 // $capabilities->hostPolicyPreCheck - ホストポリシーの事前判定に対応しているか
 // $capabilities->delegatedUserMessages - 委譲ユーザーメッセージに対応しているか
+// $capabilities->boundTargets - ホスト紐付けターゲットに対応しているか
 // manual モードで読み取り専用シェルを権限ハンドラーへ委譲せず実行する
 $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
     approveReadOnlyShellPermissionRequests: true,
@@ -168,6 +177,64 @@ if ($capabilities->delegatedUserMessages === true) {
 // 非空の更新はセッション自身の人間の発言がある場合や、userMessages を引用する authenticatedAuthority grant が有効な場合は拒否される。
 // 所有する非 extension 接続のみ設定でき、リモートセッションは非対応。セッション単位のため再開後は再適用する。
 // 省略は未変更で、null は不正（PHP の null は送信時に省略される）。
+
+// Assisted Permissions の judge に指示・補助コンテキスト・認証済み権限を渡す（experimental）
+$session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+    assistedApprovalInstructions: '変更対象と権限を確認してください。',
+    assistedApprovalContext: new PermissionsConfigureAssistedApprovalContext(
+        source: 'host',
+        value: ['ticket' => 'TASK-123'],
+    ),
+    authenticatedAuthority: new AuthenticatedAuthorityUpdate(
+        revision: 1,
+        source: 'host',
+        grant: new AuthenticatedAuthorityGrant(
+            source: 'host',
+            grantId: 'grant-1',
+            expiresAt: '2030-01-01T00:00:00Z',
+            statements: ['このリポジトリの変更をレビューする'],
+            scope: ['repository' => 'owner/repo'],
+        ),
+    ),
+    hostPolicyPermissionHandler: true,
+));
+// 指示は judge のシステムプロンプトに追記され、空または空白のみの文字列でクリア。
+// context はソースごとに置換される参考情報であり、指示や認可ではない。
+// authority は所有ホストが認証したソースごとの権限で、revision はホスト発行の単調増加値。
+// hostPolicyPermissionHandler は登録済みハンドラーによる非人間ホストポリシー適用の宣言で、コールバックの登録自体は行わない。
+// マネージドポリシー等のランタイム制御は常に優先される。
+$session->rpc()->permissions()->configure([
+    'assistedApprovalInstructions' => '',
+    'assistedApprovalContext' => ['source' => 'host', 'value' => null],
+    'authenticatedAuthority' => ['revision' => 2, 'source' => 'host', 'grant' => null],
+    'hostPolicyPermissionHandler' => false,
+]);
+// value: null と grant: null はそれぞれ指定ソースのみをクリア・取り消す。
+
+// 対応ランタイムでは、この接続のツールが対象を省略した場合のホスト紐付け対象を設定できる。
+if ($capabilities->boundTargets === true) {
+    $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+        boundTargets: new BoundTargetsUpdate(
+            targets: new BoundTargets(
+                pullRequest: new PullRequestTarget(
+                    repository: new RepositoryTarget(
+                        provider: TargetProvider::GitHub,
+                        host: 'github.com',
+                        fullName: 'owner/repo',
+                    ),
+                    number: 42,
+                ),
+            ),
+        ),
+    ));
+    // targets: null で全対象をクリア。boundTargets 自体の null は不正。
+    $session->rpc()->permissions()->configure(['boundTargets' => ['targets' => null]]);
+}
+// boundTargets は対象の情報であり、権限の付与ではない。tool の targetBinding 宣言はこの API では設定しない。
+// 5項目はいずれも省略時は変更されず、再開後は再適用が必要。リモートセッションでは使用しない。
+// authority / hostPolicyPermissionHandler / boundTargets は所有する非 extension 接続のみ設定可能。
+// 文字数・件数、revision、対象の形式などの検証はランタイムが行う。
+
 // true の場合のみ SessionConfig の hostPolicyPreCheck が有効になる。
 // false ならコールバックは呼ばれず、通常の権限判定が続く。
 // 既に登録済みのコールバックを持つセッションで、対応ランタイムの宣言を更新する
