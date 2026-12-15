@@ -26,6 +26,19 @@ echo $host->url;
 
 `workspace` は AHP ホストで使う作業ディレクトリです。パスは Copilot ランタイムが動作するホスト上で解釈されるため、Laravel アプリケーション側のパスと同じとは限りません。省略時は workspace を RPC に含めず、ランタイム側の既存動作を維持します。
 
+複数の作業ディレクトリを提供するには `workspace` の代わりに `workspaces` を指定します。空でない絶対パスの配列で、先頭がプライマリです。`workspace` と `workspaces` は併用できません。
+
+```php
+$host = $client->startAhpHost(
+    authentication: AhpHostAuthentication::github(),
+    localServer: [],
+    workspaces: ['/workspace/project', '/workspace/other'],
+    homeWorkingRoots: ['/runtime/data/clones', '/runtime/data/worktrees'],
+);
+```
+
+`homeWorkingRoots` は、通常は提供対象外のランタイムデータディレクトリ内で AHP による提供を許可するルートです。各パスはそのディレクトリの厳密に内側にある既存の絶対ディレクトリで、ホストカタログ、ポリシー設定、ランタイム状態と重なってはいけません。この指定だけでは workspace は追加されません。両方の配列のパスもランタイムホスト上で解釈され、制約の検証はランタイムが行います。
+
 ## 認証モード
 
 - `AhpHostAuthentication::github()` は GitHub アカウントによる認証を使います。`githubEnvironment` と組み合わせられます。

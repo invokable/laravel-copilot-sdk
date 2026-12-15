@@ -39,6 +39,8 @@ interface CopilotClient
      * Start an AHP listener and configure its admission and session callbacks.
      *
      * @param  AhpHostAuthentication|array{mode: string, requireIdentity?: string, authenticate?: callable}  $authentication
+     * @param  array<string>|null  $workspaces
+     * @param  array<string>|null  $homeWorkingRoots
      */
     public function startAhpHost(
         AhpHostAuthentication|array $authentication,
@@ -50,6 +52,8 @@ interface CopilotClient
         ?callable $resumeSession = null,
         ?callable $onSessionReleased = null,
         ?string $workspace = null,
+        ?array $workspaces = null,
+        ?array $homeWorkingRoots = null,
     ): AhpHost;
 
     /**

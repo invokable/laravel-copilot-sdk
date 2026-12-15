@@ -9,6 +9,10 @@ use Illuminate\Contracts\Support\Arrayable;
 /** Request to start a supervised host listener. */
 readonly class HostStartRequest implements Arrayable
 {
+    /**
+     * @param  array<string>|null  $workspaces
+     * @param  array<string>|null  $homeWorkingRoots
+     */
     public function __construct(
         public string $hostId,
         public ?string $computeId = null,
@@ -19,6 +23,8 @@ readonly class HostStartRequest implements Arrayable
         public HostAuthentication|array|null $authentication = null,
         public ?bool $allowCreatingNewSessions = null,
         public ?string $workspace = null,
+        public ?array $workspaces = null,
+        public ?array $homeWorkingRoots = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -45,6 +51,8 @@ readonly class HostStartRequest implements Arrayable
                 : null,
             allowCreatingNewSessions: $data['allowCreatingNewSessions'] ?? null,
             workspace: $data['workspace'] ?? null,
+            workspaces: $data['workspaces'] ?? null,
+            homeWorkingRoots: $data['homeWorkingRoots'] ?? null,
         );
     }
 
@@ -66,6 +74,8 @@ readonly class HostStartRequest implements Arrayable
                 : $this->authentication,
             'allowCreatingNewSessions' => $this->allowCreatingNewSessions,
             'workspace' => $this->workspace,
+            'workspaces' => $this->workspaces,
+            'homeWorkingRoots' => $this->homeWorkingRoots,
         ], fn ($value) => $value !== null);
     }
 }

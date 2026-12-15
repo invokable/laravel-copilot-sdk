@@ -80,8 +80,49 @@ describe('AHP host workspace', function () {
 
         $hostStart = collect($transport->messages)->firstWhere('method', 'host.start');
 
-        expect($hostStart['params'])->not->toHaveKey('workspace');
+        expect($hostStart['params'])->not->toHaveKey('workspace')
+            ->not->toHaveKey('workspaces')
+            ->not->toHaveKey('homeWorkingRoots');
     });
+
+    it('forwards workspace lists to the runtime host', function () {
+        [$client, $transport] = createAhpHostTestClient();
+
+        $client->startAhpHost(
+            authentication: AhpHostAuthentication::github(),
+            localServer: [],
+            workspaces: ['/runtime/primary', '/runtime/secondary'],
+            homeWorkingRoots: ['/runtime/data/clones', '/runtime/data/worktrees'],
+        );
+
+        $hostStart = collect($transport->messages)->firstWhere('method', 'host.start');
+
+        expect($hostStart['params']['workspaces'])->toBe(['/runtime/primary', '/runtime/secondary'])
+            ->and($hostStart['params']['homeWorkingRoots'])->toBe(['/runtime/data/clones', '/runtime/data/worktrees'])
+            ->and($hostStart['params'])->not->toHaveKey('workspace');
+    });
+
+    it('leaves workspace list validation to the runtime', function (?string $workspace, array $workspaces) {
+        [$client, $transport] = createAhpHostTestClient();
+
+        $client->startAhpHost(
+            authentication: AhpHostAuthentication::github(),
+            localServer: [],
+            workspace: $workspace,
+            workspaces: $workspaces,
+        );
+
+        $hostStart = collect($transport->messages)->firstWhere('method', 'host.start');
+
+        expect($hostStart['params']['workspaces'])->toBe($workspaces);
+
+        if ($workspace !== null) {
+            expect($hostStart['params']['workspace'])->toBe($workspace);
+        }
+    })->with([
+        [null, []],
+        ['/runtime/workspace', ['/runtime/another']],
+    ]);
 });
 
 it('rejects invalid authentication configuration before starting the runtime', function () {

@@ -64,6 +64,8 @@ trait ManagesAhpHosts
      * @param  AhpHostAuthentication|array{mode: string, requireIdentity?: string, authenticate?: callable}  $authentication
      * @param  callable(HostMaterializeSessionRequest, CancellationToken): CopilotSession|null  $createSession
      * @param  callable(HostMaterializeSessionRequest, CancellationToken): CopilotSession|null  $resumeSession
+     * @param  array<string>|null  $workspaces
+     * @param  array<string>|null  $homeWorkingRoots
      */
     public function startAhpHost(
         AhpHostAuthentication|array $authentication,
@@ -75,6 +77,8 @@ trait ManagesAhpHosts
         ?callable $resumeSession = null,
         ?callable $onSessionReleased = null,
         ?string $workspace = null,
+        ?array $workspaces = null,
+        ?array $homeWorkingRoots = null,
     ): AhpHost {
         $authentication = $authentication instanceof AhpHostAuthentication
             ? $authentication
@@ -113,6 +117,8 @@ trait ManagesAhpHosts
                 authentication: $authentication->toRpcType(),
                 allowCreatingNewSessions: $allowCreatingNewSessions,
                 workspace: $workspace,
+                workspaces: $workspaces,
+                homeWorkingRoots: $homeWorkingRoots,
             ));
 
             return new AhpHost(
