@@ -73,4 +73,46 @@ describe('PendingServerGitHubFetch', function () {
             ->and($operation->kind)->toBe(GitHubFetchResultKind::Failed)
             ->and($operation->message)->toBe('The operation failed.');
     });
+
+    it('does not send removed auth owner ids from array arguments', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('gitHubFetch.request', [
+                'requestId' => 42,
+                'sessionId' => 'session-1',
+                'method' => 'GET',
+                'url' => 'https://api.github.com',
+                'headers' => [],
+                'apiName' => 'root',
+            ])
+            ->andReturn(['kind' => 'failed']);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('gitHubFetch.executeOperation', [
+                'requestId' => 43,
+                'sessionId' => 'session-1',
+                'operation' => 'repository-access',
+                'params' => ['owner' => 'octo', 'repo' => 'demo'],
+            ])
+            ->andReturn(['kind' => 'failed']);
+
+        $fetch = (new ServerRpc($client))->gitHubFetch();
+        $fetch->request([
+            'requestId' => 42,
+            'sessionId' => 'session-1',
+            'authOwnerId' => 'owner-1',
+            'method' => 'GET',
+            'url' => 'https://api.github.com',
+            'headers' => [],
+            'apiName' => 'root',
+        ]);
+        $fetch->executeOperation([
+            'requestId' => 43,
+            'sessionId' => 'session-1',
+            'authOwnerId' => 'owner-1',
+            'operation' => 'repository-access',
+            'params' => ['owner' => 'octo', 'repo' => 'demo'],
+        ]);
+    });
 });

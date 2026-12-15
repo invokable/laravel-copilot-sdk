@@ -23,7 +23,6 @@ describe('GitHubFetchRequest', function () {
             headers: [new GitHubFetchHeader('accept', 'application/json')],
             apiName: 'repositories.get',
             sessionId: 'session-1',
-            authOwnerId: 'owner-1',
             bodyBase64: 'e30=',
             retryOptions: new GitHubFetchRetryConfig(
                 maxRetries: 0,
@@ -43,9 +42,10 @@ describe('GitHubFetchRequest', function () {
             proxyNegotiateSpn: 'HTTP/proxy',
         );
 
-        $decoded = GitHubFetchRequest::fromArray($request->toArray());
+        $decoded = GitHubFetchRequest::fromArray($request->toArray() + ['authOwnerId' => 'owner-1']);
 
         expect($decoded->toArray())->toBe($request->toArray())
+            ->and(property_exists($decoded, 'authOwnerId'))->toBeFalse()
             ->and($decoded->headers[0])->toBeInstanceOf(GitHubFetchHeader::class)
             ->and($decoded->retryOptions->defaultRetryDelaySeconds)->toBe(1.5)
             ->and($decoded->proxyEnv)->toBeInstanceOf(GitHubFetchProxyEnvironment::class)
@@ -70,12 +70,14 @@ describe('GitHubFetchOperationRequest', function () {
         $request = GitHubFetchOperationRequest::fromArray([
             'requestId' => 42,
             'sessionId' => 'session-1',
+            'authOwnerId' => 'owner-1',
             'operation' => 'job-status',
             'params' => ['jobId' => 'job-1', 'optional' => null],
             'bodyJson' => '{"state":"queued"}',
         ]);
 
         expect($request->operation)->toBe(GitHubFetchOperation::JobStatus)
+            ->and(property_exists($request, 'authOwnerId'))->toBeFalse()
             ->and($request->toArray())->toBe([
                 'requestId' => 42,
                 'sessionId' => 'session-1',
