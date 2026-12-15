@@ -112,6 +112,7 @@ $result = $session->rpc()->tools()->updateSubagentSettings(new UpdateSubagentSet
 // 設定を適用すると空の ToolsUpdateSubagentSettingsResult が返る
 
 // permissions (プロトコルv3+: permission.requestedイベントへの応答)
+use Revolution\Copilot\Types\Rpc\DelegatedUserMessagesUpdate;
 use Revolution\Copilot\Types\Rpc\FolderTrustAddParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationAddToolApprovalParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationApplyParams;
@@ -142,6 +143,31 @@ $capabilities = $session->rpc()->permissions()->getCapabilities();
 // $capabilities->assistedApproval - LLM支援の承認が有効か
 // $capabilities->bypassPermissions - 管理ポリシーが無条件承認を許可しているか
 // $capabilities->hostPolicyPreCheck - ホストポリシーの事前判定に対応しているか
+// $capabilities->delegatedUserMessages - 委譲ユーザーメッセージに対応しているか
+// manual モードで読み取り専用シェルを権限ハンドラーへ委譲せず実行する
+$session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+    approveReadOnlyShellPermissionRequests: true,
+));
+// 省略すると変更されず、一度も明示設定されていない場合は approveAllReadPermissionRequests に従う。
+// 所有ホストがユーザー本人のものと認証した委譲元の発言だけを、逐語・古い順に渡す。
+if ($capabilities->delegatedUserMessages === true) {
+    $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+        delegatedUserMessages: new DelegatedUserMessagesUpdate(
+            revision: 1,
+            messages: $authenticatedUserMessages,
+        ),
+    ));
+    // 空配列でクリア。revision はホストが発行する 1〜2^53-1 の単調増加値。
+    $session->rpc()->permissions()->configure([
+        'delegatedUserMessages' => ['revision' => 2, 'messages' => []],
+    ]);
+}
+// messages は非空の発言を最大8件、合計16,384文字まで。エージェント・ツール・ファイルの内容は含めない。
+// Assisted Permissions ではこのセッションの人間の発言より前に、ユーザー自身の発言として扱われる。
+// 権限サービス系キー（approveAllToolPermissionRequests など）とは別の configure 呼び出しで設定する。
+// 非空の更新はセッション自身の人間の発言がある場合や、userMessages を引用する authenticatedAuthority grant が有効な場合は拒否される。
+// 所有する非 extension 接続のみ設定でき、リモートセッションは非対応。セッション単位のため再開後は再適用する。
+// 省略は未変更で、null は不正（PHP の null は送信時に省略される）。
 // true の場合のみ SessionConfig の hostPolicyPreCheck が有効になる。
 // false ならコールバックは呼ばれず、通常の権限判定が続く。
 // 既に登録済みのコールバックを持つセッションで、対応ランタイムの宣言を更新する
