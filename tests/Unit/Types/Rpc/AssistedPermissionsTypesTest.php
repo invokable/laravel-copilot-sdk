@@ -91,7 +91,7 @@ describe('Assisted permissions types', function () {
 
     it('serializes nested typed configuration values', function () {
         $grant = new AuthenticatedAuthorityGrant('host', 'g', 'expiry', ['Review'], ['repo' => 'owner/repo'], ['Please review']);
-        $repository = new RepositoryTarget(TargetProvider::Github, 'github.com', 'owner/repo', 'https://github.com/owner/repo');
+        $repository = new RepositoryTarget(TargetProvider::GitHub, 'github.com', 'owner/repo', 'https://github.com/owner/repo');
         $pullRequest = new PullRequestTarget($repository, 42, 'https://github.com/owner/repo/pull/42');
         $params = new PermissionsConfigureParams(
             assistedApprovalInstructions: 'Review carefully',

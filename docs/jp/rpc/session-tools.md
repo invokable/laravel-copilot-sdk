@@ -218,7 +218,7 @@ if ($capabilities->boundTargets === true) {
             targets: new BoundTargets(
                 pullRequest: new PullRequestTarget(
                     repository: new RepositoryTarget(
-                        provider: TargetProvider::Github,
+                        provider: TargetProvider::GitHub,
                         host: 'github.com',
                         fullName: 'owner/repo',
                     ),

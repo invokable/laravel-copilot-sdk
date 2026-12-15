@@ -9,7 +9,7 @@ namespace Revolution\Copilot\Enums;
  */
 enum TargetProvider: string
 {
-    case Github = 'github';
-    case AzureDevops = 'azure_devops';
+    case GitHub = 'github';
+    case AzureDevOps = 'azure_devops';
     case Other = 'other';
 }
