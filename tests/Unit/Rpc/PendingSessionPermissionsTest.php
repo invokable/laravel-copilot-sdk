@@ -405,7 +405,41 @@ describe('PendingSessionPermissions', function () {
             ->and($decoded['method'])->toBe('session.permissions.configure')
             ->and($decoded['params']['sessionId'])->toBe('session-abc')
             ->and($decoded['params']['approveAllToolPermissionRequests'])->toBeTrue()
-            ->and($decoded['params'])->not->toHaveKeys(['approveReadOnlyShellPermissionRequests', 'delegatedUserMessages']);
+            ->and($decoded['params'])->not->toHaveKeys(['approveReadOnlyShellPermissionRequests', 'delegatedUserMessages', 'assistedApprovalInstructions', 'assistedApprovalContext', 'authenticatedAuthority', 'hostPolicyPermissionHandler', 'boundTargets']);
+    });
+
+    it('sends assisted permission configuration and preserves clear values on the wire', function () {
+        $sentMessages = [];
+        $pending = new PendingPermissions(makePermissionsClient($sentMessages), 'session-abc');
+        $data = [
+            'assistedApprovalInstructions' => 'Review carefully',
+            'assistedApprovalContext' => ['source' => 'host', 'value' => ['ticket' => '123']],
+            'authenticatedAuthority' => [
+                'revision' => 1,
+                'source' => 'host',
+                'grant' => ['source' => 'host', 'grantId' => 'g', 'expiresAt' => '2030-01-01T00:00:00Z', 'statements' => ['Review'], 'scope' => ['repo' => 'owner/repo']],
+            ],
+            'hostPolicyPermissionHandler' => true,
+            'boundTargets' => ['targets' => ['pullRequest' => ['repository' => ['provider' => 'github', 'host' => 'github.com', 'fullName' => 'owner/repo'], 'number' => 42]]],
+        ];
+        $clears = [
+            'assistedApprovalInstructions' => '',
+            'assistedApprovalContext' => ['source' => 'host', 'value' => null],
+            'authenticatedAuthority' => ['revision' => 2, 'source' => 'host', 'grant' => null],
+            'hostPolicyPermissionHandler' => false,
+            'boundTargets' => ['targets' => null],
+        ];
+
+        $pending->configure(PermissionsConfigureParams::fromArray($data));
+        $pending->configure($data);
+        $pending->configure($clears);
+        $pending->configure(['boundTargets' => ['targets' => []]]);
+
+        expect(decodePermissionsJsonMessage($sentMessages[0])['params'])->toBe([...$data, 'sessionId' => 'session-abc'])
+            ->and(decodePermissionsJsonMessage($sentMessages[1])['params'])->toBe([...$data, 'sessionId' => 'session-abc'])
+            ->and(decodePermissionsJsonMessage($sentMessages[2])['params'])->toBe([...$clears, 'sessionId' => 'session-abc']);
+        preg_match('/\{.*\}/s', $sentMessages[3], $matches);
+        expect(json_decode($matches[0])->params->boundTargets->targets)->toBeInstanceOf(stdClass::class);
     });
 
     it('sends shell approval and delegated messages in separate configure calls', function () {

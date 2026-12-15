@@ -21,6 +21,11 @@ readonly class PermissionsConfigureParams implements Arrayable
         public PermissionsConfigureHostPolicyPreCheck|array|null $hostPolicyPreCheck = null,
         public ?bool $approveReadOnlyShellPermissionRequests = null,
         public DelegatedUserMessagesUpdate|array|null $delegatedUserMessages = null,
+        public ?string $assistedApprovalInstructions = null,
+        public PermissionsConfigureAssistedApprovalContext|array|null $assistedApprovalContext = null,
+        public AuthenticatedAuthorityUpdate|array|null $authenticatedAuthority = null,
+        public ?bool $hostPolicyPermissionHandler = null,
+        public BoundTargetsUpdate|array|null $boundTargets = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -43,6 +48,23 @@ readonly class PermissionsConfigureParams implements Arrayable
                     ? $data['delegatedUserMessages']
                     : DelegatedUserMessagesUpdate::fromArray($data['delegatedUserMessages']))
                 : null,
+            assistedApprovalInstructions: $data['assistedApprovalInstructions'] ?? null,
+            assistedApprovalContext: isset($data['assistedApprovalContext'])
+                ? ($data['assistedApprovalContext'] instanceof PermissionsConfigureAssistedApprovalContext
+                    ? $data['assistedApprovalContext']
+                    : PermissionsConfigureAssistedApprovalContext::fromArray($data['assistedApprovalContext']))
+                : null,
+            authenticatedAuthority: isset($data['authenticatedAuthority'])
+                ? ($data['authenticatedAuthority'] instanceof AuthenticatedAuthorityUpdate
+                    ? $data['authenticatedAuthority']
+                    : AuthenticatedAuthorityUpdate::fromArray($data['authenticatedAuthority']))
+                : null,
+            hostPolicyPermissionHandler: $data['hostPolicyPermissionHandler'] ?? null,
+            boundTargets: isset($data['boundTargets'])
+                ? ($data['boundTargets'] instanceof BoundTargetsUpdate
+                    ? $data['boundTargets']
+                    : BoundTargetsUpdate::fromArray($data['boundTargets']))
+                : null,
         );
     }
 
@@ -62,6 +84,17 @@ readonly class PermissionsConfigureParams implements Arrayable
             'delegatedUserMessages' => is_array($this->delegatedUserMessages)
                 ? DelegatedUserMessagesUpdate::fromArray($this->delegatedUserMessages)->toArray()
                 : $this->delegatedUserMessages?->toArray(),
+            'assistedApprovalInstructions' => $this->assistedApprovalInstructions,
+            'assistedApprovalContext' => is_array($this->assistedApprovalContext)
+                ? PermissionsConfigureAssistedApprovalContext::fromArray($this->assistedApprovalContext)->toArray()
+                : $this->assistedApprovalContext?->toArray(),
+            'authenticatedAuthority' => is_array($this->authenticatedAuthority)
+                ? AuthenticatedAuthorityUpdate::fromArray($this->authenticatedAuthority)->toArray()
+                : $this->authenticatedAuthority?->toArray(),
+            'hostPolicyPermissionHandler' => $this->hostPolicyPermissionHandler,
+            'boundTargets' => is_array($this->boundTargets)
+                ? BoundTargetsUpdate::fromArray($this->boundTargets)->toArray()
+                : $this->boundTargets?->toArray(),
         ], fn ($value): bool => $value !== null);
     }
 }

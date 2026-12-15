@@ -23,6 +23,7 @@ readonly class PermissionsCapabilities implements Arrayable
         public bool $bypassPermissions,
         public ?bool $hostPolicyPreCheck = null,
         public ?bool $delegatedUserMessages = null,
+        public ?bool $boundTargets = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -32,6 +33,7 @@ readonly class PermissionsCapabilities implements Arrayable
             bypassPermissions: Arr::boolean($data, 'bypassPermissions'),
             hostPolicyPreCheck: isset($data['hostPolicyPreCheck']) ? Arr::boolean($data, 'hostPolicyPreCheck') : null,
             delegatedUserMessages: isset($data['delegatedUserMessages']) ? Arr::boolean($data, 'delegatedUserMessages') : null,
+            boundTargets: isset($data['boundTargets']) ? Arr::boolean($data, 'boundTargets') : null,
         );
     }
 
@@ -42,6 +44,7 @@ readonly class PermissionsCapabilities implements Arrayable
             'bypassPermissions' => $this->bypassPermissions,
             'hostPolicyPreCheck' => $this->hostPolicyPreCheck,
             'delegatedUserMessages' => $this->delegatedUserMessages,
+            'boundTargets' => $this->boundTargets,
         ], fn ($value): bool => $value !== null);
     }
 }

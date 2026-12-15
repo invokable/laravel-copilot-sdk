@@ -202,6 +202,9 @@ class PendingPermissions
     public function configure(PermissionsConfigureParams|array $params): PermissionsConfigureResult
     {
         $paramsArray = ($params instanceof PermissionsConfigureParams ? $params : PermissionsConfigureParams::fromArray($params))->toArray();
+        if (isset($paramsArray['boundTargets']['targets']) && $paramsArray['boundTargets']['targets'] === []) {
+            $paramsArray['boundTargets']['targets'] = (object) [];
+        }
         $paramsArray['sessionId'] = $this->sessionId;
 
         return PermissionsConfigureResult::fromArray(
