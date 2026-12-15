@@ -11,6 +11,7 @@ use Revolution\Copilot\Rpc\PendingPermissions;
 use Revolution\Copilot\Rpc\PendingPermissionsPaths;
 use Revolution\Copilot\Rpc\PendingPermissionsUrls;
 use Revolution\Copilot\Rpc\SessionRpc;
+use Revolution\Copilot\Types\Rpc\DelegatedUserMessagesUpdate;
 use Revolution\Copilot\Types\Rpc\PendingPermissionRequestList;
 use Revolution\Copilot\Types\Rpc\PermissionDecisionRequest;
 use Revolution\Copilot\Types\Rpc\PermissionPathsAddParams;
@@ -70,7 +71,7 @@ function makePermissionsClient(array &$sentMessages): JsonRpcClient
                     'session.permissions.paths.isPathWithinAllowedDirectories', 'session.permissions.paths.isPathWithinWorkspace' => ['allowed' => true],
                     'session.permissions.setMode' => ['success' => true, 'mode' => 'allow-all'],
                     'session.permissions.getMode' => ['mode' => 'manual'],
-                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false],
+                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false, 'delegatedUserMessages' => true],
                     'session.permissions.getAllowAll' => [
                         'active' => true,
                         'autoApproval' => true,
@@ -262,6 +263,7 @@ describe('PendingSessionPermissions', function () {
         expect($result)->toBeInstanceOf(PermissionsCapabilities::class)
             ->and($result->assistedApproval)->toBeTrue()
             ->and($result->bypassPermissions)->toBeFalse()
+            ->and($result->delegatedUserMessages)->toBeTrue()
             ->and($decoded['method'])->toBe('session.permissions.getCapabilities')
             ->and($decoded['params']['sessionId'])->toBe('session-abc');
     });
@@ -402,7 +404,28 @@ describe('PendingSessionPermissions', function () {
         expect($result)->toBeInstanceOf(PermissionsConfigureResult::class)
             ->and($decoded['method'])->toBe('session.permissions.configure')
             ->and($decoded['params']['sessionId'])->toBe('session-abc')
-            ->and($decoded['params']['approveAllToolPermissionRequests'])->toBeTrue();
+            ->and($decoded['params']['approveAllToolPermissionRequests'])->toBeTrue()
+            ->and($decoded['params'])->not->toHaveKeys(['approveReadOnlyShellPermissionRequests', 'delegatedUserMessages']);
+    });
+
+    it('sends shell approval and delegated messages in separate configure calls', function () {
+        $sentMessages = [];
+        $pending = new PendingPermissions(makePermissionsClient($sentMessages), 'session-abc');
+
+        $pending->configure(new PermissionsConfigureParams(approveReadOnlyShellPermissionRequests: false));
+        $pending->configure(['approveReadOnlyShellPermissionRequests' => true]);
+        $pending->configure(new PermissionsConfigureParams(
+            delegatedUserMessages: new DelegatedUserMessagesUpdate(1, ['First', 'Second']),
+        ));
+        $pending->configure(['delegatedUserMessages' => ['revision' => 2, 'messages' => []]]);
+
+        $params = array_map(fn ($message) => decodePermissionsJsonMessage($message)['params'], $sentMessages);
+        expect($params)->toBe([
+            ['approveReadOnlyShellPermissionRequests' => false, 'sessionId' => 'session-abc'],
+            ['approveReadOnlyShellPermissionRequests' => true, 'sessionId' => 'session-abc'],
+            ['delegatedUserMessages' => ['revision' => 1, 'messages' => ['First', 'Second']], 'sessionId' => 'session-abc'],
+            ['delegatedUserMessages' => ['revision' => 2, 'messages' => []], 'sessionId' => 'session-abc'],
+        ]);
     });
 
     it('pendingRequests sends method and maps list result', function () {

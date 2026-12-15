@@ -22,6 +22,7 @@ readonly class PermissionsCapabilities implements Arrayable
         public bool $assistedApproval,
         public bool $bypassPermissions,
         public ?bool $hostPolicyPreCheck = null,
+        public ?bool $delegatedUserMessages = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -30,6 +31,7 @@ readonly class PermissionsCapabilities implements Arrayable
             assistedApproval: Arr::boolean($data, 'assistedApproval'),
             bypassPermissions: Arr::boolean($data, 'bypassPermissions'),
             hostPolicyPreCheck: isset($data['hostPolicyPreCheck']) ? Arr::boolean($data, 'hostPolicyPreCheck') : null,
+            delegatedUserMessages: isset($data['delegatedUserMessages']) ? Arr::boolean($data, 'delegatedUserMessages') : null,
         );
     }
 
@@ -39,6 +41,7 @@ readonly class PermissionsCapabilities implements Arrayable
             'assistedApproval' => $this->assistedApproval,
             'bypassPermissions' => $this->bypassPermissions,
             'hostPolicyPreCheck' => $this->hostPolicyPreCheck,
+            'delegatedUserMessages' => $this->delegatedUserMessages,
         ], fn ($value): bool => $value !== null);
     }
 }

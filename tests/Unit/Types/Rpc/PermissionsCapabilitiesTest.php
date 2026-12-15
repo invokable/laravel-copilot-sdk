@@ -36,6 +36,19 @@ describe('PermissionsCapabilities', function () {
         expect(PermissionsCapabilities::fromArray($data)->toArray())->toBe($data);
     });
 
+    it('preserves delegated user messages capability when present', function (bool $supported) {
+        $data = [
+            'assistedApproval' => true,
+            'bypassPermissions' => false,
+            'delegatedUserMessages' => $supported,
+        ];
+
+        $capabilities = PermissionsCapabilities::fromArray($data);
+
+        expect($capabilities->delegatedUserMessages)->toBe($supported)
+            ->and($capabilities->toArray())->toBe($data);
+    })->with([true, false]);
+
     it('requires both flags', function () {
         PermissionsCapabilities::fromArray([
             'assistedApproval' => true,

@@ -19,6 +19,8 @@ readonly class PermissionsConfigureParams implements Arrayable
         public ?array $rules = null,
         public ?array $urls = null,
         public PermissionsConfigureHostPolicyPreCheck|array|null $hostPolicyPreCheck = null,
+        public ?bool $approveReadOnlyShellPermissionRequests = null,
+        public DelegatedUserMessagesUpdate|array|null $delegatedUserMessages = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -35,6 +37,12 @@ readonly class PermissionsConfigureParams implements Arrayable
                     ? $data['hostPolicyPreCheck']
                     : PermissionsConfigureHostPolicyPreCheck::fromArray($data['hostPolicyPreCheck']))
                 : null,
+            approveReadOnlyShellPermissionRequests: $data['approveReadOnlyShellPermissionRequests'] ?? null,
+            delegatedUserMessages: isset($data['delegatedUserMessages'])
+                ? ($data['delegatedUserMessages'] instanceof DelegatedUserMessagesUpdate
+                    ? $data['delegatedUserMessages']
+                    : DelegatedUserMessagesUpdate::fromArray($data['delegatedUserMessages']))
+                : null,
         );
     }
 
@@ -50,6 +58,10 @@ readonly class PermissionsConfigureParams implements Arrayable
             'hostPolicyPreCheck' => is_array($this->hostPolicyPreCheck)
                 ? PermissionsConfigureHostPolicyPreCheck::fromArray($this->hostPolicyPreCheck)->toArray()
                 : $this->hostPolicyPreCheck?->toArray(),
+            'approveReadOnlyShellPermissionRequests' => $this->approveReadOnlyShellPermissionRequests,
+            'delegatedUserMessages' => is_array($this->delegatedUserMessages)
+                ? DelegatedUserMessagesUpdate::fromArray($this->delegatedUserMessages)->toArray()
+                : $this->delegatedUserMessages?->toArray(),
         ], fn ($value): bool => $value !== null);
     }
 }
