@@ -88,4 +88,32 @@ describe('Assisted permissions types', function () {
                 'boundTargets' => $data['boundTargets'],
             ]);
     });
+
+    it('serializes nested typed configuration values', function () {
+        $grant = new AuthenticatedAuthorityGrant('host', 'g', 'expiry', ['Review'], ['repo' => 'owner/repo'], ['Please review']);
+        $repository = new RepositoryTarget(TargetProvider::Github, 'github.com', 'owner/repo', 'https://github.com/owner/repo');
+        $pullRequest = new PullRequestTarget($repository, 42, 'https://github.com/owner/repo/pull/42');
+        $params = new PermissionsConfigureParams(
+            assistedApprovalInstructions: 'Review carefully',
+            assistedApprovalContext: new PermissionsConfigureAssistedApprovalContext('host', ['ticket' => '123']),
+            authenticatedAuthority: new AuthenticatedAuthorityUpdate(1, 'host', $grant),
+            hostPolicyPermissionHandler: true,
+            boundTargets: new BoundTargetsUpdate(new BoundTargets($pullRequest)),
+        );
+
+        expect($params->toArray())->toBe([
+            'assistedApprovalInstructions' => 'Review carefully',
+            'assistedApprovalContext' => ['source' => 'host', 'value' => ['ticket' => '123']],
+            'authenticatedAuthority' => ['revision' => 1, 'source' => 'host', 'grant' => [
+                'source' => 'host', 'grantId' => 'g', 'expiresAt' => 'expiry', 'statements' => ['Review'],
+                'scope' => ['repo' => 'owner/repo'], 'userMessages' => ['Please review'],
+            ]],
+            'hostPolicyPermissionHandler' => true,
+            'boundTargets' => ['targets' => ['pullRequest' => [
+                'repository' => ['provider' => 'github', 'host' => 'github.com', 'fullName' => 'owner/repo', 'url' => 'https://github.com/owner/repo'],
+                'number' => 42,
+                'url' => 'https://github.com/owner/repo/pull/42',
+            ]]],
+        ]);
+    });
 });

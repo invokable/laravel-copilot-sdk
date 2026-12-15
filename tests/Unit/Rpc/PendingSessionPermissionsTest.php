@@ -71,7 +71,7 @@ function makePermissionsClient(array &$sentMessages): JsonRpcClient
                     'session.permissions.paths.isPathWithinAllowedDirectories', 'session.permissions.paths.isPathWithinWorkspace' => ['allowed' => true],
                     'session.permissions.setMode' => ['success' => true, 'mode' => 'allow-all'],
                     'session.permissions.getMode' => ['mode' => 'manual'],
-                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false, 'delegatedUserMessages' => true],
+                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false, 'delegatedUserMessages' => true, 'boundTargets' => true],
                     'session.permissions.getAllowAll' => [
                         'active' => true,
                         'autoApproval' => true,
@@ -264,6 +264,7 @@ describe('PendingSessionPermissions', function () {
             ->and($result->assistedApproval)->toBeTrue()
             ->and($result->bypassPermissions)->toBeFalse()
             ->and($result->delegatedUserMessages)->toBeTrue()
+            ->and($result->boundTargets)->toBeTrue()
             ->and($decoded['method'])->toBe('session.permissions.getCapabilities')
             ->and($decoded['params']['sessionId'])->toBe('session-abc');
     });
