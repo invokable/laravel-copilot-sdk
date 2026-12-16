@@ -28,6 +28,17 @@ use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 
 describe('SessionConfig', function () {
+    it('round-trips the image retention limit', function () {
+        $typed = new SessionConfig(maxImagesRetained: 1);
+        $fromArray = SessionConfig::fromArray(['maxImagesRetained' => 5]);
+
+        expect($typed->toArray())->toHaveKey('maxImagesRetained', 1)
+            ->and($fromArray->maxImagesRetained)->toBe(5)
+            ->and($fromArray->toArray())->toHaveKey('maxImagesRetained', 5)
+            ->and(SessionConfig::fromArray([])->maxImagesRetained)->toBeNull()
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('maxImagesRetained');
+    });
+
     it('round-trips the repository trust requirement', function () {
         foreach ([true, false] as $value) {
             $typed = new SessionConfig(requireRepositoryTrust: $value);

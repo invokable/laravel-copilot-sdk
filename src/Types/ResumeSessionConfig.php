@@ -167,6 +167,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  ?string  $mcpOAuthTokenStorage  Controls how MCP OAuth tokens are stored ("persistent" or "in-memory").
      * @param  ?bool  $skipEmbeddingRetrieval  When true, skips embedding-based retrieval for this session.
      * @param  ?string  $embeddingCacheStorage  Controls how the embedding cache is stored ("persistent" or "in-memory").
+     * @param  ?int  $maxImagesRetained  @experimental Maximum images retained in memory and sent to the model, including user attachments and image tool results; oldest images are replaced by text notes when exceeded. Applies when resuming from the journal. Must be at least 1; omitted means unlimited for a new session and preserves an existing limit on resume.
      * @param  ?string  $organizationCustomInstructions  Organization-level custom instructions to include in the system prompt.
      * @param  ?bool  $enableOnDemandInstructionDiscovery  When true, enables on-demand discovery of instruction files.
      * @param  ?bool  $enableFileHooks  When true, enables repository-origin file hooks. Does not control explicit `hookDirectories` or callback hooks.
@@ -333,6 +334,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public SessionLifecycleMode|string|null $sessionLifecycleMode = null,
         public ?bool $requireRepositoryTrust = null,
         public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
+        public ?int $maxImagesRetained = null,
         public WorkingDirectoryTrust|string|null $trustWorkingDirectory = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
@@ -541,6 +543,7 @@ readonly class ResumeSessionConfig implements Arrayable
             mcpOAuthTokenStorage: $data['mcpOAuthTokenStorage'] ?? null,
             skipEmbeddingRetrieval: $data['skipEmbeddingRetrieval'] ?? null,
             embeddingCacheStorage: $data['embeddingCacheStorage'] ?? null,
+            maxImagesRetained: $data['maxImagesRetained'] ?? null,
             organizationCustomInstructions: $data['organizationCustomInstructions'] ?? null,
             enableOnDemandInstructionDiscovery: $data['enableOnDemandInstructionDiscovery'] ?? null,
             enableFileHooks: $data['enableFileHooks'] ?? null,
@@ -768,6 +771,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'mcpOAuthTokenStorage' => $this->mcpOAuthTokenStorage,
             'skipEmbeddingRetrieval' => $this->skipEmbeddingRetrieval,
             'embeddingCacheStorage' => $this->embeddingCacheStorage,
+            'maxImagesRetained' => $this->maxImagesRetained,
             'organizationCustomInstructions' => $this->organizationCustomInstructions,
             'enableOnDemandInstructionDiscovery' => $this->enableOnDemandInstructionDiscovery,
             'enableFileHooks' => $this->enableFileHooks,
