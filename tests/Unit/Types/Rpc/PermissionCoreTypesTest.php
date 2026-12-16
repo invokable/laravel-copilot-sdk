@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Revolution\Copilot\Enums\PermissionDecisionKind;
 use Revolution\Copilot\Enums\PermissionsConfigureAdditionalContentExclusionPolicyScope;
 use Revolution\Copilot\Enums\PermissionsModifyRulesScope;
+use Revolution\Copilot\Types\Rpc\AssistedApprovalAssessment;
+use Revolution\Copilot\Types\Rpc\AssistedApprovalAssessmentCompleted;
 use Revolution\Copilot\Types\Rpc\PendingPermissionRequest;
 use Revolution\Copilot\Types\Rpc\PendingPermissionRequestList;
 use Revolution\Copilot\Types\Rpc\PermissionPromptShownNotification;
@@ -38,6 +40,40 @@ describe('permission core enums', function () {
 });
 
 describe('pending permission request core types', function () {
+    it('round trips each assisted approval assessment', function (array $assessment) {
+        expect(AssistedApprovalAssessment::fromArray($assessment)->toArray())->toEqual($assessment);
+    })->with([
+        'unavailable' => [['status' => 'unavailable']],
+        'not run with unknown reason' => [['status' => 'not-run', 'reason' => 'future-reason']],
+        'excluded with unknown reason' => [['status' => 'excluded', 'reason' => 'future-reason']],
+        'completed with rationale' => [['status' => 'completed', 'recommendation' => 'approve', 'rationale' => 'Read only']],
+        'completed without rationale' => [['status' => 'completed', 'recommendation' => 'requireApproval']],
+        'failed with message' => [['status' => 'failed', 'reason' => 'future-reason', 'message' => 'Details']],
+        'failed without message' => [['status' => 'failed', 'reason' => 'timeout']],
+    ]);
+
+    it('round trips optional metadata on reconstructed requests', function () {
+        $data = [
+            'requestId' => 'req-1',
+            'request' => ['kind' => 'shell'],
+            'assistedApprovalAssessment' => ['status' => 'completed', 'recommendation' => 'approve'],
+            'commandSummary' => '',
+            'recoveryEpisodeId' => 'episode-1',
+        ];
+
+        $request = PendingPermissionRequest::fromArray($data);
+
+        expect($request->assistedApprovalAssessment)->toBeInstanceOf(AssistedApprovalAssessmentCompleted::class)
+            ->and($request->toArray())->toEqual($data);
+    });
+
+    it('omits absent optional metadata and preserves positional constructor compatibility', function () {
+        $data = ['requestId' => 'req-1', 'request' => []];
+
+        expect(PendingPermissionRequest::fromArray($data)->toArray())->toBe($data)
+            ->and((new PendingPermissionRequest('req-1', []))->toArray())->toBe($data);
+    });
+
     it('maps pending permission request list from and to array', function () {
         $list = PendingPermissionRequestList::fromArray([
             'items' => [
