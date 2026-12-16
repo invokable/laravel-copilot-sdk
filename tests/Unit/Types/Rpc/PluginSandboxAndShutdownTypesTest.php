@@ -21,6 +21,7 @@ describe('plugin, sandbox, and shutdown types', function () {
             'name' => 'trusted-plugin',
             'marketplace' => '',
             'enabled' => true,
+            'displayName' => 'Trusted Plugin',
             'id' => 'opaque-plugin-id',
             'rootPath' => '/home/user/.copilot/plugins/trusted-plugin',
             'source' => 'builtin',
@@ -34,6 +35,7 @@ describe('plugin, sandbox, and shutdown types', function () {
         ]);
 
         expect($plugin->source)->toBe('builtin')
+            ->and($plugin->displayName)->toBe('Trusted Plugin')
             ->and($plugin->id)->toBe('opaque-plugin-id')
             ->and($plugin->rootPath)->toBe('/home/user/.copilot/plugins/trusted-plugin')
             ->and($plugin->directSourceId)->toBe('stable-id')
@@ -42,6 +44,7 @@ describe('plugin, sandbox, and shutdown types', function () {
             ->and($plugin->verifiedSource->revision)->toBe('0123456789abcdef0123456789abcdef01234567')
             ->and($plugin->iconUrl)->toBe('https://raw.githubusercontent.com/owner/repo/0123456789/icon.png')
             ->and($plugin->toArray()['source'])->toBe('builtin')
+            ->and($plugin->toArray()['displayName'])->toBe('Trusted Plugin')
             ->and($plugin->toArray()['id'])->toBe('opaque-plugin-id')
             ->and($plugin->toArray()['rootPath'])->toBe('/home/user/.copilot/plugins/trusted-plugin')
             ->and($plugin->toArray()['verifiedSource'])->toBe([
@@ -58,8 +61,10 @@ describe('plugin, sandbox, and shutdown types', function () {
         ]);
 
         expect($plugin->id)->toBeNull()
+            ->and($plugin->displayName)->toBeNull()
             ->and($plugin->rootPath)->toBeNull()
             ->and($plugin->toArray())->not->toHaveKey('id')
+            ->and($plugin->toArray())->not->toHaveKey('displayName')
             ->and($plugin->toArray())->not->toHaveKey('rootPath');
     });
 

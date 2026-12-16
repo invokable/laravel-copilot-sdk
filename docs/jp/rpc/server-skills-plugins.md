@@ -239,6 +239,7 @@ $result = Copilot::client()->rpc()->skills()->getDiscoveryPaths(
 
 $plugins = Copilot::client()->rpc()->plugins();
 $result = $plugins->list(); // 返り値は PluginList
+// $result->plugins[0]->displayName はマニフェスト由来の表示名（取得できない場合は null）
 // experimental: インストールや有効化をせず、指定順にディレクトリを検査
 $preview = $plugins->scanDirectories(new PluginsScanDirectoriesRequest(
     paths: ['plugins/first', 'plugins/second'],
