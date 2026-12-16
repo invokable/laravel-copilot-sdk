@@ -341,6 +341,10 @@ $additionalDirectories = $session->rpc()->permissions()->additionalDirectories()
 $session->rpc()->permissions()->resetSessionApprovals();
 // 現在pending中の権限リクエスト一覧を取得
 $pending = $session->rpc()->permissions()->pendingRequests();
+foreach ($pending->items as $request) {
+    // いずれも任意。評価は status に応じた AssistedApprovalAssessment の各バリアント。
+    dump($request->commandSummary, $request->assistedApprovalAssessment?->toArray(), $request->recoveryEpisodeId);
+}
 // 権限リクエストのイベントブリッジを有効化/無効化
 $session->rpc()->permissions()->setRequired(new PermissionsSetRequiredRequest(required: true));
 // 権限ルールを追加/削除
@@ -510,6 +514,10 @@ $result = $session->rpc()->ui()->handlePendingSampling(new UIHandlePendingSampli
 // SessionConfig の onExitPlanModeRequest / onAutoModeSwitchRequest は reverse-RPC で自動応答する。
 // 同じリクエストをイベント経由で手動応答する場合は、両方の経路を重ねて使わないこと。
 ```
+
+`commandSummary` と `assistedApprovalAssessment` は experimental です。`onPermissionRequest` の第2引数 `$invocation` では、イベントに存在する場合のみそれぞれ `commandSummary`（文字列）と `assistedApprovalAssessment`（配列）として受け取れます。古いランタイムや直接のコールバックでは存在しない場合があります。
+
+`commandSummary` は該当する対話的シェルプロンプトだけに含まれる、ヒューリスティックな表示専用の要約です。不完全な場合があり、安全性の判定や承認対象の識別に使ったり、プログラムで解析したりしないでください。評価の `status` は `unavailable`、`not-run`、`excluded`、`completed`、`failed` のいずれかで、`reason` には未知の文字列も含まれます。`completed` の `recommendation` は `approve` または `requireApproval` ですが、評価は参考情報であり、最終的な権限決定は `permission.completed` を参照してください。
 
 ## ui handlePendingSessionLimitsExhausted（上限到達時の確認への応答）
 

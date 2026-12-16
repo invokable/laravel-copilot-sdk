@@ -1174,6 +1174,78 @@ describe('Session', function () {
         ]);
     });
 
+    it('passes optional assessment and command summary from permission events', function () {
+        $session = new Session('test-session', Mockery::mock(JsonRpcClient::class));
+        $receivedInvocation = null;
+        $session->registerPermissionHandler(function (array $request, array $invocation) use (&$receivedInvocation): array {
+            $receivedInvocation = $invocation;
+
+            return ['kind' => 'no-result'];
+        });
+
+        $assessment = ['status' => 'completed', 'recommendation' => 'requireApproval'];
+        $session->dispatchEvent(SessionEvent::fromArray([
+            'type' => 'permission.requested',
+            'data' => [
+                'requestId' => 'request-1',
+                'permissionRequest' => ['kind' => 'shell'],
+                'assistedApprovalAssessment' => $assessment,
+                'commandSummary' => '',
+            ],
+        ]));
+
+        expect($receivedInvocation)->toBe([
+            'sessionId' => 'test-session',
+            'managedSettingsEnabled' => false,
+            'assistedApprovalAssessment' => $assessment,
+            'commandSummary' => '',
+        ]);
+    });
+
+    it('omits missing permission event metadata from the callback', function () {
+        $session = new Session('test-session', Mockery::mock(JsonRpcClient::class));
+        $receivedInvocation = null;
+        $session->registerPermissionHandler(function (array $request, array $invocation) use (&$receivedInvocation): array {
+            $receivedInvocation = $invocation;
+
+            return ['kind' => 'no-result'];
+        });
+
+        $session->dispatchEvent(SessionEvent::fromArray([
+            'type' => 'permission.requested',
+            'data' => ['requestId' => 'request-1', 'permissionRequest' => ['kind' => 'shell']],
+        ]));
+
+        expect($receivedInvocation)->toBe([
+            'sessionId' => 'test-session',
+            'managedSettingsEnabled' => false,
+        ]);
+    });
+
+    it('passes each permission event metadata field independently', function (array $metadata) {
+        $session = new Session('test-session', Mockery::mock(JsonRpcClient::class));
+        $receivedInvocation = null;
+        $session->registerPermissionHandler(function (array $request, array $invocation) use (&$receivedInvocation): array {
+            $receivedInvocation = $invocation;
+
+            return ['kind' => 'no-result'];
+        });
+
+        $session->dispatchEvent(SessionEvent::fromArray([
+            'type' => 'permission.requested',
+            'data' => ['requestId' => 'request-1', 'permissionRequest' => [], ...$metadata],
+        ]));
+
+        expect($receivedInvocation)->toBe([
+            'sessionId' => 'test-session',
+            'managedSettingsEnabled' => false,
+            ...$metadata,
+        ]);
+    })->with([
+        'assessment only' => [['assistedApprovalAssessment' => ['status' => 'unavailable']]],
+        'summary only' => [['commandSummary' => 'List files']],
+    ]);
+
     it('serializes a blocked user prompt hook with its warning reason', function () {
         $mockClient = Mockery::mock(JsonRpcClient::class);
         $mockClient->shouldNotReceive('request');
