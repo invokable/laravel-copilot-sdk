@@ -11,7 +11,12 @@ use Revolution\Copilot\Rpc\PendingPermissions;
 use Revolution\Copilot\Rpc\PendingPermissionsPaths;
 use Revolution\Copilot\Rpc\PendingPermissionsUrls;
 use Revolution\Copilot\Rpc\SessionRpc;
+use Revolution\Copilot\Types\Rpc\AuthorityGrant;
+use Revolution\Copilot\Types\Rpc\AuthorityGrantsUpdate;
 use Revolution\Copilot\Types\Rpc\DelegatedUserMessagesUpdate;
+use Revolution\Copilot\Types\Rpc\GrantCaveats;
+use Revolution\Copilot\Types\Rpc\GrantEffect;
+use Revolution\Copilot\Types\Rpc\GrantMatcher;
 use Revolution\Copilot\Types\Rpc\PendingPermissionRequestList;
 use Revolution\Copilot\Types\Rpc\PermissionDecisionRequest;
 use Revolution\Copilot\Types\Rpc\PermissionPathsAddParams;
@@ -71,7 +76,7 @@ function makePermissionsClient(array &$sentMessages): JsonRpcClient
                     'session.permissions.paths.isPathWithinAllowedDirectories', 'session.permissions.paths.isPathWithinWorkspace' => ['allowed' => true],
                     'session.permissions.setMode' => ['success' => true, 'mode' => 'allow-all'],
                     'session.permissions.getMode' => ['mode' => 'manual'],
-                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false, 'delegatedUserMessages' => true, 'boundTargets' => true],
+                    'session.permissions.getCapabilities' => ['assistedApproval' => true, 'bypassPermissions' => false, 'delegatedUserMessages' => true, 'boundTargets' => true, 'authorityGrants' => true],
                     'session.permissions.getAllowAll' => [
                         'active' => true,
                         'autoApproval' => true,
@@ -265,6 +270,7 @@ describe('PendingSessionPermissions', function () {
             ->and($result->bypassPermissions)->toBeFalse()
             ->and($result->delegatedUserMessages)->toBeTrue()
             ->and($result->boundTargets)->toBeTrue()
+            ->and($result->authorityGrants)->toBeTrue()
             ->and($decoded['method'])->toBe('session.permissions.getCapabilities')
             ->and($decoded['params']['sessionId'])->toBe('session-abc');
     });
@@ -406,7 +412,49 @@ describe('PendingSessionPermissions', function () {
             ->and($decoded['method'])->toBe('session.permissions.configure')
             ->and($decoded['params']['sessionId'])->toBe('session-abc')
             ->and($decoded['params']['approveAllToolPermissionRequests'])->toBeTrue()
-            ->and($decoded['params'])->not->toHaveKeys(['approveReadOnlyShellPermissionRequests', 'delegatedUserMessages', 'assistedApprovalInstructions', 'assistedApprovalContext', 'authenticatedAuthority', 'hostPolicyPermissionHandler', 'boundTargets']);
+            ->and($decoded['params'])->not->toHaveKeys(['approveReadOnlyShellPermissionRequests', 'delegatedUserMessages', 'assistedApprovalInstructions', 'assistedApprovalContext', 'authenticatedAuthority', 'hostPolicyPermissionHandler', 'boundTargets', 'authorityGrants']);
+    });
+
+    it('sends typed and array authority grant updates without converting empty grants to an object', function () {
+        $sentMessages = [];
+        $pending = new PendingPermissions(makePermissionsClient($sentMessages), 'session-abc');
+        $update = new AuthorityGrantsUpdate(
+            revision: 1,
+            grants: [
+                new AuthorityGrant(
+                    grantId: 'host-grant',
+                    matcher: new GrantMatcher(kind: 'tool_args', toolName: 'create_pull_request'),
+                    caveats: new GrantCaveats(expiresAt: '2030-01-01T00:00:00Z'),
+                    effect: new GrantEffect(kind: 'allow'),
+                ),
+            ],
+        );
+        $arrayUpdate = [
+            'revision' => 2,
+            'grants' => [
+                [
+                    'grantId' => 'host-grant-array',
+                    'matcher' => ['kind' => 'shell_programs', 'programs' => ['git']],
+                    'caveats' => ['expiresAt' => '2030-01-01T00:00:00Z'],
+                    'effect' => ['kind' => 'attest', 'origin' => 'user_enabled_workflow', 'actionLabel' => 'Workflow enabled'],
+                ],
+            ],
+        ];
+
+        $pending->configure(new PermissionsConfigureParams(authorityGrants: $update));
+        $pending->configure(['authorityGrants' => $arrayUpdate]);
+        $pending->configure(['authorityGrants' => ['revision' => 3, 'grants' => []]]);
+
+        expect(decodePermissionsJsonMessage($sentMessages[0])['params'])->toBe([
+            'authorityGrants' => $update->toArray(),
+            'sessionId' => 'session-abc',
+        ])->and(decodePermissionsJsonMessage($sentMessages[1])['params'])->toBe([
+            'authorityGrants' => $arrayUpdate,
+            'sessionId' => 'session-abc',
+        ])->and(decodePermissionsJsonMessage($sentMessages[2])['params'])->toBe([
+            'authorityGrants' => ['revision' => 3, 'grants' => []],
+            'sessionId' => 'session-abc',
+        ])->and(str_contains($sentMessages[2], '"grants":[]'))->toBeTrue();
     });
 
     it('sends assisted permission configuration and preserves clear values on the wire', function () {
