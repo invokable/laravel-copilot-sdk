@@ -11,6 +11,11 @@ use Illuminate\Contracts\Support\Arrayable;
  */
 readonly class PermissionsConfigureParams implements Arrayable
 {
+    /**
+     * @param  AuthorityGrantsUpdate|array|null  $authorityGrants  Full replacement snapshot, limited to 64 grants and 16 KiB. Requires the capability flag; omit to leave unchanged, use an empty grants list to clear, and do not combine with authenticatedAuthority, rules, paths, urls, approveAllToolPermissionRequests, approveAllReadPermissionRequests, approveReadOnlyShellPermissionRequests, or assistedApprovalContext.
+     *
+     * @experimental
+     */
     public function __construct(
         public ?array $additionalContentExclusionPolicies = null,
         public ?bool $approveAllReadPermissionRequests = null,
@@ -26,6 +31,7 @@ readonly class PermissionsConfigureParams implements Arrayable
         public AuthenticatedAuthorityUpdate|array|null $authenticatedAuthority = null,
         public ?bool $hostPolicyPermissionHandler = null,
         public BoundTargetsUpdate|array|null $boundTargets = null,
+        public AuthorityGrantsUpdate|array|null $authorityGrants = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -65,6 +71,11 @@ readonly class PermissionsConfigureParams implements Arrayable
                     ? $data['boundTargets']
                     : BoundTargetsUpdate::fromArray($data['boundTargets']))
                 : null,
+            authorityGrants: isset($data['authorityGrants'])
+                ? ($data['authorityGrants'] instanceof AuthorityGrantsUpdate
+                    ? $data['authorityGrants']
+                    : AuthorityGrantsUpdate::fromArray($data['authorityGrants']))
+                : null,
         );
     }
 
@@ -95,6 +106,9 @@ readonly class PermissionsConfigureParams implements Arrayable
             'boundTargets' => is_array($this->boundTargets)
                 ? BoundTargetsUpdate::fromArray($this->boundTargets)->toArray()
                 : $this->boundTargets?->toArray(),
+            'authorityGrants' => is_array($this->authorityGrants)
+                ? AuthorityGrantsUpdate::fromArray($this->authorityGrants)->toArray()
+                : $this->authorityGrants?->toArray(),
         ], fn ($value): bool => $value !== null);
     }
 }

@@ -112,19 +112,26 @@ $result = $session->rpc()->tools()->updateSubagentSettings(new UpdateSubagentSet
 // 設定を適用すると空の ToolsUpdateSubagentSettingsResult が返る
 
 // permissions (プロトコルv3+: permission.requestedイベントへの応答)
+use Revolution\Copilot\Enums\AttestationOrigin;
 use Revolution\Copilot\Enums\TargetProvider;
+use Revolution\Copilot\Types\Rpc\AuthorityGrant;
+use Revolution\Copilot\Types\Rpc\AuthorityGrantsUpdate;
 use Revolution\Copilot\Types\Rpc\AuthenticatedAuthorityGrant;
 use Revolution\Copilot\Types\Rpc\AuthenticatedAuthorityUpdate;
 use Revolution\Copilot\Types\Rpc\BoundTargets;
 use Revolution\Copilot\Types\Rpc\BoundTargetsUpdate;
 use Revolution\Copilot\Types\Rpc\DelegatedUserMessagesUpdate;
+use Revolution\Copilot\Types\Rpc\ExactArgValue;
 use Revolution\Copilot\Types\Rpc\FolderTrustAddParams;
+use Revolution\Copilot\Types\Rpc\GrantCaveats;
+use Revolution\Copilot\Types\Rpc\GrantEffect;
+use Revolution\Copilot\Types\Rpc\GrantMatcher;
 use Revolution\Copilot\Types\Rpc\PermissionLocationAddToolApprovalParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationApplyParams;
 use Revolution\Copilot\Types\Rpc\PermissionLocationResolveParams;
 use Revolution\Copilot\Types\Rpc\PermissionsLocationsAddToolApprovalDetailsCommands;
-use Revolution\Copilot\Types\Rpc\PermissionsConfigureHostPolicyPreCheck;
 use Revolution\Copilot\Types\Rpc\PermissionsConfigureAssistedApprovalContext;
+use Revolution\Copilot\Types\Rpc\PermissionsConfigureHostPolicyPreCheck;
 use Revolution\Copilot\Types\Rpc\PermissionsConfigureParams;
 use Revolution\Copilot\Types\Rpc\PullRequestTarget;
 use Revolution\Copilot\Types\Rpc\RepositoryTarget;
@@ -153,6 +160,7 @@ $capabilities = $session->rpc()->permissions()->getCapabilities();
 // $capabilities->hostPolicyPreCheck - ホストポリシーの事前判定に対応しているか
 // $capabilities->delegatedUserMessages - 委譲ユーザーメッセージに対応しているか
 // $capabilities->boundTargets - ホスト紐付けターゲットに対応しているか
+// $capabilities->authorityGrants - 型付き権限付与に対応しているか
 // manual モードで読み取り専用シェルを権限ハンドラーへ委譲せず実行する
 $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
     approveReadOnlyShellPermissionRequests: true,
@@ -234,6 +242,59 @@ if ($capabilities->boundTargets === true) {
 // 5項目はいずれも省略時は変更されず、再開後は再適用が必要。リモートセッションでは使用しない。
 // authority / hostPolicyPermissionHandler / boundTargets は所有する非 extension 接続のみ設定可能。
 // 文字数・件数、revision、対象の形式などの検証はランタイムが行う。
+
+// 型付き権限付与を設定する（experimental）
+// capabilities が true の場合のみ、所有ホストから発行した更新を送信する。
+if ($capabilities->authorityGrants === true) {
+    $session->rpc()->permissions()->configure(new PermissionsConfigureParams(
+        authorityGrants: new AuthorityGrantsUpdate(
+            revision: 1,
+            grants: [
+                new AuthorityGrant(
+                    grantId: 'host-grant-1',
+                    matcher: new GrantMatcher(
+                        kind: 'tool_args',
+                        toolName: 'create_pull_request',
+                        exactArgs: [
+                            'repository' => new ExactArgValue(kind: 'string', value: 'owner/repo'),
+                        ],
+                    ),
+                    caveats: new GrantCaveats(
+                        expiresAt: '2026-12-16T04:00:00Z',
+                        maxUses: 1,
+                    ),
+                    effect: new GrantEffect(kind: 'allow'),
+                ),
+                new AuthorityGrant(
+                    grantId: 'host-grant-2',
+                    matcher: new GrantMatcher(
+                        kind: 'bound_target',
+                        targetKind: 'pullRequest',
+                    ),
+                    caveats: new GrantCaveats(expiresAt: '2026-12-16T04:00:00Z'),
+                    effect: new GrantEffect(
+                        kind: 'attest',
+                        origin: AttestationOrigin::ExplicitUserUiAction,
+                        actionLabel: 'ユーザーがPRを選択した',
+                    ),
+                ),
+            ],
+        ),
+    ));
+
+    // 空の grants 配列で現在の権限付与をすべて解除する（revision は単調増加）。
+    $session->rpc()->permissions()->configure([
+        'authorityGrants' => ['revision' => 2, 'grants' => []],
+    ]);
+}
+// 1回の更新は grants 全体の置換スナップショット。revision は1〜2^53-1、
+// 最大64件・直列化16KiB。expiresAt は未来かつ設定から24時間以内のRFC 3339。
+// allow は対応するホスト所有アクションに限り judge を省略し、attest は検証済みの事実を judge に渡す。
+// authorityGrants は authenticatedAuthority、rules、paths、urls、approveAllToolPermissionRequests、
+// approveAllReadPermissionRequests、approveReadOnlyShellPermissionRequests、
+// assistedApprovalContext と同じ configure 呼び出しでは併用できない。
+// 所有する非 extension 接続のみ設定でき、セッション限定。切断・再起動・fork・セッション置換で消える。
+// null は不正。省略は変更なし。
 ```
 
 ツール側の `targetBinding` 宣言とハンドラーの義務は [ツール定義](../tools.md#ホスト紐付け対象の宣言-experimental) を参照してください。
