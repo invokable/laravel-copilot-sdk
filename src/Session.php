@@ -961,6 +961,8 @@ class Session implements CopilotSession
             $requestId = $event->data['requestId'] ?? null;
             $permissionRequest = $event->data['permissionRequest'] ?? [];
             $promptRequest = $event->data['promptRequest'] ?? null;
+            $assistedApprovalAssessment = $event->data['assistedApprovalAssessment'] ?? null;
+            $commandSummary = $event->data['commandSummary'] ?? null;
             $resolvedByHook = $event->data['resolvedByHook'] ?? false;
 
             if ($resolvedByHook) {
@@ -975,6 +977,8 @@ class Session implements CopilotSession
                 $requestId,
                 $permissionRequest,
                 is_array($promptRequest) ? $promptRequest : null,
+                is_array($assistedApprovalAssessment) ? $assistedApprovalAssessment : null,
+                is_string($commandSummary) ? $commandSummary : null,
             );
         } elseif ($event->is(SessionEventType::COMMAND_EXECUTE)) {
             $requestId = $event->data['requestId'] ?? null;

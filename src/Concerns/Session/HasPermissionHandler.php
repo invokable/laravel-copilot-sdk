@@ -120,14 +120,21 @@ trait HasPermissionHandler
      *
      * @internal
      */
-    protected function executePermissionAndRespond(string $requestId, array $permissionRequest, ?array $promptRequest = null): void
-    {
-        $fiber = new \Fiber(function () use ($requestId, $permissionRequest, $promptRequest): void {
+    protected function executePermissionAndRespond(
+        string $requestId,
+        array $permissionRequest,
+        ?array $promptRequest = null,
+        ?array $assistedApprovalAssessment = null,
+        ?string $commandSummary = null,
+    ): void {
+        $fiber = new \Fiber(function () use ($requestId, $permissionRequest, $promptRequest, $assistedApprovalAssessment, $commandSummary): void {
             try {
                 $handlerResult = ($this->permissionHandler)($permissionRequest, [
                     'sessionId' => $this->sessionId,
                     'managedSettingsEnabled' => $this->managedSettingsEnabled,
                     ...($promptRequest === null ? [] : ['promptRequest' => $promptRequest]),
+                    ...($assistedApprovalAssessment === null ? [] : ['assistedApprovalAssessment' => $assistedApprovalAssessment]),
+                    ...($commandSummary === null ? [] : ['commandSummary' => $commandSummary]),
                 ]);
 
                 $result = $this->extractDecisionResult($handlerResult);
