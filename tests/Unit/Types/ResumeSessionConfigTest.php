@@ -29,6 +29,17 @@ use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
 
 describe('ResumeSessionConfig', function () {
+    it('round-trips the image retention limit', function () {
+        $typed = new ResumeSessionConfig(maxImagesRetained: 1);
+        $fromArray = ResumeSessionConfig::fromArray(['maxImagesRetained' => 5]);
+
+        expect($typed->toArray())->toHaveKey('maxImagesRetained', 1)
+            ->and($fromArray->maxImagesRetained)->toBe(5)
+            ->and($fromArray->toArray())->toHaveKey('maxImagesRetained', 5)
+            ->and(ResumeSessionConfig::fromArray([])->maxImagesRetained)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('maxImagesRetained');
+    });
+
     it('round-trips the repository trust requirement', function () {
         foreach ([true, false] as $value) {
             $typed = new ResumeSessionConfig(requireRepositoryTrust: $value);

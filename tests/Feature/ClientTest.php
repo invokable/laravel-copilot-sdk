@@ -51,6 +51,41 @@ beforeEach(function () {
 });
 
 describe('Client', function () {
+    it('forwards image retention limits when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach (['session.create', 'session.resume'] as $method) {
+            $rpc->shouldReceive('request')
+                ->with($method, Mockery::on(function (array $params) use (&$payloads, $method): bool {
+                    $payloads[$method][] = $params;
+
+                    return true;
+                }))
+                ->times(3)
+                ->andReturnUsing(fn (string $method, array $params): array => ['sessionId' => $params['sessionId'] ?? 'created-session']);
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $handler = PermissionHandler::approveAll();
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler, maxImagesRetained: 1));
+        $client->resumeSession('resumed-session', new ResumeSessionConfig(onPermissionRequest: $handler, maxImagesRetained: 1));
+        $config = ['onPermissionRequest' => $handler, 'maxImagesRetained' => 5];
+        $client->createSession($config);
+        $client->resumeSession('resumed-session', $config);
+        $client->createSession(['onPermissionRequest' => $handler]);
+        $client->resumeSession('resumed-session', ['onPermissionRequest' => $handler]);
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('state', ['maxImagesRetained' => 1])
+                ->and($payloads[$method][1])->toHaveKey('state', ['maxImagesRetained' => 5])
+                ->and($payloads[$method][2])->not->toHaveKey('state');
+        }
+    });
+
     it('forwards optional tool definition fields when creating and resuming sessions', function () {
         $payloads = [];
         $rpc = Mockery::mock(JsonRpcClient::class);
