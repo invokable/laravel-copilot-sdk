@@ -623,6 +623,32 @@ $client = new Client([
 
 クライアントオプション`sessionFs`が無い場合、`createSessionFsProvider`は呼び出されず、従来の`sessionFsProvider`（`readFile`/`writeFile`のみ）がそのまま使えます。詳細は[Getting Started](../getting-started.md)を参照してください。
 
+## 画像の保持数（experimental）
+
+`maxImagesRetained` は、セッションがメモリに保持しモデルへ送る画像（ユーザー添付と画像ツール結果）の上限です。1以上を指定します。上限を超えると古い画像から除去され、短いテキスト注記に置き換わります。ジャーナルからの再開時にも適用されますが、ディスク上のジャーナルにはローテーションまで元の画像が残ります。
+
+新規セッションで省略すると無制限です。再開時に省略しても、既存の上限は解除されません。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    maxImagesRetained: 10,
+));
+
+Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    maxImagesRetained: 5,
+));
+
+// 配列形式でも指定可能
+Copilot::run(prompt: '画像を説明してください', config: ['maxImagesRetained' => 10]);
+```
+
 ## 高度なセッションオプション
 
 組み込みの`ask_user`ツールでは構造化エリシテーション形式を使用できます。また、CAPI tierを指定してモデルの自動選択を調整できます。Copilot Fusionを使う場合は`fusionTier`で tier（`standard` / `high` / `max`）を指定します（`autoTier`とは併用できません）。
