@@ -47,8 +47,10 @@ describe('pending permission request core types', function () {
         'not run with unknown reason' => [['status' => 'not-run', 'reason' => 'future-reason']],
         'excluded with unknown reason' => [['status' => 'excluded', 'reason' => 'future-reason']],
         'completed with rationale' => [['status' => 'completed', 'recommendation' => 'approve', 'rationale' => 'Read only']],
+        'completed with empty rationale' => [['status' => 'completed', 'recommendation' => 'approve', 'rationale' => '']],
         'completed without rationale' => [['status' => 'completed', 'recommendation' => 'requireApproval']],
         'failed with message' => [['status' => 'failed', 'reason' => 'future-reason', 'message' => 'Details']],
+        'failed with empty message' => [['status' => 'failed', 'reason' => 'timeout', 'message' => '']],
         'failed without message' => [['status' => 'failed', 'reason' => 'timeout']],
     ]);
 
@@ -71,6 +73,12 @@ describe('pending permission request core types', function () {
         $data = ['requestId' => 'req-1', 'request' => []];
 
         expect(PendingPermissionRequest::fromArray($data)->toArray())->toBe($data)
+            ->and(PendingPermissionRequest::fromArray([
+                ...$data,
+                'assistedApprovalAssessment' => null,
+                'commandSummary' => null,
+                'recoveryEpisodeId' => null,
+            ])->toArray())->toBe($data)
             ->and((new PendingPermissionRequest('req-1', []))->toArray())->toBe($data);
     });
 
