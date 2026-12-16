@@ -26,8 +26,9 @@ readonly class InstalledPluginInfo extends PluginInfo
         public ?string $iconUrl = null,
         public ?string $id = null,
         public ?string $rootPath = null,
+        ?string $displayName = null,
     ) {
-        parent::__construct($name, $marketplace, $enabled, $version);
+        parent::__construct($name, $marketplace, $enabled, $version, $displayName);
     }
 
     public static function fromArray(array $data): self
@@ -45,6 +46,7 @@ readonly class InstalledPluginInfo extends PluginInfo
             iconUrl: $data['iconUrl'] ?? null,
             id: $data['id'] ?? null,
             rootPath: $data['rootPath'] ?? null,
+            displayName: $data['displayName'] ?? null,
         );
     }
 

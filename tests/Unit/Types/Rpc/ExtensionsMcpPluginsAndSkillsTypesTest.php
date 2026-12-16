@@ -19,6 +19,7 @@ use Revolution\Copilot\Types\Rpc\ExtensionList;
 use Revolution\Copilot\Types\Rpc\ExtensionsDisableRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionsEnableRequest;
 use Revolution\Copilot\Types\Rpc\InstalledPlugin;
+use Revolution\Copilot\Types\Rpc\InstalledPluginInfo;
 use Revolution\Copilot\Types\Rpc\LocalSkillDefinition;
 use Revolution\Copilot\Types\Rpc\McpDisableRequest;
 use Revolution\Copilot\Types\Rpc\McpEnableRequest;
@@ -431,12 +432,15 @@ describe('PluginInfo', function () {
             'marketplace' => 'npm',
             'enabled' => true,
             'version' => '8.0.0',
+            'displayName' => 'ESLint',
         ]);
 
         expect($info->name)->toBe('eslint')
             ->and($info->marketplace)->toBe('npm')
             ->and($info->enabled)->toBeTrue()
-            ->and($info->version)->toBe('8.0.0');
+            ->and($info->version)->toBe('8.0.0')
+            ->and($info->displayName)->toBe('ESLint')
+            ->and($info->toArray()['displayName'])->toBe('ESLint');
     });
 
     it('can be created from array without version', function () {
@@ -446,17 +450,20 @@ describe('PluginInfo', function () {
             'enabled' => false,
         ]);
 
-        expect($info->version)->toBeNull();
+        expect($info->version)->toBeNull()
+            ->and($info->displayName)->toBeNull()
+            ->and($info->toArray())->not->toHaveKey('displayName');
     });
 
     it('can convert to array', function () {
-        $info = new PluginInfo(name: 'eslint', marketplace: 'npm', enabled: true, version: '8.0.0');
+        $info = new PluginInfo(name: 'eslint', marketplace: 'npm', enabled: true, version: '8.0.0', displayName: 'ESLint');
 
         expect($info->toArray())->toBe([
             'name' => 'eslint',
             'marketplace' => 'npm',
             'enabled' => true,
             'version' => '8.0.0',
+            'displayName' => 'ESLint',
         ]);
     });
 
@@ -674,18 +681,24 @@ describe('PluginList', function () {
                     'marketplace' => 'npm',
                     'enabled' => true,
                     'version' => '8.0.0',
+                    'displayName' => 'ESLint',
                     'id' => 'opaque-plugin-id',
                     'rootPath' => '/plugins/eslint',
                 ],
             ],
         ]);
 
+        $roundTrip = PluginList::fromArray($result->toArray());
+
         expect($result->plugins)->toHaveCount(1)
-            ->and($result->plugins[0])->toBeInstanceOf(PluginInfo::class)
+            ->and($result->plugins[0])->toBeInstanceOf(InstalledPluginInfo::class)
             ->and($result->plugins[0]->name)->toBe('eslint')
+            ->and($result->plugins[0]->displayName)->toBe('ESLint')
+            ->and($roundTrip->plugins[0]->displayName)->toBe('ESLint')
             ->and($result->plugins[0]->id)->toBe('opaque-plugin-id')
             ->and($result->plugins[0]->rootPath)->toBe('/plugins/eslint')
             ->and($result->toArray()['plugins'][0])->toMatchArray([
+                'displayName' => 'ESLint',
                 'id' => 'opaque-plugin-id',
                 'rootPath' => '/plugins/eslint',
             ]);

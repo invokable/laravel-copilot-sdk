@@ -19,12 +19,14 @@ readonly class PluginInfo implements Arrayable
      * @param  string  $marketplace  Marketplace the plugin came from
      * @param  bool  $enabled  Whether the plugin is currently enabled
      * @param  ?string  $version  Installed version
+     * @param  ?string  $displayName  Optional display name from the plugin manifest. The runtime host reads this value; clients must not read the plugin's local files.
      */
     public function __construct(
         public string $name,
         public string $marketplace,
         public bool $enabled,
         public ?string $version = null,
+        public ?string $displayName = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -34,6 +36,7 @@ readonly class PluginInfo implements Arrayable
             marketplace: Arr::string($data, 'marketplace'),
             enabled: Arr::boolean($data, 'enabled'),
             version: $data['version'] ?? null,
+            displayName: $data['displayName'] ?? null,
         );
     }
 
@@ -44,6 +47,7 @@ readonly class PluginInfo implements Arrayable
             'marketplace' => $this->marketplace,
             'enabled' => $this->enabled,
             'version' => $this->version,
+            'displayName' => $this->displayName,
         ], fn ($v) => $v !== null);
     }
 }

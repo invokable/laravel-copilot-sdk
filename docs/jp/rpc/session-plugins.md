@@ -6,7 +6,8 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 ```php
 // plugins (experimental: プラグインの一覧)
-$session->rpc()->plugins()->list();
+$pluginList = $session->rpc()->plugins()->list();
+// $pluginList->plugins[0]->displayName はマニフェスト由来の表示名（取得できない場合は null）
 // 同名の直接インストールを指定する場合、list() の directSourceId を names に渡す
 $session->rpc()->plugins()->enable(['names' => ['opaque-direct-source-id']]);
 $session->rpc()->plugins()->disable(['names' => ['opaque-direct-source-id']]);
