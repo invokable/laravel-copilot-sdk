@@ -11,6 +11,7 @@ use Revolution\Copilot\Support\PermissionDecision;
 use Revolution\Copilot\Types\Hooks\PreToolUseHookOutput;
 use Revolution\Copilot\Types\ModelInfo;
 use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\Rpc\DecisionModelInfo;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\SessionHooks;
@@ -230,6 +231,25 @@ Artisan::command('copilot:models', function () {
         headers: ['ID', 'Display Name', 'Max Context Tokens', 'Vision Support', 'Supports Reasoning Effort', 'Supports Structured Outputs'],
         rows: $models,
     );
+
+    $decisionModels = collect(Copilot::client()->listDecisionModels())
+        ->map(function (DecisionModelInfo $model) {
+            return [
+                'id' => $model->id,
+                'name' => $model->name,
+                'isDefault' => $model->isDefault ? 'Yes' : 'No',
+                'limits' => json_encode($model->limits),
+                'supportsRefusals' => $model->supportsRefusals ? 'Yes' : 'No',
+            ];
+        })->toArray();
+
+    if (! empty($decisionModels)) {
+        info('Decision models:');
+        table(
+            headers: ['ID', 'Display Name', 'Default', 'Limits', 'Supports Refusals'],
+            rows: $decisionModels,
+        );
+    }
 })->purpose('List available Copilot models');
 
 // vendor/bin/testbench copilot:mcp
