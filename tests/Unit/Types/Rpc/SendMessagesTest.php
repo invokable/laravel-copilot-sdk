@@ -37,7 +37,10 @@ describe('SendMessageItem', function () {
     it('converts to array excluding nulls', function () {
         $item = new SendMessageItem(prompt: 'Hi');
 
-        expect($item->toArray())->toBe(['prompt' => 'Hi']);
+        expect($item->toArray())->toBe(['prompt' => 'Hi'])
+            ->and(SendMessageItem::fromArray(['prompt' => 'Hi'])->toArray())->toBe(['prompt' => 'Hi'])
+            ->and(SendMessageItem::fromArray(['prompt' => 'Hi', 'role' => null, 'lifetime' => null])->toArray())
+            ->toBe(['prompt' => 'Hi']);
     });
 
     it('round trips roles and lifetimes with existing fields', function (SendMessageRole $role, SendMessageLifetime $lifetime) {

@@ -76,7 +76,7 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 ## ライフサイクル・リモート・ホスト連携
 
-`sendMessages()`は複数メッセージを1ターンで実行し、`suspend()`・`shutdown()`でセッションを停止します。`interruptMainTurn()`はメインターン、`cancelAllBackgroundAgents()`はバックグラウンドエージェントを個別に制御します。`remote()`と`visibility()`はリモート公開・共有状態、`sandbox()`はセッションのサンドボックス、`managedSettings()`はセッションスコープの管理設定、`contentExclusion()`はパス判定、`metadata()`はクライアント所有メタデータ、`canvas()`はCanvas連携を扱います。
+`sendMessages()`は複数メッセージを1ターンで実行し、対応するホストからの`system` / `developer`指示やターン限りの指示も扱います（experimental）。使用条件と使用例は [キュー・スケジュール・タスク](session-queue-tasks.md#複数メッセージの送信experimental) を参照してください。`suspend()`・`shutdown()`でセッションを停止します。`interruptMainTurn()`はメインターン、`cancelAllBackgroundAgents()`はバックグラウンドエージェントを個別に制御します。`remote()`と`visibility()`はリモート公開・共有状態、`sandbox()`はセッションのサンドボックス、`managedSettings()`はセッションスコープの管理設定、`contentExclusion()`はパス判定、`metadata()`はクライアント所有メタデータ、`canvas()`はCanvas連携を扱います。
 
 `remote()->getFrontendUrl()`は Mission Control のタスク URL を取得します。アタッチがない場合は結果の `frontendUrl` が `null` になります。使用例は [リモート・サンドボックス](session-remote.md) を参照してください。
 
