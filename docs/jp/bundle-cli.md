@@ -19,17 +19,19 @@ Laravelプロジェクトには`package.json`があり、本番サーバーに�
 npm install @github/copilot
 ```
 
-インストール後、以下のパスでCopilot CLIを直接実行できます。
+インストール後、`npm-loader.js`を直接実行できます。
 
 ```shell
-node node_modules/@github/copilot/npm-loader.js --version
+node_modules/@github/copilot/npm-loader.js --version
 ```
 
-Copilot CLI 1.0.64以降は`index.js`はプラットフォームごとのパッケージにのみ含まれているので`index.js`を使う場合は環境に合わせて使用してください。
+プラットフォームごとのパッケージには`index.js`はなく、Copilot CLIの実行ファイルそのものが含まれています。直接実行する場合は環境に合わせたパッケージ名になります（Linux x64の例）。
 
 ```shell
-node node_modules/@github/copilot-linux-x64/index.js --version
+node_modules/@github/copilot-linux-x64/copilot --version
 ```
+
+Mac（Apple Silicon）なら`@github/copilot-darwin-arm64`のように、パッケージ名はプラットフォームごとに異なります。`COPILOT_CLI_PATH`にはプラットフォームに依存しない`npm-loader.js`のパスを指定するのが確実です。
 
 ### 2. .envの設定
 
@@ -64,6 +66,10 @@ npm install --omit=dev
 | CLIのバージョンを厳密に管理できる | `node_modules`のサイズが増加する |
 | `package.json`でバージョンを固定できる | CLIの更新は手動で行う必要がある |
 | チーム全員が同じバージョンを使える | Node.js実行環境が必要 |
+
+## in-process実行について
+
+他言語の公式SDKには、Copilotランタイムをアプリケーションのプロセス内で動かす[in-process実行](https://github.com/microsoft/copilot-sdk/blob/main/docs/setup/in-process-runtime.md)がありますが、Laravel版では導入する予定は一切ありません。Laravel版は常にCopilot CLIを別プロセスで起動して接続する方式のみです。そのため、このページのようにCLIの実行ファイルをプロジェクトに含めるか、デプロイ時に別途インストールする必要があります。
 
 ## 認証
 
