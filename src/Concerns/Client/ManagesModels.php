@@ -8,6 +8,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Revolution\Copilot\Exceptions\JsonRpcException;
 use Revolution\Copilot\Types\ModelInfo;
+use Revolution\Copilot\Types\Rpc\DecisionModelInfo;
 
 use function Illuminate\Support\defer;
 
@@ -82,6 +83,32 @@ trait ManagesModels
         return array_map(
             fn (array $model) => ModelInfo::fromArray($model),
             $modelsData,
+        );
+    }
+
+    /**
+     * List available decision models.
+     *
+     * This always queries the runtime, even when a custom listModelsUsing()
+     * handler is set. The method can also be called from within that handler.
+     * Starts the client if needed.
+     *
+     * @return array<DecisionModelInfo>
+     *
+     * @throws \Throwable
+     *
+     * @experimental
+     */
+    public function listDecisionModels(): array
+    {
+        $this->start();
+        $this->ensureConnected();
+
+        $response = $this->rpcClient->request('models.list');
+
+        return array_map(
+            fn (array $model) => DecisionModelInfo::fromArray($model),
+            $response['decisionModels'] ?? [],
         );
     }
 }

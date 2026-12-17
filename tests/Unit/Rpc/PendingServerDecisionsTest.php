@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Enums\DecisionErrorKind;
+use Revolution\Copilot\Exceptions\DecisionError;
+use Revolution\Copilot\Exceptions\JsonRpcException;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingServerDecisions;
 use Revolution\Copilot\Types\Rpc\DecisionContext;
@@ -92,5 +95,106 @@ describe('PendingServerDecisions', function () {
         expect($result->answers[0]->kind)->toBe('choice')
             ->and($result->answers[0]->value)->toBe('platform')
             ->and($result->answers[0]->tied)->toBeFalse();
+    });
+
+    it('converts decision JSON-RPC errors and preserves the original exception', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $original = new JsonRpcException(-32001, 'No usable model', [
+            'kind' => 'noModel',
+            'statusCode' => 503,
+            'retryAfterMs' => 250,
+            'violations' => [[
+                'path' => 'questions',
+                'rule' => 'maxQuestions',
+                'actual' => 11,
+                'limit' => 10,
+            ]],
+        ]);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('decisions.ask', Mockery::type('array'))
+            ->andThrow($original);
+
+        try {
+            (new PendingServerDecisions($client))->ask([
+                'context' => ['kind' => 'text', 'text' => 'Context'],
+                'questions' => [],
+            ]);
+            test()->fail('Expected DecisionError to be thrown.');
+        } catch (DecisionError $exception) {
+            expect($exception->kind)->toBe(DecisionErrorKind::NoModel)
+                ->and($exception->data->statusCode)->toBe(503)
+                ->and($exception->data->violations[0]->rule)->toBe('maxQuestions')
+                ->and($exception->code)->toBe(-32001)
+                ->and($exception->getPrevious())->toBe($original);
+        }
+    });
+
+    it('converts errors with unknown kinds and malformed optional data', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->andThrow(new JsonRpcException(-32002, 'Future decision error', [
+                'kind' => 'futureDecisionError',
+                'statusCode' => 'not-a-number',
+                'retryAfterMs' => ['invalid'],
+                'violations' => [
+                    'invalid-entry',
+                    ['path' => 42, 'rule' => 'invalid-path'],
+                    ['path' => 'questions', 'rule' => 'futureRule', 'actual' => 'unknown'],
+                ],
+            ]));
+
+        try {
+            (new PendingServerDecisions($client))->ask([
+                'context' => ['kind' => 'text', 'text' => 'Context'],
+                'questions' => [],
+            ]);
+            test()->fail('Expected DecisionError to be thrown.');
+        } catch (DecisionError $exception) {
+            expect($exception->kind)->toBe('futureDecisionError')
+                ->and($exception->data->toArray())->toBe([
+                    'kind' => 'futureDecisionError',
+                    'violations' => [[
+                        'path' => 'questions',
+                        'rule' => 'futureRule',
+                    ]],
+                ]);
+        }
+    });
+
+    it('passes through JSON-RPC errors unless data has a string kind', function (mixed $data) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $original = new JsonRpcException(-32003, 'Unrelated JSON-RPC failure', $data);
+        $client->shouldReceive('request')
+            ->once()
+            ->andThrow($original);
+
+        try {
+            (new PendingServerDecisions($client))->ask([
+                'context' => ['kind' => 'text', 'text' => 'Context'],
+                'questions' => [],
+            ]);
+            test()->fail('Expected JsonRpcException to be thrown.');
+        } catch (JsonRpcException $exception) {
+            expect($exception)->toBe($original);
+        }
+    })->with([
+        'non-array data' => 'not-an-array',
+        'missing kind' => [['statusCode' => 400]],
+        'non-string kind' => [['kind' => 42]],
+    ]);
+
+    it('passes through non-JSON-RPC errors', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $original = new RuntimeException('Unexpected failure');
+        $client->shouldReceive('request')
+            ->once()
+            ->andThrow($original);
+
+        expect(fn () => (new PendingServerDecisions($client))->ask([
+            'context' => ['kind' => 'text', 'text' => 'Context'],
+            'questions' => [],
+        ]))->toThrow(RuntimeException::class, 'Unexpected failure');
     });
 });
