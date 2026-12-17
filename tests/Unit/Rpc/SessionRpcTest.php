@@ -36,6 +36,8 @@ use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Transport\StdioTransport;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnRequest;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnResult;
+use Revolution\Copilot\Types\Rpc\SessionEscalateRequest;
+use Revolution\Copilot\Types\Rpc\SessionEscalateResult;
 use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
 
 describe('SessionRpc', function () {
@@ -272,6 +274,29 @@ describe('SessionRpc', function () {
         expect($result)->toBeInstanceOf(InterruptMainTurnResult::class)
             ->and($result->interrupted)->toBeTrue();
     });
+
+    it('escalates with typed, array, or omitted parameters', function (mixed $params, array $expected) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $response = [
+            'fromModel' => 'auto',
+            'target' => ['modelId' => 'stronger-model'],
+        ];
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.escalate', $expected)
+            ->andReturn($response);
+
+        $rpc = new SessionRpc($client, 'test-session');
+        $result = $params === null ? $rpc->escalate() : $rpc->escalate($params);
+
+        expect($result)->toBeInstanceOf(SessionEscalateResult::class)
+            ->and($result->target->modelId)->toBe('stronger-model')
+            ->and($result->toArray())->toBe($response);
+    })->with([
+        [new SessionEscalateRequest(userMessage: 'Try again'), ['userMessage' => 'Try again', 'sessionId' => 'test-session']],
+        [['userMessage' => 'Help', 'sessionId' => 'other-session'], ['userMessage' => 'Help', 'sessionId' => 'test-session']],
+        [null, ['sessionId' => 'test-session']],
+    ]);
 
     it('cancels all background agents and returns the cancellation count', function () {
         $client = Mockery::mock(JsonRpcClient::class);
