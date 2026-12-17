@@ -4,6 +4,32 @@
 
 RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してください。
 
+## 複数メッセージの送信（experimental）
+
+`sendMessages()`はメッセージを順番に追加して1ターンを実行します。`role`の既定値は`user`、`lifetime`の既定値は履歴に残る`session`です。
+`system` / `developer`は対応する BYOK ルートでセッションを所有する in-process SDK ホストのみが送信でき、空白でない`prompt`だけを使います。ユーザープロンプトフックを迂回し、他のメッセージオプションは無視されます。ホスト指示を含むバッチには user メッセージが必要で、`immediate`配信は使えません。
+
+`lifetime: turn`は`system` / `developer`のみで使用でき、そのバッチが開始したターンのモデルリクエストに適用され、ターン終了時に削除されます。セッションイベント・履歴・再開セッションには記録されず、後続ターンやサブエージェントには渡りません。Mission Control のリモートセッションでは`sendMessages()`を使用できません。
+
+```php
+use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessageRole;
+use Revolution\Copilot\Types\Rpc\SendMessageItem;
+use Revolution\Copilot\Types\Rpc\SendMessagesRequest;
+
+$result = $session->rpc()->sendMessages(new SendMessagesRequest(messages: [
+    new SendMessageItem(
+        prompt: 'Answer concisely for this turn.',
+        role: SendMessageRole::Developer,
+        lifetime: SendMessageLifetime::Turn,
+    ),
+    new SendMessageItem(prompt: 'Explain the changes.'),
+]));
+// $result->messageIds - 追加されたメッセージの ID
+```
+
+## キュー・スケジュール・タスク
+
 ```php
 // queue: キューに積まれたユーザー向け項目の確認・管理
 $pending = $session->rpc()->queue()->pendingItems();
