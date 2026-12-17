@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessageRole;
 use Revolution\Copilot\Types\Rpc\JsonSchemaResponseFormat;
 use Revolution\Copilot\Types\Rpc\ResponseFormat;
 use Revolution\Copilot\Types\Rpc\SendMessageItem;
@@ -15,7 +17,9 @@ describe('SendMessageItem', function () {
         expect($item->prompt)->toBe('Hello')
             ->and($item->displayPrompt)->toBeNull()
             ->and($item->attachments)->toBeNull()
-            ->and($item->requiredTool)->toBeNull();
+            ->and($item->requiredTool)->toBeNull()
+            ->and($item->role)->toBeNull()
+            ->and($item->lifetime)->toBeNull();
     });
 
     it('can be created from array', function () {
@@ -34,6 +38,43 @@ describe('SendMessageItem', function () {
         $item = new SendMessageItem(prompt: 'Hi');
 
         expect($item->toArray())->toBe(['prompt' => 'Hi']);
+    });
+
+    it('round trips roles and lifetimes with existing fields', function (SendMessageRole $role, SendMessageLifetime $lifetime) {
+        $data = [
+            'prompt' => 'Instructions',
+            'displayPrompt' => 'Display',
+            'attachments' => [['type' => 'file', 'path' => '/tmp/example']],
+            'requiredTool' => 'tool',
+            'role' => $role->value,
+            'lifetime' => $lifetime->value,
+        ];
+        $item = SendMessageItem::fromArray($data);
+
+        expect($item->role)->toBe($role)
+            ->and($item->lifetime)->toBe($lifetime)
+            ->and($item->toArray())->toBe($data);
+    })->with([
+        [SendMessageRole::User, SendMessageLifetime::Session],
+        [SendMessageRole::System, SendMessageLifetime::Turn],
+        [SendMessageRole::Developer, SendMessageLifetime::Turn],
+    ]);
+
+    it('preserves unknown role and lifetime strings', function () {
+        $data = ['prompt' => 'Hi', 'role' => 'future-role', 'lifetime' => 'future-lifetime'];
+        $item = SendMessageItem::fromArray($data);
+
+        expect($item->role)->toBe('future-role')
+            ->and($item->lifetime)->toBe('future-lifetime')
+            ->and($item->toArray())->toBe($data);
+    });
+
+    it('preserves existing positional arguments', function () {
+        $item = new SendMessageItem('Hi', 'Display', [], 'tool');
+
+        expect($item->toArray())->toBe([
+            'prompt' => 'Hi', 'displayPrompt' => 'Display', 'attachments' => [], 'requiredTool' => 'tool',
+        ]);
     });
 });
 

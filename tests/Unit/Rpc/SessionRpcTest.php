@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessageRole;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingAgent;
 use Revolution\Copilot\Rpc\PendingAutopilotObjective;
@@ -36,6 +38,8 @@ use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Transport\StdioTransport;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnRequest;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnResult;
+use Revolution\Copilot\Types\Rpc\SendMessageItem;
+use Revolution\Copilot\Types\Rpc\SendMessagesRequest;
 use Revolution\Copilot\Types\Rpc\SessionEscalateRequest;
 use Revolution\Copilot\Types\Rpc\SessionEscalateResult;
 use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
@@ -274,6 +278,33 @@ describe('SessionRpc', function () {
         expect($result)->toBeInstanceOf(InterruptMainTurnResult::class)
             ->and($result->interrupted)->toBeTrue();
     });
+
+    it('sends message roles and lifetimes with typed or array requests', function (SendMessagesRequest|array $params) {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.sendMessages', [
+                'messages' => [
+                    ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn'],
+                    ['prompt' => 'Hello'],
+                ],
+                'sessionId' => 'test-session',
+            ])
+            ->andReturn(['messageIds' => ['one', 'two']]);
+
+        $result = (new SessionRpc($client, 'test-session'))->sendMessages($params);
+
+        expect($result->messageIds)->toBe(['one', 'two']);
+    })->with([
+        [new SendMessagesRequest(messages: [
+            new SendMessageItem(prompt: 'Instruction', role: SendMessageRole::Developer, lifetime: SendMessageLifetime::Turn),
+            new SendMessageItem(prompt: 'Hello'),
+        ])],
+        [['messages' => [
+            ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn'],
+            ['prompt' => 'Hello'],
+        ]]],
+    ]);
 
     it('escalates with typed, array, or omitted parameters', function (mixed $params, array $expected) {
         $client = Mockery::mock(JsonRpcClient::class);
