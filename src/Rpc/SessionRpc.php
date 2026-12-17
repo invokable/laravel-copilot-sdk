@@ -9,6 +9,8 @@ use Revolution\Copilot\Types\Rpc\InterruptMainTurnRequest;
 use Revolution\Copilot\Types\Rpc\InterruptMainTurnResult;
 use Revolution\Copilot\Types\Rpc\SendMessagesRequest;
 use Revolution\Copilot\Types\Rpc\SendMessagesResult;
+use Revolution\Copilot\Types\Rpc\SessionEscalateRequest;
+use Revolution\Copilot\Types\Rpc\SessionEscalateResult;
 use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
 use Revolution\Copilot\Types\Rpc\ShutdownRequest;
 
@@ -607,6 +609,23 @@ class SessionRpc
 
         return InterruptMainTurnResult::fromArray(
             $this->client->request('session.interruptMainTurn', $paramsArray),
+        );
+    }
+
+    /**
+     * Escalate the current or most recent Auto/Fusion turn and dispatch a handoff.
+     *
+     * @experimental This API is experimental and may change or be removed.
+     */
+    public function escalate(SessionEscalateRequest|array $params = []): SessionEscalateResult
+    {
+        $paramsArray = $params instanceof SessionEscalateRequest
+            ? $params->toArray()
+            : SessionEscalateRequest::fromArray($params)->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return SessionEscalateResult::fromArray(
+            $this->client->request('session.escalate', $paramsArray),
         );
     }
 
