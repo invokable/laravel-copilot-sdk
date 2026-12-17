@@ -14,6 +14,7 @@ The available models may change depending on Copilot CLI updates and your organi
  │ claude-opus-5.5    │ Claude Opus 5.5    │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-haiku-5.5   │ Claude Haiku 5.5   │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ claude-haiku-4.5   │ Claude Haiku 4.5   │ 144000             │ Yes            │ No                        │ No                          │
+ │ gpt-6.3-astra      │ GPT-6.3 Astra      │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  │ gpt-6.2-sol        │ GPT-6.2 Sol        │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  │ gpt-6.2-astra      │ GPT-6.2 Astra      │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  │ gpt-6.1-sol        │ GPT-6.1 Sol        │ 1050000            │ Yes            │ Yes                       │ Yes                         │
@@ -31,8 +32,16 @@ The available models may change depending on Copilot CLI updates and your organi
  │ gemini-4-hydrogen  │ Gemini 4 Hydrogen  │ 1048576            │ Yes            │ Yes                       │ No                          │
  │ gemini-4-carbon    │ Gemini 4 Carbon    │ 1000000            │ Yes            │ Yes                       │ No                          │
  │ grok-4.7           │ Grok 4.7           │ 500000             │ Yes            │ Yes                       │ Yes                         │
- │ kimi-k3            │ Kimi K3            │ 1048576            │ Yes            │ Yes                       │ Yes                         │
- │ gpt-6.3-astra      │ GPT-6.3 Astra      │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  │ kimi-k3.1-pro      │ Kimi K3.1 Pro      │ 1048576            │ Yes            │ Yes                       │ Yes                         │
+ │ kimi-k3            │ Kimi K3            │ 1048576            │ Yes            │ Yes                       │ Yes                         │
  └────────────────────┴────────────────────┴────────────────────┴────────────────┴───────────────────────────┴─────────────────────────────┘
+
+ Decision models:
+
+ ┌────────────────────────┬────────────────────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬───────────────────┐
+ │ ID                     │ Display Name           │ Default │ Limits                                                                                                                                                       │ Supports Refusals │
+ ├────────────────────────┼────────────────────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼───────────────────┤
+ │ gpt-6-luna-decisions   │ GPT-6 Luna Decisions   │ Yes     │ {"maxQuestions":32,"minOptions":2,"maxOptions":10,"minLevels":2,"maxLevels":10,"maxRequestBytes":262144,"maxJsonDepth":32}                                   │ Yes               │
+ │ microsoft-decision-1-1 │ Microsoft-Decision-1.1 │ No      │ {"maxQuestions":32,"minOptions":2,"maxOptions":10,"minLevels":2,"maxLevels":10,"maxRequestBytes":262144,"maxJsonDepth":32,"contextPlusQuestionTokens":32768} │ No                │
+ └────────────────────────┴────────────────────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───────────────────┘
 ```
