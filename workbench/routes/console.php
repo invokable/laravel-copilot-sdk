@@ -243,7 +243,7 @@ Artisan::command('copilot:models', function () {
             ];
         })->toArray();
 
-    if ($decisionModels !== []) {
+    if (! empty($decisionModels)) {
         info('Decision models:');
         table(
             headers: ['ID', 'Display Name', 'Default', 'Limits', 'Supports Refusals'],
