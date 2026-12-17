@@ -10,6 +10,8 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 `model()`で現在のモデル確認や切り替え、reasoning effort・Auto tier・許可モデルの設定、キャッシュ済みモデル選択ポリシーの取得を行えます。`model()->setServiceTier()`はモデルを変えずにサービスティアを設定します（experimental）。`mode()`はモード、`name()`はセッション名、`plan()`はプラン本文とSQLite todoの読み書きを扱います。
 
+`escalate()`は現在または直近のAuto/Fusionターンをより強いモデル／プランへ引き継ぎます（experimental）。
+
 ## ワークスペース・インストラクション・LSP
 
 `workspaces()`はファイルの一覧・読み取り・書き込み・移動・削除やディレクトリ操作を提供します。`index()->request()`はセッションのリポジトリのインデックスを明示的に依頼します（experimental）。`instructions()`でインストラクションの取得・再読み込み・探索、`lsp()`で言語サーバー設定の初期化・一覧取得・起動・停止・診断・有効状態の切り替えを行えます。

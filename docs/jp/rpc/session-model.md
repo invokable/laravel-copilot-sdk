@@ -10,6 +10,8 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 `model()->setServiceTier()`は、選択中のモデルを変えずにサービスティアを設定する実験的RPCです。設定は次のモデルリクエストから適用され、現在のターンのツール継続やリトライ、モデル切替、セッション再開をまたいで保持されます。`flex`は解決されたモデルの`supportedServiceTiers`に`flex`が含まれる場合のみ適用され、それ以外やcompaction・タイトル生成などの補助リクエストでは標準ティアが使われます。`timeoutSeconds`はflex容量が利用できない間の再試行の最大秒数で、省略時は300秒、標準ティアでは無視されます。flexのターンは`sendAndWait`のデフォルトの待機時間を超えることがあるため、必要に応じて待機時間を延ばすか`session.idle`を待ってください。
 
+`escalate()`は現在または直近のAuto/Fusionターンをより強い事前発行済みモデル／プランへ引き継ぐ実験的RPCです。実行中のターンは中断され、引き継ぎターンがディスパッチされます。`userMessage`で任意のガイダンスを追加できます。結果の`target`は単一モデルの場合、`pattern`や`steps`を含まないことがあります。
+
 ```php
 // model
 $session->rpc()->model()->getCurrent();
@@ -74,6 +76,14 @@ $session->rpc()->model()->switchFusionTier(new ModelSwitchFusionTierRequest(fusi
 // ホスト側でセッションのモデル許可リストを設定・解除する（experimental）
 $session->rpc()->model()->setAllowedModels(new ModelSetAllowedModelsRequest(allowedModels: ['gpt-5']));
 $session->rpc()->model()->setAllowedModels(new ModelSetAllowedModelsRequest(allowedModels: null)); // 制限を解除
+
+// Auto/Fusionターンのエスカレーション（experimental）
+$result = $session->rpc()->escalate(['userMessage' => '別の方法で修正してください']);
+// 引数なし、または new SessionEscalateRequest(userMessage: '...') も指定可能
+$result->fromModel;
+$result->target->modelId;
+$result->target->steps; // Fusionプランのステップ、単一モデルではnullの場合あり
+$result->messageId; // 新しいターンのメッセージID（省略される場合あり）
 
 // setModel()ヘルパーでも同様にreasoningEffortやmodelCapabilitiesを指定可能
 $session->setModel('claude-opus-4.7', ReasoningEffort::HIGH);
