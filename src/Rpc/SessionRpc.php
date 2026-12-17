@@ -83,6 +83,16 @@ class SessionRpc
     }
 
     /**
+     * Repository index RPC operations.
+     *
+     * @experimental This API group is experimental and may change or be removed.
+     */
+    public function index(): PendingIndex
+    {
+        return new PendingIndex($this->client, $this->sessionId);
+    }
+
+    /**
      * Autopilot objective RPC operations.
      *
      * @experimental This API group is experimental and may change or be removed.

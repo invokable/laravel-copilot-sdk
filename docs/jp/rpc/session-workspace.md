@@ -4,6 +4,20 @@
 
 RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してください。
 
+## リポジトリのインデックス
+
+`index()->request()`はユーザーの明示的な操作として、セッションのリポジトリをコード検索用にインデックスするようフォージ（GitHub / GHE.com）に依頼します（experimental）。コード検索のミス時に発火する自動リモートインデックスとは独立しています。既にインデックス済み、またはインデックス中の場合は新たな依頼は行いません。
+
+```php
+use Revolution\Copilot\Enums\IndexKind;
+use Revolution\Copilot\Types\Rpc\SessionIndexRequestRequest;
+
+// index (experimental)
+$result = $session->rpc()->index()->request(new SessionIndexRequestRequest(index: IndexKind::Remote));
+// $result->outcome - queued、alreadyIndexed、notIndexable、refused、unavailable、noRepository
+// $result->repository - owner/name 形式。対象リポジトリがない場合は null
+```
+
 ```php
 // workspaces
 $session->rpc()->workspaces()->getWorkspace();
