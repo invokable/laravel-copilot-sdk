@@ -12,6 +12,7 @@ use Revolution\Copilot\Types\GetAuthStatusResponse;
 use Revolution\Copilot\Types\GetStatusResponse;
 use Revolution\Copilot\Types\ModelInfo;
 use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\Rpc\DecisionModelInfo;
 use Revolution\Copilot\Types\Rpc\HostGitHubEnvironmentOptions;
 use Revolution\Copilot\Types\Rpc\HostLocalServerOptions;
 use Revolution\Copilot\Types\SessionConfig;
@@ -113,6 +114,20 @@ interface CopilotClient
      * @throws JsonRpcException
      */
     public function listModels(): array;
+
+    /**
+     * List available decision models.
+     *
+     * Always queries the runtime, including when a custom listModelsUsing()
+     * handler is set. Starts the client if needed.
+     *
+     * @return array<DecisionModelInfo>
+     *
+     * @throws Throwable
+     *
+     * @experimental
+     */
+    public function listDecisionModels(): array;
 
     /**
      * List all available sessions.

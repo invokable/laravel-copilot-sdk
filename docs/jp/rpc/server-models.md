@@ -68,6 +68,38 @@ $signedOut = Copilot::client()->rpc()->account()->logoutCurrent();
 Copilot::client()->rpc()->tools()->largeOutput()->cleanup();
 ```
 
+## Decision models（experimental）
+
+`listDecisionModels()`は`DecisionModelInfo`の配列を返します。decision modelは会話セッション用ではなく、通常の`listModels()`には含まれません。機能が無効な場合や利用可能なモデルがない場合は空配列です。`listModelsUsing()`のカスタムハンドラーを設定していても、decision model一覧はランタイムから取得します。
+
+```php
+use Revolution\Copilot\Enums\DecisionErrorKind;
+use Revolution\Copilot\Exceptions\DecisionError;
+use Revolution\Copilot\Facades\Copilot;
+
+// decision models
+$models = Copilot::client()->listDecisionModels();
+
+try {
+    $result = Copilot::client()->rpc()->decisions()->ask([
+        'context' => ['kind' => 'text', 'text' => 'The service is failing.'],
+        'questions' => [[
+            'kind' => 'boolean',
+            'name' => 'isUrgent',
+            'instructions' => 'Is this urgent?',
+        ]],
+    ]);
+    $answers = $result->answers;
+} catch (DecisionError $error) {
+    if ($error->kind === DecisionErrorKind::RateLimited) {
+        $retryAfterMs = $error->data->retryAfterMs;
+    }
+    // 元のJSON-RPCエラーは$error->getPrevious()
+}
+```
+
+`DecisionError`の`kind`は既知の`DecisionErrorKind`または未知の文字列です。`data`には必要に応じて`violations`、`statusCode`、`retryAfterMs`が含まれます。変換対象でないエラーはそのまま送出されます。
+
 ## 対話型ログイン（experimental）
 
 `account()->authenticate()`は接続所有の認証フローです。`begin()`はプロバイダーに接続せず、アカウントも選択しません。`advance()`で返されたstepを処理して進め、完了するとアカウントが保存されますが、有効化や既定設定はされません。
