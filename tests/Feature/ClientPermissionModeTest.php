@@ -17,6 +17,54 @@ beforeEach(function () {
 });
 
 describe('Client permissionMode', function () {
+    it('only forwards parkOnAutopilotBlock when true on create and resume', function () {
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with('session.create', Mockery::on(fn (array $params) => ($params['permissions']['parkOnAutopilotBlock'] ?? null) === true))
+            ->once()
+            ->andReturn(['sessionId' => 'created-true']);
+        $rpc->shouldReceive('request')
+            ->with('session.resume', Mockery::on(fn (array $params) => ($params['permissions']['parkOnAutopilotBlock'] ?? null) === true))
+            ->once()
+            ->andReturn(['sessionId' => 'resumed-true']);
+        $rpc->shouldReceive('request')
+            ->with('session.create', Mockery::on(fn (array $params) => ! array_key_exists('permissions', $params)))
+            ->twice()
+            ->andReturn(['sessionId' => 'created-false'], ['sessionId' => 'created-unset']);
+        $rpc->shouldReceive('request')
+            ->with('session.resume', Mockery::on(fn (array $params) => ! array_key_exists('permissions', $params)))
+            ->twice()
+            ->andReturn(['sessionId' => 'resumed-false'], ['sessionId' => 'resumed-unset']);
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $client->createSession(new SessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+            parkOnAutopilotBlock: true,
+        ));
+        $client->resumeSession('resumed-true', new ResumeSessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+            parkOnAutopilotBlock: true,
+        ));
+        $client->createSession(new SessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+            parkOnAutopilotBlock: false,
+        ));
+        $client->resumeSession('resumed-false', new ResumeSessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+            parkOnAutopilotBlock: false,
+        ));
+        $client->createSession(new SessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+        ));
+        $client->resumeSession('resumed-unset', new ResumeSessionConfig(
+            onPermissionRequest: PermissionHandler::approveAll(),
+        ));
+    });
+
     it('forwards permissionMode assisted through create and resume requests', function () {
         $rpc = Mockery::mock(JsonRpcClient::class);
         $rpc->shouldReceive('request')

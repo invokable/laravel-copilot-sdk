@@ -818,7 +818,7 @@ class Client implements CopilotClient
      *
      * Custom-agent declarative hooks are forwarded with their agent definition; top-level hooks are session callbacks.
      *
-     * @param  SessionConfig|array{session_id?: string, name?: string, model?: string, tools?: array, system_message?: array, available_tools?: array, provider?: array, on_permission_request: callable, on_user_input_request?: callable, on_mcp_auth_request?: callable, hooks?: array, working_directory?: string, streaming?: bool, mcp_servers?: array, custom_agents?: array, config_dir?: string, skill_directories?: array, disabled_skills?: array, interactiveUser?: bool, autoModeRecovery?: bool, fusionFeedback?: bool, autopilot?: AutopilotOptions|array, sandboxConfig?: SandboxConfig|array, sandbox?: SandboxConfig|array}  $config
+     * @param  SessionConfig|array{session_id?: string, name?: string, model?: string, tools?: array, system_message?: array, available_tools?: array, provider?: array, on_permission_request: callable, on_user_input_request?: callable, on_mcp_auth_request?: callable, hooks?: array, working_directory?: string, streaming?: bool, mcp_servers?: array, custom_agents?: array, config_dir?: string, skill_directories?: array, disabled_skills?: array, interactiveUser?: bool, autoModeRecovery?: bool, fusionFeedback?: bool, parkOnAutopilotBlock?: bool, autopilot?: AutopilotOptions|array, sandboxConfig?: SandboxConfig|array, sandbox?: SandboxConfig|array}  $config
      *
      * @throws JsonRpcException
      */
@@ -965,6 +965,9 @@ class Client implements CopilotClient
                 'permissionMode' => ($config['permissionMode'] ?? null) instanceof \BackedEnum
                     ? $config['permissionMode']->value
                     : ($config['permissionMode'] ?? null),
+                'permissions' => ($config['parkOnAutopilotBlock'] ?? false) === true
+                    ? ['parkOnAutopilotBlock' => true]
+                    : null,
                 'reasoningSummary' => $config['reasoningSummary'] ?? null,
                 'isExperimentalMode' => $config['enableExperimentalMode'] ?? null,
                 'contextTier' => $config['contextTier'] ?? null,
@@ -1170,7 +1173,7 @@ class Client implements CopilotClient
     /**
      * Resume an existing session.
      *
-     * @param  ResumeSessionConfig|array{tools?: array, provider?: array, on_permission_request: callable, on_user_input_request?: callable, on_mcp_auth_request?: callable, hooks?: array, working_directory?: string, streaming?: bool, mcp_servers?: array, custom_agents?: array, skill_directories?: array, disabled_skills?: array, interactiveUser?: bool, autoModeRecovery?: bool, fusionFeedback?: bool, autopilot?: AutopilotOptions|array, sandboxConfig?: SandboxConfig|array, sandbox?: SandboxConfig|array}  $config
+     * @param  ResumeSessionConfig|array{tools?: array, provider?: array, on_permission_request: callable, on_user_input_request?: callable, on_mcp_auth_request?: callable, hooks?: array, working_directory?: string, streaming?: bool, mcp_servers?: array, custom_agents?: array, skill_directories?: array, disabled_skills?: array, interactiveUser?: bool, autoModeRecovery?: bool, fusionFeedback?: bool, parkOnAutopilotBlock?: bool, autopilot?: AutopilotOptions|array, sandboxConfig?: SandboxConfig|array, sandbox?: SandboxConfig|array}  $config
      *
      * @throws JsonRpcException
      */
@@ -1310,6 +1313,9 @@ class Client implements CopilotClient
                 'permissionMode' => ($config['permissionMode'] ?? null) instanceof \BackedEnum
                     ? $config['permissionMode']->value
                     : ($config['permissionMode'] ?? null),
+                'permissions' => ($config['parkOnAutopilotBlock'] ?? false) === true
+                    ? ['parkOnAutopilotBlock' => true]
+                    : null,
                 'reasoningSummary' => $config['reasoningSummary'] ?? null,
                 'isExperimentalMode' => $config['enableExperimentalMode'] ?? null,
                 'contextTier' => $config['contextTier'] ?? null,

@@ -255,6 +255,7 @@ readonly class SessionConfig implements Arrayable
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
      * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback. Re-supply when resuming.
      * @param  ?bool  $includeAdditionalDirectoryInstructions  Load always-on instructions from additional directories. Defaults to false; unsupported with Session FS.
+     * @param  ?bool  $parkOnAutopilotBlock  @experimental Park at most one exhausted or managed-ask root permission recovery episode per attachment. Defaults to false; only applies to local sessions with an onPermissionRequest handler. This option is ephemeral, so specify it again on each create or resume.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -382,6 +383,7 @@ readonly class SessionConfig implements Arrayable
         public ?int $maxImagesRetained = null,
         public ?bool $fusionFeedback = null,
         public ?bool $includeAdditionalDirectoryInstructions = null,
+        public ?bool $parkOnAutopilotBlock = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -653,6 +655,7 @@ readonly class SessionConfig implements Arrayable
                 : null,
             autoModeRecovery: $data['autoModeRecovery'] ?? null,
             fusionFeedback: $data['fusionFeedback'] ?? null,
+            parkOnAutopilotBlock: $data['parkOnAutopilotBlock'] ?? null,
         );
     }
 
@@ -880,6 +883,7 @@ readonly class SessionConfig implements Arrayable
             'interactiveUser' => $this->interactiveUser,
             'autoModeRecovery' => $this->autoModeRecovery,
             'fusionFeedback' => $this->fusionFeedback,
+            'parkOnAutopilotBlock' => $this->parkOnAutopilotBlock,
         ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }
