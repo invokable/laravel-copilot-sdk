@@ -39,6 +39,26 @@ $host = $client->startAhpHost(
 
 `homeWorkingRoots` は、通常は提供対象外のランタイムデータディレクトリ内で AHP による提供を許可するルートです。各パスはそのディレクトリの厳密に内側にある既存の絶対ディレクトリで、ホストカタログ、ポリシー設定、ランタイム状態と重なってはいけません。この指定だけでは workspace は追加されません。両方の配列のパスもランタイムホスト上で解釈され、制約の検証はランタイムが行います。
 
+## 公開 identity（experimental）
+
+`STANDALONE_SSH_HOST` が有効な場合、直接リスナーの公開 identity が `$host->publicIdentity` に返されます。利用できない場合は `null` です。
+
+```php
+$identity = $host->publicIdentity;
+
+if ($identity !== null) {
+    echo $identity->computeId;
+    echo $identity->generation;
+    echo $identity->address;
+
+    foreach ($identity->encryptionKeys as $key) {
+        echo $key->keyId; // use, algorithm, publicKey も参照可能
+    }
+}
+```
+
+`generation` は起動ごとに変わるリスナーの識別子です。`encryptionKeys` は `HostSealingKey` の一覧で、空配列は封緘が利用できないことを示します。公開 identity に接続用の資格情報や秘密鍵は含まれず、identity を取得しても接続が認可されるわけではありません。
+
 ## 認証モード
 
 - `AhpHostAuthentication::github()` は GitHub アカウントによる認証を使います。`githubEnvironment` と組み合わせられます。

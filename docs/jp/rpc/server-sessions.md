@@ -248,6 +248,21 @@ $result = Copilot::client()->rpc()->sessions()->import(new SessionsImportParams(
 
 ## Runtime・Host のライフサイクル（experimental）
 
+`host.start()` の結果には、`STANDALONE_SSH_HOST` が有効な場合に直接リスナーの公開 identity が含まれます。省略時は `null` です。公開 identity の取得は接続を認可しません。
+
+```php
+// host
+$result = Copilot::client()->rpc()->host()->start([
+    'hostId' => 'host-1',
+    'localServer' => ['hostname' => '127.0.0.1'],
+    'authentication' => ['mode' => 'github'],
+]);
+
+$identity = $result->publicIdentity;
+// $identity?->computeId, $identity?->generation, $identity?->address
+// $identity?->encryptionKeys は HostSealingKey の配列（空の場合は封緘不可）
+```
+
 `host.unpublishSession()` は、所有する稼働中のホストから application publication を撤回します。公開を撤回しても、元のセッション履歴、worktree、実行中の作業は削除・停止されません。すでに公開されていない場合は `unpublished` が `false` になり、application 以外の publication はエラーになります。
 
 ```php
