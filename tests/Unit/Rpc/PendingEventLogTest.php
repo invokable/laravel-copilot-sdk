@@ -21,7 +21,8 @@ describe('PendingEventLog', function () {
                 'session.eventLog.read',
                 Mockery::on(fn ($params) => $params['sessionId'] === 'test-session'
                     && $params['cursor'] === 'cursor-1'
-                    && $params['max'] === 10),
+                    && $params['max'] === 10
+                    && $params['binaryReferences'] === 'keep'),
             )
             ->andReturn([
                 'events' => [
@@ -38,7 +39,7 @@ describe('PendingEventLog', function () {
             ]);
 
         $pending = new PendingEventLog($client, 'test-session');
-        $result = $pending->read(new EventLogReadRequest(cursor: 'cursor-1', max: 10));
+        $result = $pending->read(new EventLogReadRequest(cursor: 'cursor-1', max: 10, binaryReferences: 'keep'));
 
         expect($result)->toBeInstanceOf(EventsReadResult::class)
             ->and($result->cursor)->toBe('cursor-2')

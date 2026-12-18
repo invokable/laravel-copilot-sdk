@@ -47,6 +47,8 @@ use Revolution\Copilot\Types\Rpc\SessionsLoadWorkspaceResult;
 use Revolution\Copilot\Types\Rpc\SessionsOpenRequest;
 use Revolution\Copilot\Types\Rpc\SessionsOpenResult;
 use Revolution\Copilot\Types\Rpc\SessionsPruneOldRequest;
+use Revolution\Copilot\Types\Rpc\SessionsReadBinaryAssetRequest;
+use Revolution\Copilot\Types\Rpc\SessionsReadBinaryAssetResult;
 use Revolution\Copilot\Types\Rpc\SessionsReadPersistedEventsRequest;
 use Revolution\Copilot\Types\Rpc\SessionsReleaseLockRequest;
 use Revolution\Copilot\Types\Rpc\SessionsReleaseLockResult;
@@ -128,6 +130,23 @@ class PendingServerSessions
 
         return EventsReadResult::fromArray(
             $this->client->request('sessions.readPersistedEvents', $paramsArray),
+        );
+    }
+
+    /**
+     * Read a binary asset from session history without activating the session.
+     * A missing or unreadable journal results in an RPC error.
+     *
+     * @experimental
+     */
+    public function readBinaryAsset(SessionsReadBinaryAssetRequest|array $params): SessionsReadBinaryAssetResult
+    {
+        $paramsArray = ($params instanceof SessionsReadBinaryAssetRequest
+            ? $params
+            : SessionsReadBinaryAssetRequest::fromArray($params))->toArray();
+
+        return SessionsReadBinaryAssetResult::fromArray(
+            $this->client->request('sessions.readBinaryAsset', $paramsArray),
         );
     }
 

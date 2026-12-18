@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\EventsReadDirection;
+use Revolution\Copilot\Enums\SessionsBinaryAssetType;
 use Revolution\Copilot\Exceptions\JsonRpcException;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingServerSessions;
@@ -41,6 +42,8 @@ use Revolution\Copilot\Types\Rpc\SessionSizes;
 use Revolution\Copilot\Types\Rpc\SessionsListRequest;
 use Revolution\Copilot\Types\Rpc\SessionsLoadDeferredRepoHooksRequest;
 use Revolution\Copilot\Types\Rpc\SessionsPruneOldRequest;
+use Revolution\Copilot\Types\Rpc\SessionsReadBinaryAssetRequest;
+use Revolution\Copilot\Types\Rpc\SessionsReadBinaryAssetResult;
 use Revolution\Copilot\Types\Rpc\SessionsReadPersistedEventsRequest;
 use Revolution\Copilot\Types\Rpc\SessionsReleaseLockResult;
 use Revolution\Copilot\Types\Rpc\SessionsReloadPluginHooksRequest;
@@ -214,6 +217,7 @@ describe('PendingServerSessions', function () {
                 'cursor' => 'next-page',
                 'max' => 20,
                 'direction' => 'backward',
+                'binaryReferences' => 'keep',
             ])
             ->andReturn([
                 'events' => [],
@@ -228,11 +232,61 @@ describe('PendingServerSessions', function () {
             cursor: 'next-page',
             max: 20,
             direction: EventsReadDirection::BACKWARD,
+            binaryReferences: 'keep',
         ));
 
         expect($result)->toBeInstanceOf(EventsReadResult::class)
             ->and($result->cursor)->toBe('previous-page')
             ->and($result->hasMore)->toBeTrue();
+    });
+
+    it('reads a binary asset using typed or array parameters', function (bool $typed) {
+        $params = ['sessionId' => 'session-id', 'assetId' => 'sha256:asset'];
+        $asset = [
+            'assetId' => 'sha256:asset',
+            'type' => 'image',
+            'mimeType' => 'image/png',
+            'byteLength' => 3,
+            'data' => 'AP+A',
+            'description' => 'preview',
+            'metadata' => ['nested' => ['value' => true]],
+        ];
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('sessions.readBinaryAsset', $params)
+            ->andReturn(['asset' => $asset]);
+
+        $result = (new ServerRpc($client))->sessions()->readBinaryAsset(
+            $typed ? SessionsReadBinaryAssetRequest::fromArray($params) : $params,
+        );
+
+        expect($result)->toBeInstanceOf(SessionsReadBinaryAssetResult::class)
+            ->and($result->asset->type)->toBe(SessionsBinaryAssetType::IMAGE)
+            ->and($result->toArray())->toBe(['asset' => $asset]);
+    })->with([true, false]);
+
+    it('returns a null binary asset when history has no usable record', function () {
+        $params = ['sessionId' => 'session-id', 'assetId' => 'missing'];
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()->with('sessions.readBinaryAsset', $params)->andReturn([]);
+
+        $result = (new ServerRpc($client))->sessions()->readBinaryAsset($params);
+
+        expect($result->asset)->toBeNull()->and($result->toArray())->toBe([]);
+    });
+
+    it('propagates binary asset journal errors', function () {
+        $params = ['sessionId' => 'session-id', 'assetId' => 'missing'];
+        $exception = new JsonRpcException(-32000, 'Journal unreadable');
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()->with('sessions.readBinaryAsset', $params)->andThrow($exception);
+
+        try {
+            (new ServerRpc($client))->sessions()->readBinaryAsset($params);
+            test()->fail('Expected the original JSON-RPC exception.');
+        } catch (JsonRpcException $caught) {
+            expect($caught)->toBe($exception);
+        }
     });
 
     it('checks whether a local session has a persisted event log', function (bool $exists, bool $typed) {
