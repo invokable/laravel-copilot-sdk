@@ -215,6 +215,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  WorkingDirectoryTrust|string|null  $trustWorkingDirectory  Trust the explicit local working directory for this session only. Re-supply after runtime restart.
      * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback.
      * @param  ?bool  $includeAdditionalDirectoryInstructions  Load always-on instructions from additional directories. Defaults to false; unsupported with Session FS.
+     * @param  ?bool  $parkOnAutopilotBlock  @experimental Park at most one exhausted or managed-ask root permission recovery episode per attachment. Defaults to false; only applies to local sessions with an onPermissionRequest handler. This option is ephemeral, so specify it again on each create or resume.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -340,6 +341,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public WorkingDirectoryTrust|string|null $trustWorkingDirectory = null,
         public ?bool $fusionFeedback = null,
         public ?bool $includeAdditionalDirectoryInstructions = null,
+        public ?bool $parkOnAutopilotBlock = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -613,6 +615,7 @@ readonly class ResumeSessionConfig implements Arrayable
                     : $data['trustWorkingDirectory'])
                 : null,
             fusionFeedback: $data['fusionFeedback'] ?? null,
+            parkOnAutopilotBlock: $data['parkOnAutopilotBlock'] ?? null,
         );
     }
 
@@ -825,6 +828,7 @@ readonly class ResumeSessionConfig implements Arrayable
                 ? $this->trustWorkingDirectory->value
                 : $this->trustWorkingDirectory,
             'fusionFeedback' => $this->fusionFeedback,
+            'parkOnAutopilotBlock' => $this->parkOnAutopilotBlock,
         ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }

@@ -690,6 +690,30 @@ use Revolution\Copilot\Types\SessionConfig;
 $config = new SessionConfig(permissionMode: PermissionMode::Assisted);
 ```
 
+`parkOnAutopilotBlock` は experimental な opt-in 設定です。ローカルセッションで `onPermissionRequest` を設定した場合に限り、Assisted Autopilot の権限回復が行き詰まったとき、最大1件の root 権限リクエストを保留状態にパークできます。セッションを `preservePendingPermissions: true` で suspend し、コールド再開時に `continuePendingWork: true` を指定するホストが、人間による非同期エスカレーション後に保留中の作業を再開する用途を想定しています。この設定は attachment ごとに一時的で永続化されないため、作成時と再開時の両方で `true` を指定してください。省略時は無効です。
+
+```php
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\Rpc\SessionSuspendRequest;
+use Revolution\Copilot\Types\SessionConfig;
+
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: $permissionHandler,
+    parkOnAutopilotBlock: true,
+));
+$sessionId = $session->id();
+
+$session->rpc()->suspend(new SessionSuspendRequest(
+    preservePendingPermissions: true,
+));
+
+$session = Copilot::client()->resumeSession($sessionId, new ResumeSessionConfig(
+    onPermissionRequest: $permissionHandler,
+    continuePendingWork: true,
+    parkOnAutopilotBlock: true,
+));
+```
+
 作成・再開の応答に `permissionModeResult` が含まれている場合、`$session->permissionModeResult()` で適用結果（成功可否と適用後のモード）を取得できます。応答に含まれない場合は `null` です。
 
 ## Host policy pre-check

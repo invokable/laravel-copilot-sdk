@@ -94,6 +94,7 @@ const SDK_SYNC_SESSION_OPTION_ALIASES = [
     'permissions.onRequest' => 'onPermissionRequest',
     'permissions.hostPolicyPreCheck' => 'hostPolicyPreCheck',
     'permissions.mode' => 'permissionMode',
+    'permissions.parkOnAutopilotBlock' => 'parkOnAutopilotBlock',
     'mcp.onAuthRequest' => 'onMcpAuthRequest',
     'mcp.enableApps' => 'enableMcpApps',
     'mcp.oauthTokenStorage' => 'mcpOAuthTokenStorage',

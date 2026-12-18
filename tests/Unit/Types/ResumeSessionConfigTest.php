@@ -29,6 +29,20 @@ use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
 
 describe('ResumeSessionConfig', function () {
+    it('round-trips parkOnAutopilotBlock including false', function () {
+        foreach ([true, false] as $value) {
+            $typed = new ResumeSessionConfig(parkOnAutopilotBlock: $value);
+            $fromArray = ResumeSessionConfig::fromArray(['parkOnAutopilotBlock' => $value]);
+
+            expect($typed->toArray())->toHaveKey('parkOnAutopilotBlock', $value)
+                ->and($fromArray->parkOnAutopilotBlock)->toBe($value)
+                ->and($fromArray->toArray())->toHaveKey('parkOnAutopilotBlock', $value);
+        }
+
+        expect(ResumeSessionConfig::fromArray([])->parkOnAutopilotBlock)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('parkOnAutopilotBlock');
+    });
+
     it('round-trips additional directory instruction discovery', function () {
         foreach ([true, false] as $value) {
             $typed = new ResumeSessionConfig(includeAdditionalDirectoryInstructions: $value);

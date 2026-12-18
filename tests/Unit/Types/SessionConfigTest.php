@@ -28,6 +28,20 @@ use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 
 describe('SessionConfig', function () {
+    it('round-trips parkOnAutopilotBlock including false', function () {
+        foreach ([true, false] as $value) {
+            $typed = new SessionConfig(parkOnAutopilotBlock: $value);
+            $fromArray = SessionConfig::fromArray(['parkOnAutopilotBlock' => $value]);
+
+            expect($typed->toArray())->toHaveKey('parkOnAutopilotBlock', $value)
+                ->and($fromArray->parkOnAutopilotBlock)->toBe($value)
+                ->and($fromArray->toArray())->toHaveKey('parkOnAutopilotBlock', $value);
+        }
+
+        expect(SessionConfig::fromArray([])->parkOnAutopilotBlock)->toBeNull()
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('parkOnAutopilotBlock');
+    });
+
     it('round-trips additional directory instruction discovery', function () {
         foreach ([true, false] as $value) {
             $typed = new SessionConfig(includeAdditionalDirectoryInstructions: $value);
