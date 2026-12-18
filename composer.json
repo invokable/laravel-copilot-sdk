@@ -70,8 +70,7 @@
         "post-autoload-dump": [
             "@clear",
             "@prepare",
-            "@build",
-            "@boost"
+            "@build"
         ],
         "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi",
         "prepare": "@php vendor/bin/testbench package:discover --ansi",
