@@ -9,6 +9,7 @@ use Revolution\Copilot\Enums\EventsReadDirection;
 use Revolution\Copilot\Types\Rpc\HooksDiscoverRequest;
 use Revolution\Copilot\Types\Rpc\SessionsListRequest;
 use Revolution\Copilot\Types\Rpc\SessionsPruneOldRequest;
+use Revolution\Copilot\Types\Rpc\SessionsReadBinaryAssetRequest;
 use Revolution\Copilot\Types\Rpc\SessionsReadPersistedEventsRequest;
 use Revolution\Copilot\Types\Rpc\SessionsOpenCreateRequest;
 use Revolution\Copilot\Enums\SessionsOpenStatus;
@@ -112,6 +113,30 @@ do {
 
     $cursor = $page->cursor;
 } while ($page->hasMore);
+
+// バイナリ参照を保持して履歴を読み、tool.execution_complete の資産を取得（experimental）
+$page = $sessions->readPersistedEvents(new SessionsReadPersistedEventsRequest(
+    sessionId: 'session-id',
+    binaryReferences: 'keep',
+));
+foreach ($page->events as $event) {
+    foreach ($event->data['binaryResultsForLlm'] ?? [] as $reference) {
+        if (! isset($reference['assetId'])) {
+            continue;
+        }
+
+        $result = $sessions->readBinaryAsset(new SessionsReadBinaryAssetRequest(
+            sessionId: 'session-id',
+            assetId: $reference['assetId'],
+        ));
+        if ($result->asset !== null) {
+            $bytes = base64_decode($result->asset->data, strict: true);
+        }
+    }
+}
+// 必要に応じて cursor で続きも読みます。user.message の blob attachments にも参照が含まれます。
+// asset が省略された場合は null。ジャーナルが存在しない、または読めない場合は RPC エラーです。
+// session.eventLog.read でも binaryReferences: 'keep' を指定できます。
 
 // dryRun は削除せず候補と見積もりを返す。実削除する場合は dryRun: false を指定
 $preview = $sessions->pruneOld(new SessionsPruneOldRequest(
