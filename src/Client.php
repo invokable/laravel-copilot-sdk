@@ -1054,6 +1054,7 @@ class Client implements CopilotClient
                 'state' => isset($config['maxImagesRetained']) ? ['maxImagesRetained' => $config['maxImagesRetained']] : null,
                 'organizationCustomInstructions' => $config['organizationCustomInstructions'] ?? null,
                 'enableOnDemandInstructionDiscovery' => $config['enableOnDemandInstructionDiscovery'] ?? null,
+                'includeAdditionalDirectoryInstructions' => $config['includeAdditionalDirectoryInstructions'] ?? null,
                 'enableFileHooks' => $config['enableFileHooks'] ?? null,
                 'enableHostHooks' => $config['enableHostHooks'] ?? null,
                 'sessionLifecycleMode' => ($config['sessionLifecycleMode'] ?? null) instanceof \BackedEnum
@@ -1399,6 +1400,7 @@ class Client implements CopilotClient
                 'state' => isset($config['maxImagesRetained']) ? ['maxImagesRetained' => $config['maxImagesRetained']] : null,
                 'organizationCustomInstructions' => $config['organizationCustomInstructions'] ?? null,
                 'enableOnDemandInstructionDiscovery' => $config['enableOnDemandInstructionDiscovery'] ?? null,
+                'includeAdditionalDirectoryInstructions' => $config['includeAdditionalDirectoryInstructions'] ?? null,
                 'enableFileHooks' => $config['enableFileHooks'] ?? null,
                 'enableHostHooks' => $config['enableHostHooks'] ?? null,
                 'sessionLifecycleMode' => ($config['sessionLifecycleMode'] ?? null) instanceof \BackedEnum

@@ -51,6 +51,44 @@ beforeEach(function () {
 });
 
 describe('Client', function () {
+    it('forwards additional directory instruction discovery when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach (['session.create', 'session.resume'] as $method) {
+            $rpc->shouldReceive('request')
+                ->with($method, Mockery::on(function (array $params) use (&$payloads, $method): bool {
+                    $payloads[$method][] = $params;
+
+                    return true;
+                }))
+                ->times(4)
+                ->andReturnUsing(fn (string $method, array $params): array => ['sessionId' => $params['sessionId'] ?? 'created-session']);
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $handler = PermissionHandler::approveAll();
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler, includeAdditionalDirectoryInstructions: true));
+        $client->resumeSession('resumed-session', new ResumeSessionConfig(onPermissionRequest: $handler, includeAdditionalDirectoryInstructions: true));
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler, includeAdditionalDirectoryInstructions: false));
+        $client->resumeSession('resumed-session', new ResumeSessionConfig(onPermissionRequest: $handler, includeAdditionalDirectoryInstructions: false));
+        $config = ['onPermissionRequest' => $handler, 'includeAdditionalDirectoryInstructions' => true];
+        $client->createSession($config);
+        $client->resumeSession('resumed-session', $config);
+        $client->createSession(['onPermissionRequest' => $handler]);
+        $client->resumeSession('resumed-session', ['onPermissionRequest' => $handler]);
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('includeAdditionalDirectoryInstructions', true)
+                ->and($payloads[$method][1])->toHaveKey('includeAdditionalDirectoryInstructions', false)
+                ->and($payloads[$method][2])->toHaveKey('includeAdditionalDirectoryInstructions', true)
+                ->and($payloads[$method][3])->not->toHaveKey('includeAdditionalDirectoryInstructions');
+        }
+    });
+
     it('forwards image retention limits when creating and resuming sessions', function () {
         $payloads = [];
         $rpc = Mockery::mock(JsonRpcClient::class);

@@ -214,6 +214,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
      * @param  WorkingDirectoryTrust|string|null  $trustWorkingDirectory  Trust the explicit local working directory for this session only. Re-supply after runtime restart.
      * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback.
+     * @param  ?bool  $includeAdditionalDirectoryInstructions  Load always-on instructions from additional directories. Defaults to false; unsupported with Session FS.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -338,6 +339,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?int $maxImagesRetained = null,
         public WorkingDirectoryTrust|string|null $trustWorkingDirectory = null,
         public ?bool $fusionFeedback = null,
+        public ?bool $includeAdditionalDirectoryInstructions = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -548,6 +550,7 @@ readonly class ResumeSessionConfig implements Arrayable
             maxImagesRetained: $data['maxImagesRetained'] ?? null,
             organizationCustomInstructions: $data['organizationCustomInstructions'] ?? null,
             enableOnDemandInstructionDiscovery: $data['enableOnDemandInstructionDiscovery'] ?? null,
+            includeAdditionalDirectoryInstructions: $data['includeAdditionalDirectoryInstructions'] ?? null,
             enableFileHooks: $data['enableFileHooks'] ?? null,
             enableHostHooks: $data['enableHostHooks'] ?? null,
             sessionLifecycleMode: isset($data['sessionLifecycleMode'])
@@ -777,6 +780,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'maxImagesRetained' => $this->maxImagesRetained,
             'organizationCustomInstructions' => $this->organizationCustomInstructions,
             'enableOnDemandInstructionDiscovery' => $this->enableOnDemandInstructionDiscovery,
+            'includeAdditionalDirectoryInstructions' => $this->includeAdditionalDirectoryInstructions,
             'enableFileHooks' => $this->enableFileHooks,
             'enableHostHooks' => $this->enableHostHooks,
             'sessionLifecycleMode' => $this->sessionLifecycleMode instanceof SessionLifecycleMode ? $this->sessionLifecycleMode->value : $this->sessionLifecycleMode,

@@ -90,6 +90,7 @@ const SDK_SYNC_SESSION_OPTION_ALIASES = [
     'instructions.directories' => 'instructionDirectories',
     'instructions.organizationText' => 'organizationCustomInstructions',
     'instructions.onDemandDiscovery' => 'enableOnDemandInstructionDiscovery',
+    'instructions.includeAdditionalDirectories' => 'includeAdditionalDirectoryInstructions',
     'permissions.onRequest' => 'onPermissionRequest',
     'permissions.hostPolicyPreCheck' => 'hostPolicyPreCheck',
     'permissions.mode' => 'permissionMode',

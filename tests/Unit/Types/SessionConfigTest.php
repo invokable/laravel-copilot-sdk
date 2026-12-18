@@ -28,6 +28,20 @@ use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 
 describe('SessionConfig', function () {
+    it('round-trips additional directory instruction discovery', function () {
+        foreach ([true, false] as $value) {
+            $typed = new SessionConfig(includeAdditionalDirectoryInstructions: $value);
+            $fromArray = SessionConfig::fromArray(['includeAdditionalDirectoryInstructions' => $value]);
+
+            expect($typed->toArray())->toHaveKey('includeAdditionalDirectoryInstructions', $value)
+                ->and($fromArray->includeAdditionalDirectoryInstructions)->toBe($value)
+                ->and($fromArray->toArray())->toHaveKey('includeAdditionalDirectoryInstructions', $value);
+        }
+
+        expect(SessionConfig::fromArray([])->includeAdditionalDirectoryInstructions)->toBeNull()
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('includeAdditionalDirectoryInstructions');
+    });
+
     it('round-trips the image retention limit', function () {
         $typed = new SessionConfig(maxImagesRetained: 1);
         $fromArray = SessionConfig::fromArray(['maxImagesRetained' => 5]);
