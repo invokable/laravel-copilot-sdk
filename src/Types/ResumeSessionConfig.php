@@ -213,6 +213,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  ?bool  $enableHostHooks  Enable user and plugin hooks. Defaults to true.
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
      * @param  WorkingDirectoryTrust|string|null  $trustWorkingDirectory  Trust the explicit local working directory for this session only. Re-supply after runtime restart.
+     * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -336,6 +337,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
         public ?int $maxImagesRetained = null,
         public WorkingDirectoryTrust|string|null $trustWorkingDirectory = null,
+        public ?bool $fusionFeedback = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -607,6 +609,7 @@ readonly class ResumeSessionConfig implements Arrayable
                     ? (WorkingDirectoryTrust::tryFrom($data['trustWorkingDirectory']) ?? $data['trustWorkingDirectory'])
                     : $data['trustWorkingDirectory'])
                 : null,
+            fusionFeedback: $data['fusionFeedback'] ?? null,
         );
     }
 
@@ -817,6 +820,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'trustWorkingDirectory' => $this->trustWorkingDirectory instanceof WorkingDirectoryTrust
                 ? $this->trustWorkingDirectory->value
                 : $this->trustWorkingDirectory,
+            'fusionFeedback' => $this->fusionFeedback,
         ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }

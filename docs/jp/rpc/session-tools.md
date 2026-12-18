@@ -515,6 +515,46 @@ $result = $session->rpc()->ui()->handlePendingSampling(new UIHandlePendingSampli
 // 同じリクエストをイベント経由で手動応答する場合は、両方の経路を重ねて使わないこと。
 ```
 
+## ui Fusion feedback（Fusionへのフィードバック）
+
+`SessionConfig`または`ResumeSessionConfig`の`fusionFeedback: true`で opt-in すると、`session.fusion_feedback_requested`イベントを受け取れます。UIで質問を表示できるクライアントだけが有効にしてください。セッション再開時にも再指定が必要です。`false`または未設定の場合、opt-in は送信されません。
+
+イベントの`data.requestId`を使って評価を返します。negative 評価には最初の応答時に任意の詳細文を含められます。または、最初は詳細なしで応答し、後から`submitFusionFeedbackDetail()`で1回だけ追加できます。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Enums\FusionFeedbackResponse;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+use Revolution\Copilot\Types\Rpc\SessionUiHandlePendingFusionFeedbackRequest;
+use Revolution\Copilot\Types\Rpc\SessionUiSubmitFusionFeedbackDetailRequest;
+
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    fusionFeedback: true,
+));
+
+// 再開時にも ResumeSessionConfig で fusionFeedback を再指定する
+$session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    fusionFeedback: true,
+));
+
+// session.fusion_feedback_requested イベントの data.requestId を使う
+$session->rpc()->ui()->handlePendingFusionFeedback(new SessionUiHandlePendingFusionFeedbackRequest(
+    requestId: $requestId,
+    response: FusionFeedbackResponse::Negative,
+));
+
+$session->rpc()->ui()->submitFusionFeedbackDetail(new SessionUiSubmitFusionFeedbackDetailRequest(
+    requestId: $requestId,
+    detail: '回答に必要な手順が含まれていませんでした。',
+));
+```
+
+応答時に詳細文を添える場合は、`handlePendingFusionFeedback()`の`detail`に指定します。評価と詳細文の送信は experimental です。
+
 `commandSummary` と `assistedApprovalAssessment` は experimental です。`onPermissionRequest` の第2引数 `$invocation` では、イベントに存在する場合のみそれぞれ `commandSummary`（文字列）と `assistedApprovalAssessment`（配列）として受け取れます。古いランタイムや直接のコールバックでは存在しない場合があります。
 
 `commandSummary` は該当する対話的シェルプロンプトだけに含まれる、ヒューリスティックな表示専用の要約です。不完全な場合があり、安全性の判定や承認対象の識別に使ったり、プログラムで解析したりしないでください。評価の `status` は `unavailable`、`not-run`、`excluded`、`completed`、`failed` のいずれかで、`reason` には未知の文字列も含まれます。`completed` の `recommendation` は `approve` または `requireApproval` ですが、評価は参考情報であり、最終的な権限決定は `permission.completed` を参照してください。

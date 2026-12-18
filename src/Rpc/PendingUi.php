@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Revolution\Copilot\Rpc;
 
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
+use Revolution\Copilot\Types\Rpc\SessionUiHandlePendingFusionFeedbackRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerResult;
 use Revolution\Copilot\Types\Rpc\SessionUiSnapshotResult;
+use Revolution\Copilot\Types\Rpc\SessionUiSubmitFusionFeedbackDetailRequest;
 use Revolution\Copilot\Types\Rpc\UIElicitationRequest;
 use Revolution\Copilot\Types\Rpc\UIElicitationResponse;
 use Revolution\Copilot\Types\Rpc\UIElicitationResult;
@@ -185,6 +187,32 @@ class PendingUi
         return UIElicitationResult::fromArray(
             $this->client->request('session.ui.handlePendingSessionLimitsExhausted', $paramsArray),
         );
+    }
+
+    /**
+     * Respond to a pending Copilot Fusion feedback request.
+     *
+     * @experimental This method is part of an experimental API and may change or be removed.
+     */
+    public function handlePendingFusionFeedback(SessionUiHandlePendingFusionFeedbackRequest|array $params): void
+    {
+        $paramsArray = ($params instanceof SessionUiHandlePendingFusionFeedbackRequest ? $params : SessionUiHandlePendingFusionFeedbackRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        $this->client->request('session.ui.handlePendingFusionFeedback', $paramsArray);
+    }
+
+    /**
+     * Add written detail once to an accepted negative Copilot Fusion rating.
+     *
+     * @experimental This method is part of an experimental API and may change or be removed.
+     */
+    public function submitFusionFeedbackDetail(SessionUiSubmitFusionFeedbackDetailRequest|array $params): void
+    {
+        $paramsArray = ($params instanceof SessionUiSubmitFusionFeedbackDetailRequest ? $params : SessionUiSubmitFusionFeedbackDetailRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        $this->client->request('session.ui.submitFusionFeedbackDetail', $paramsArray);
     }
 
     /**

@@ -965,3 +965,12 @@ it('round-trips permission mode and omits an unset mode', function () {
         ->and(SessionConfig::fromArray(['permissionMode' => 'assisted'])->permissionMode)->toBe(PermissionMode::Assisted)
         ->and((new SessionConfig(permissionMode: 'assisted'))->toArray())->toHaveKey('permissionMode', 'assisted');
 });
+
+it('round-trips the Fusion feedback opt-in and preserves false', function () {
+    expect(SessionConfig::fromArray(['fusionFeedback' => true])->toArray())
+        ->toHaveKey('fusionFeedback', true)
+        ->and((new SessionConfig(fusionFeedback: false))->toArray())
+        ->toHaveKey('fusionFeedback', false)
+        ->and((new SessionConfig)->toArray())
+        ->not->toHaveKey('fusionFeedback');
+});

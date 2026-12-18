@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Enums\FusionFeedbackResponse;
 use Revolution\Copilot\Enums\UIAutoModeSwitchResponse;
+use Revolution\Copilot\Types\Rpc\SessionUiHandlePendingFusionFeedbackRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerResult;
+use Revolution\Copilot\Types\Rpc\SessionUiSubmitFusionFeedbackDetailRequest;
 use Revolution\Copilot\Types\Rpc\UIExitPlanModeResponse;
 use Revolution\Copilot\Types\Rpc\UIHandlePendingAutoModeSwitchRequest;
 use Revolution\Copilot\Types\Rpc\UIHandlePendingExitPlanModeRequest;
@@ -16,6 +19,46 @@ use Revolution\Copilot\Types\Rpc\UIUnregisterDirectAutoModeSwitchHandlerResult;
 use Revolution\Copilot\Types\Rpc\UIUserInputResponse;
 
 describe('Pending UI RPC types', function () {
+    it('round trips Fusion feedback requests and preserves unknown response strings', function () {
+        $request = SessionUiHandlePendingFusionFeedbackRequest::fromArray([
+            'requestId' => 'fusion-1',
+            'response' => 'negative',
+            'detail' => 'The response was not useful.',
+        ]);
+        $requestWithoutDetail = SessionUiHandlePendingFusionFeedbackRequest::fromArray([
+            'requestId' => 'fusion-2',
+            'response' => FusionFeedbackResponse::Positive->value,
+        ]);
+        $unknownResponse = SessionUiHandlePendingFusionFeedbackRequest::fromArray([
+            'requestId' => 'fusion-3',
+            'response' => 'future-response',
+        ]);
+        $detail = SessionUiSubmitFusionFeedbackDetailRequest::fromArray([
+            'requestId' => 'fusion-1',
+            'detail' => 'Additional detail.',
+        ]);
+
+        expect($request->response)->toBe(FusionFeedbackResponse::Negative)
+            ->and($request->toArray())->toBe([
+                'requestId' => 'fusion-1',
+                'response' => 'negative',
+                'detail' => 'The response was not useful.',
+            ])
+            ->and($requestWithoutDetail->toArray())->toBe([
+                'requestId' => 'fusion-2',
+                'response' => 'positive',
+            ])
+            ->and($unknownResponse->response)->toBe('future-response')
+            ->and($unknownResponse->toArray())->toBe([
+                'requestId' => 'fusion-3',
+                'response' => 'future-response',
+            ])
+            ->and($detail->toArray())->toBe([
+                'requestId' => 'fusion-1',
+                'detail' => 'Additional detail.',
+            ]);
+    });
+
     it('round trips the shared result', function () {
         $result = UIHandlePendingResult::fromArray(['success' => true]);
 
