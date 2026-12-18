@@ -29,6 +29,20 @@ use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
 
 describe('ResumeSessionConfig', function () {
+    it('round-trips additional directory instruction discovery', function () {
+        foreach ([true, false] as $value) {
+            $typed = new ResumeSessionConfig(includeAdditionalDirectoryInstructions: $value);
+            $fromArray = ResumeSessionConfig::fromArray(['includeAdditionalDirectoryInstructions' => $value]);
+
+            expect($typed->toArray())->toHaveKey('includeAdditionalDirectoryInstructions', $value)
+                ->and($fromArray->includeAdditionalDirectoryInstructions)->toBe($value)
+                ->and($fromArray->toArray())->toHaveKey('includeAdditionalDirectoryInstructions', $value);
+        }
+
+        expect(ResumeSessionConfig::fromArray([])->includeAdditionalDirectoryInstructions)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('includeAdditionalDirectoryInstructions');
+    });
+
     it('round-trips the image retention limit', function () {
         $typed = new ResumeSessionConfig(maxImagesRetained: 1);
         $fromArray = ResumeSessionConfig::fromArray(['maxImagesRetained' => 5]);

@@ -254,6 +254,7 @@ readonly class SessionConfig implements Arrayable
      * @param  ?bool  $enableHostHooks  Enable user and plugin hooks. Defaults to true.
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
      * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback. Re-supply when resuming.
+     * @param  ?bool  $includeAdditionalDirectoryInstructions  Load always-on instructions from additional directories. Defaults to false; unsupported with Session FS.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -380,6 +381,7 @@ readonly class SessionConfig implements Arrayable
         public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
         public ?int $maxImagesRetained = null,
         public ?bool $fusionFeedback = null,
+        public ?bool $includeAdditionalDirectoryInstructions = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -582,6 +584,7 @@ readonly class SessionConfig implements Arrayable
             maxImagesRetained: $data['maxImagesRetained'] ?? null,
             organizationCustomInstructions: $data['organizationCustomInstructions'] ?? null,
             enableOnDemandInstructionDiscovery: $data['enableOnDemandInstructionDiscovery'] ?? null,
+            includeAdditionalDirectoryInstructions: $data['includeAdditionalDirectoryInstructions'] ?? null,
             enableFileHooks: $data['enableFileHooks'] ?? null,
             enableHostHooks: $data['enableHostHooks'] ?? null,
             sessionLifecycleMode: isset($data['sessionLifecycleMode'])
@@ -822,6 +825,7 @@ readonly class SessionConfig implements Arrayable
             'maxImagesRetained' => $this->maxImagesRetained,
             'organizationCustomInstructions' => $this->organizationCustomInstructions,
             'enableOnDemandInstructionDiscovery' => $this->enableOnDemandInstructionDiscovery,
+            'includeAdditionalDirectoryInstructions' => $this->includeAdditionalDirectoryInstructions,
             'enableFileHooks' => $this->enableFileHooks,
             'enableHostHooks' => $this->enableHostHooks,
             'sessionLifecycleMode' => $this->sessionLifecycleMode instanceof SessionLifecycleMode ? $this->sessionLifecycleMode->value : $this->sessionLifecycleMode,

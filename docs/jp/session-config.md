@@ -542,6 +542,15 @@ $config = new SessionConfig(
 
 `skillDirectories`、`agentDirectories`、`hookDirectories`、`instructionDirectories` は、それぞれスキル・カスタムエージェント・ファイルフック・カスタム指示の**検出専用ルート**です。これらを指定しても、エージェントに一般的なファイルアクセス権限は付与されません。通常のファイルアクセス先を追加する場合は `additionalDirectories` を使います。
 
+`includeAdditionalDirectoryInstructions: true` を指定すると、`additionalDirectories` の各ディレクトリ直下にある常時有効な指示ファイル（`.github/copilot-instructions.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/CLAUDE.md`、`GEMINI.md`）も読み込みます。既定は `false` で、Session FS セッションでは使用できません。作成時と再開時の両方で指定できます。
+
+```php
+$config = new SessionConfig(
+    additionalDirectories: ['/path/to/shared'],
+    includeAdditionalDirectoryInstructions: true,
+);
+```
+
 検出ルートは `enableConfigDiscovery` の有効・無効にかかわらず指定できます。相対パスは指定時の有効な `workingDirectory` を基準に一度だけ解決され、後から作業ディレクトリが変わってもルートは移動しません。省略または `null` は既定の検出元を変更せず、`[]` はSDKが明示したルートだけをクリアします。スキル・エージェント・フック・指示ファイルそれぞれのソース無効化設定や Managed Settings は引き続き適用されます。
 
 `limitTo`はホスト単位のegress許可リストです。`Domain(hostname)`、`Domain(IP)`、`Domain(*.example.com)`形式を使い、schemeやport、pathは指定できません。`disableAssistedPermissionsMode: true`はAssisted Permissionsの有効化を禁止します。`enforceManagedModelDefaults`を有効にすると、上書き不可のManaged Settingsと競合するモデル設定の変更がエラーになります。
