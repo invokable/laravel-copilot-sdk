@@ -15,6 +15,8 @@ use Revolution\Copilot\Transport\StdioTransport;
 use Revolution\Copilot\Types\AhpHostAuthentication;
 use Revolution\Copilot\Types\Rpc\HostAuthenticationResult;
 use Revolution\Copilot\Types\Rpc\HostMaterializeSessionRequest;
+use Revolution\Copilot\Types\Rpc\HostPublicIdentity;
+use Revolution\Copilot\Types\Rpc\HostSealingKey;
 use Revolution\Copilot\Types\Rpc\HostValidateAuthenticationRequest;
 
 beforeEach(function () {
@@ -48,11 +50,34 @@ it('starts an AHP host with custom authentication and changes policy without dis
     ])->and($hostStart['params']['allowCreatingNewSessions'])->toBeTrue()
         ->and($hostStart['params']['sessionFactory'])->toBeTrue()
         ->and($host->hostId)->toBe($hostStart['params']['hostId'])
+        ->and($host->publicIdentity)->toBeNull()
         ->and($policy['params'])->toBe([
             'hostId' => $host->hostId,
             'allowCreatingNewSessions' => false,
         ])
         ->and(array_column($transport->messages, 'method'))->not->toContain('session.disconnect');
+});
+
+it('exposes the public identity returned by host start', function () {
+    [$client, $transport] = createAhpHostTestClient();
+    $identity = [
+        'computeId' => 'compute-1',
+        'generation' => 'generation-1',
+        'address' => 'ws://127.0.0.1:4312',
+        'encryptionKeys' => [[
+            'keyId' => 'key-1',
+            'use' => 'auth-token',
+            'algorithm' => 'example-algorithm',
+            'publicKey' => 'cHVibGlj',
+        ]],
+    ];
+    $transport->hostStartIdentity = $identity;
+
+    $host = $client->startAhpHost(authentication: AhpHostAuthentication::github(), localServer: []);
+
+    expect($host->publicIdentity)->toBeInstanceOf(HostPublicIdentity::class)
+        ->and($host->publicIdentity->encryptionKeys[0])->toBeInstanceOf(HostSealingKey::class)
+        ->and($host->publicIdentity->toArray())->toBe($identity);
 });
 
 describe('AHP host workspace', function () {
@@ -387,6 +412,8 @@ function createAhpHostTestClient(): array
     {
         public array $messages = [];
 
+        public ?array $hostStartIdentity = null;
+
         protected ?Closure $receiveHandler = null;
 
         public function start(): void {}
@@ -410,7 +437,11 @@ function createAhpHostTestClient(): array
             $params = $request['params'] ?? [];
             $result = match ($request['method']) {
                 'connect' => ['protocolVersion' => Protocol::version()],
-                'host.start' => ['hostId' => $params['hostId'], 'url' => 'ws://127.0.0.1:4312'],
+                'host.start' => array_filter([
+                    'hostId' => $params['hostId'],
+                    'url' => 'ws://127.0.0.1:4312',
+                    'publicIdentity' => $this->hostStartIdentity,
+                ], fn ($value) => $value !== null),
                 'session.create' => ['sessionId' => $params['sessionId'] ?? 'created-session'],
                 'session.resume' => ['sessionId' => $params['sessionId']],
                 default => [],

@@ -10,6 +10,7 @@ use Revolution\Copilot\Types\Rpc\HostDisposeRequest;
 use Revolution\Copilot\Types\Rpc\HostDisposeResult;
 use Revolution\Copilot\Types\Rpc\HostListSessionsRequest;
 use Revolution\Copilot\Types\Rpc\HostListSessionsResult;
+use Revolution\Copilot\Types\Rpc\HostPublicIdentity;
 use Revolution\Copilot\Types\Rpc\HostPublishSessionRequest;
 use Revolution\Copilot\Types\Rpc\HostPublishSessionResult;
 use Revolution\Copilot\Types\Rpc\HostSetSessionCreationPolicyRequest;
@@ -31,6 +32,8 @@ final readonly class AhpHost
 
     public ?int $pid;
 
+    public ?HostPublicIdentity $publicIdentity;
+
     public function __construct(
         HostStartResult $info,
         private PendingServerHost $rpc,
@@ -41,6 +44,7 @@ final readonly class AhpHost
         $this->token = $info->token;
         $this->environmentId = $info->environmentId;
         $this->pid = $info->pid;
+        $this->publicIdentity = $info->publicIdentity;
     }
 
     public function dispose(): HostDisposeResult

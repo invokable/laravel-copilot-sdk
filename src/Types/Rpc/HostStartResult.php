@@ -15,6 +15,7 @@ readonly class HostStartResult implements Arrayable
         public ?string $token = null,
         public ?string $environmentId = null,
         public ?int $pid = null,
+        public ?HostPublicIdentity $publicIdentity = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -25,6 +26,11 @@ readonly class HostStartResult implements Arrayable
             token: $data['token'] ?? null,
             environmentId: $data['environmentId'] ?? null,
             pid: isset($data['pid']) ? (int) $data['pid'] : null,
+            publicIdentity: isset($data['publicIdentity'])
+                ? ($data['publicIdentity'] instanceof HostPublicIdentity
+                    ? $data['publicIdentity']
+                    : HostPublicIdentity::fromArray($data['publicIdentity']))
+                : null,
         );
     }
 
@@ -36,6 +42,7 @@ readonly class HostStartResult implements Arrayable
             'token' => $this->token,
             'environmentId' => $this->environmentId,
             'pid' => $this->pid,
+            'publicIdentity' => $this->publicIdentity?->toArray(),
         ], fn ($value) => $value !== null);
     }
 }
