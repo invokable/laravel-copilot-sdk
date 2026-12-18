@@ -119,6 +119,7 @@ final class SdkSyncAudit
         $typescript = $this->read('copilot-sdk/nodejs/src/generated/rpc.ts');
         $python = $this->read('copilot-sdk/python/copilot/_generated/rpc.py');
         $types = $this->read('copilot-sdk/nodejs/src/types.ts');
+        $sessionEvents = $this->read('copilot-sdk/nodejs/src/generated/session-events.ts');
         $rpcMethodAnalysis = $this->rpcMethods($typescript, $python);
         $rpcApis = $this->missingRpcApis(
             $this->javaRpcMethodsByApi(),
@@ -126,8 +127,8 @@ final class SdkSyncAudit
             $rpcMethodAnalysis['method_scopes'],
         );
         return [
-            'schema_version' => 7,
-            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, and hooks are compared structurally. Type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream session and client options are grouped: CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) are compared against the local SessionConfig/ResumeSessionConfig by expanding each group interface (types ending in Options) into its members, which the local config classes flatten under their own names; CopilotClientOptions groups (object-typed properties) are likewise expanded and compared member by member against the keys each local surface accepts. Renamed members are mapped through session_option_aliases and client_option_aliases, and missing group members are reported as "group.member".',
+            'schema_version' => 8,
+            'scope' => 'Current upstream snapshot vs Laravel; RPC APIs, wire methods, configuration options, hooks, and session event types (generated SessionEvent union discriminators vs src/Enums/SessionEventType.php values) are compared structurally. Other type and enum parity is assessed by the workflow. Since SDK 2.0.0 the upstream session and client options are grouped: CreateSessionOptions/ResumeSessionOptions (extending SessionOptionsBase) are compared against the local SessionConfig/ResumeSessionConfig by expanding each group interface (types ending in Options) into its members, which the local config classes flatten under their own names; CopilotClientOptions groups (object-typed properties) are likewise expanded and compared member by member against the keys each local surface accepts. Renamed members are mapped through session_option_aliases and client_option_aliases, and missing group members are reported as "group.member".',
             'rpc_method_exclusions' => SDK_SYNC_RPC_METHOD_EXCLUSIONS,
             'rpc_method_inclusions' => SDK_SYNC_RPC_METHOD_INCLUSIONS,
             'client_option_exclusions' => SDK_SYNC_CLIENT_OPTION_EXCLUSIONS,
@@ -140,6 +141,7 @@ final class SdkSyncAudit
             'resume_session_config' => $this->config($types, 'ResumeSessionOptions', 'ResumeSessionConfig'),
             'client_options' => $this->clientOptions($types),
             'hooks' => $this->hooks($types),
+            'session_event_types' => $this->sessionEventTypes($sessionEvents),
         ];
     }
 
@@ -940,6 +942,39 @@ final class SdkSyncAudit
             'missing' => $result,
             'local_only' => array_map(fn (array $keys): array => array_values(array_diff($keys, $knownKeys)), $surfaces),
         ];
+    }
+
+    /**
+     * Upstream event types are the `type` discriminators of the generated
+     * SessionEvent union members; local coverage is the backed values of
+     * src/Enums/SessionEventType.php. Nested payload `type` fields are not
+     * event types, so only union member interfaces are inspected.
+     */
+    private function sessionEventTypes(string $sessionEvents): array
+    {
+        $source = $this->withoutComments($sessionEvents);
+        if (! preg_match('/export type SessionEvent =([^;]+);/', $source, $union)) {
+            throw new RuntimeException('SessionEvent union not found in generated session-events.ts');
+        }
+        preg_match_all('/\|\s*(\w+)/', $union[1], $members);
+        $upstream = [];
+        foreach (array_unique($members[1]) as $member) {
+            $block = $this->block($source, '/export interface '.preg_quote($member, '/').'\b/');
+            if (! preg_match('/^\s+type: "([^"]+)";/m', $block, $type)) {
+                throw new RuntimeException("Session event discriminator not found: $member");
+            }
+            $upstream[] = $type[1];
+        }
+        sort($upstream);
+        $local = $this->names(
+            $this->phpCode('src/Enums/SessionEventType.php'),
+            "/case \w+ = '([^']+)';/",
+        );
+
+        return [
+            'upstream_total' => count($upstream),
+            'local_total' => count($local),
+        ] + $this->difference($upstream, $local);
     }
 
     private function hooks(string $types): array

@@ -271,6 +271,25 @@ function withSdkSyncFixture(Closure $test): void
         $write("$java/$name.java", "public enum $name {}");
     }
 
+    $write('copilot-sdk/nodejs/src/generated/session-events.ts', <<<'TS'
+        export type SessionEvent =
+          | StartEvent
+          | NewEvent;
+        export interface StartEvent {
+            type: "session.start";
+            data: { type: "nested.payload" };
+        }
+        export interface NewEvent {
+            type: "session.new_event";
+        }
+        TS);
+    $write('src/Enums/SessionEventType.php', <<<'PHP'
+        <?php
+        enum SessionEventType: string {
+            case SESSION_START = 'session.start';
+            case LEGACY = 'session.legacy';
+        }
+        PHP);
     $write('src/Types/Rpc/ExistingRequest.php', '<?php readonly class ExistingRequest {}');
     $write('src/Types/Rpc/ExtensionInfo.php', '<?php readonly class ExtensionInfo {}');
     $write('src/Enums/ExistingEnum.php', '<?php enum ExistingEnum: string {}');
@@ -440,6 +459,7 @@ describe('SDK sync structural audit', function () {
                 'resume_session_config',
                 'client_options',
                 'hooks',
+                'session_event_types',
             ]);
         });
     });
@@ -871,6 +891,17 @@ describe('SDK sync structural audit', function () {
         });
     });
 
+    it('compares session event discriminators against the local enum values', function () {
+        withSdkSyncFixture(function (SdkSyncAudit $audit): void {
+            expect($audit->report()['session_event_types'])->toBe([
+                'upstream_total' => 2,
+                'local_total' => 2,
+                'missing' => ['session.new_event'],
+                'local_only' => ['session.legacy'],
+            ]);
+        });
+    });
+
     it('fails explicitly when a required source is missing', function () {
         withSdkSyncFixture(function (SdkSyncAudit $audit, Closure $write, string $root): void {
             unlink($root.'/copilot-sdk/python/copilot/_generated/rpc.py');
@@ -894,7 +925,7 @@ describe('SDK sync structural audit', function () {
             $success->run();
 
             expect($success->getExitCode())->toBe(0);
-            expect(json_decode($success->getOutput(), true, flags: JSON_THROW_ON_ERROR)['schema_version'])->toBe(7);
+            expect(json_decode($success->getOutput(), true, flags: JSON_THROW_ON_ERROR)['schema_version'])->toBe(8);
             expect($success->getErrorOutput())->toBe('');
 
             $write('copilot-sdk/python/copilot/_generated/rpc.py', '');
