@@ -6,6 +6,7 @@ namespace Revolution\Copilot\Types\Rpc;
 
 use Illuminate\Contracts\Support\Arrayable;
 use Revolution\Copilot\Enums\EventsAgentScope;
+use Revolution\Copilot\Enums\EventsBinaryReferences;
 use Revolution\Copilot\Enums\EventsReadDirection;
 
 /**
@@ -24,6 +25,7 @@ readonly class EventLogReadRequest implements Arrayable
      * @param  array<string>|null  $agentIds  Optional subagent identifiers to include
      * @param  EventsReadDirection|string|null  $direction  Direction to page through persisted history
      * @param  ?bool  $includeEphemeral  Whether to include ephemeral (non-persisted) events in the results
+     * @param  EventsBinaryReferences|string|null  $binaryReferences  How binary references are returned
      */
     public function __construct(
         public ?string $cursor = null,
@@ -34,6 +36,7 @@ readonly class EventLogReadRequest implements Arrayable
         public ?bool $includeEphemeral = null,
         public ?array $agentIds = null,
         public EventsReadDirection|string|null $direction = null,
+        public EventsBinaryReferences|string|null $binaryReferences = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -46,6 +49,10 @@ readonly class EventLogReadRequest implements Arrayable
         if (is_string($direction)) {
             $direction = EventsReadDirection::tryFrom($direction) ?? $direction;
         }
+        $binaryReferences = $data['binaryReferences'] ?? null;
+        if (is_string($binaryReferences)) {
+            $binaryReferences = EventsBinaryReferences::tryFrom($binaryReferences) ?? $binaryReferences;
+        }
 
         return new self(
             cursor: $data['cursor'] ?? null,
@@ -56,6 +63,7 @@ readonly class EventLogReadRequest implements Arrayable
             includeEphemeral: $data['includeEphemeral'] ?? null,
             agentIds: $data['agentIds'] ?? null,
             direction: $direction,
+            binaryReferences: $binaryReferences,
         );
     }
 
@@ -77,6 +85,9 @@ readonly class EventLogReadRequest implements Arrayable
             'includeEphemeral' => $this->includeEphemeral,
             'agentIds' => $this->agentIds,
             'direction' => $direction,
+            'binaryReferences' => $this->binaryReferences instanceof EventsBinaryReferences
+                ? $this->binaryReferences->value
+                : $this->binaryReferences,
         ], fn ($value): bool => $value !== null);
     }
 }
