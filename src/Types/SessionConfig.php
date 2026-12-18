@@ -253,6 +253,7 @@ readonly class SessionConfig implements Arrayable
      * @param  ?int  $maxToolTurns  Maximum logical model turns per request; zero prevents primary model calls.
      * @param  ?bool  $enableHostHooks  Enable user and plugin hooks. Defaults to true.
      * @param  SessionLifecycleMode|string|null  $sessionLifecycleMode  Local session-end hook timing; re-supply on cold resume.
+     * @param  ?bool  $fusionFeedback  Opt in to Copilot Fusion feedback. Re-supply when resuming.
      *
      * @phpstan-param  (Closure(McpAuthRequest, array{sessionId: string}): McpAuthToken|McpAuthResult|array|null)|null  $onMcpAuthRequest
      */
@@ -378,6 +379,7 @@ readonly class SessionConfig implements Arrayable
         public ?bool $requireRepositoryTrust = null,
         public HostPolicyPreCheckOptions|array|null $hostPolicyPreCheck = null,
         public ?int $maxImagesRetained = null,
+        public ?bool $fusionFeedback = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -647,6 +649,7 @@ readonly class SessionConfig implements Arrayable
                     : $data['trustWorkingDirectory'])
                 : null,
             autoModeRecovery: $data['autoModeRecovery'] ?? null,
+            fusionFeedback: $data['fusionFeedback'] ?? null,
         );
     }
 
@@ -872,6 +875,7 @@ readonly class SessionConfig implements Arrayable
             'name' => $this->name,
             'interactiveUser' => $this->interactiveUser,
             'autoModeRecovery' => $this->autoModeRecovery,
+            'fusionFeedback' => $this->fusionFeedback,
         ], fn ($value, $key) => $value !== null || ($key === 'defaultProvider' && $this->clearDefaultProvider), ARRAY_FILTER_USE_BOTH);
     }
 }

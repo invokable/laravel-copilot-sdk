@@ -821,4 +821,13 @@ describe('ResumeSessionConfig', function () {
             ->and(ResumeSessionConfig::fromArray(['permissionMode' => 'assisted'])->permissionMode)->toBe(PermissionMode::Assisted)
             ->and((new ResumeSessionConfig(permissionMode: 'assisted'))->toArray())->toHaveKey('permissionMode', 'assisted');
     });
+
+    it('round-trips the Fusion feedback opt-in and preserves false', function () {
+        expect(ResumeSessionConfig::fromArray(['fusionFeedback' => true])->toArray())
+            ->toHaveKey('fusionFeedback', true)
+            ->and((new ResumeSessionConfig(fusionFeedback: false))->toArray())
+            ->toHaveKey('fusionFeedback', false)
+            ->and((new ResumeSessionConfig)->toArray())
+            ->not->toHaveKey('fusionFeedback');
+    });
 });

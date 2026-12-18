@@ -1210,6 +1210,54 @@ describe('Client', function () {
             ->and($resumed->id())->toBe('resumed-session');
     });
 
+    it('opts into Fusion feedback only when creating or resuming with fusionFeedback true', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach (['session.create', 'session.resume'] as $method) {
+            $rpc->shouldReceive('request')
+                ->with($method, Mockery::on(function (array $params) use (&$payloads, $method): bool {
+                    $payloads[$method][] = $params;
+
+                    return true;
+                }))
+                ->times(3)
+                ->andReturnUsing(fn (string $method, array $params): array => [
+                    'sessionId' => $params['sessionId'] ?? 'created-session',
+                ]);
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+        $permissionHandler = PermissionHandler::approveAll();
+
+        $client->createSession(new SessionConfig(
+            onPermissionRequest: $permissionHandler,
+            fusionFeedback: true,
+        ));
+        $client->createSession([
+            'onPermissionRequest' => $permissionHandler,
+            'fusionFeedback' => false,
+        ]);
+        $client->createSession(['onPermissionRequest' => $permissionHandler]);
+        $client->resumeSession('resumed-session', new ResumeSessionConfig(
+            onPermissionRequest: $permissionHandler,
+            fusionFeedback: true,
+        ));
+        $client->resumeSession('resumed-session', [
+            'onPermissionRequest' => $permissionHandler,
+            'fusionFeedback' => false,
+        ]);
+        $client->resumeSession('resumed-session', ['onPermissionRequest' => $permissionHandler]);
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('requestFusionFeedback', true)
+                ->and($payloads[$method][1])->not->toHaveKey('requestFusionFeedback')
+                ->and($payloads[$method][2])->not->toHaveKey('requestFusionFeedback');
+        }
+    });
+
     it('forwards allowMultipleToolCalls false through create and resume requests', function () {
         $rpc = Mockery::mock(JsonRpcClient::class);
         $rpc->shouldReceive('request')

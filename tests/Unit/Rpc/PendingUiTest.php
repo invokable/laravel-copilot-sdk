@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\ElicitationAction;
+use Revolution\Copilot\Enums\FusionFeedbackResponse;
 use Revolution\Copilot\Enums\UIAutoModeSwitchResponse;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingUi;
+use Revolution\Copilot\Types\Rpc\SessionUiHandlePendingFusionFeedbackRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerRequest;
 use Revolution\Copilot\Types\Rpc\SessionUiRegisterDirectAutoModeSwitchHandlerResult;
+use Revolution\Copilot\Types\Rpc\SessionUiSubmitFusionFeedbackDetailRequest;
 use Revolution\Copilot\Types\Rpc\UIElicitationRequest;
 use Revolution\Copilot\Types\Rpc\UIElicitationResponse;
 use Revolution\Copilot\Types\Rpc\UIElicitationResult;
@@ -152,6 +155,69 @@ describe('PendingUi', function () {
 
         expect($result)->toBeInstanceOf(UIElicitationResult::class)
             ->and($result->success)->toBeTrue();
+    });
+
+    it('calls session.ui.handlePendingFusionFeedback with typed and array params', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with(
+                'session.ui.handlePendingFusionFeedback',
+                Mockery::on(fn ($params) => $params === [
+                    'requestId' => 'fusion-123',
+                    'response' => 'negative',
+                    'detail' => 'The answer missed the point.',
+                    'sessionId' => 'session-abc',
+                ]),
+            )
+            ->andReturn([]);
+        $client->shouldReceive('request')
+            ->once()
+            ->with(
+                'session.ui.handlePendingFusionFeedback',
+                Mockery::on(fn ($params) => $params === [
+                    'requestId' => 'fusion-456',
+                    'response' => 'positive',
+                    'sessionId' => 'session-abc',
+                ]),
+            )
+            ->andReturn([]);
+
+        $pending = new PendingUi($client, 'session-abc');
+        $pending->handlePendingFusionFeedback(new SessionUiHandlePendingFusionFeedbackRequest(
+            requestId: 'fusion-123',
+            response: FusionFeedbackResponse::Negative,
+            detail: 'The answer missed the point.',
+        ));
+        $pending->handlePendingFusionFeedback([
+            'requestId' => 'fusion-456',
+            'response' => 'positive',
+        ]);
+    });
+
+    it('calls session.ui.submitFusionFeedbackDetail with typed and array params', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->twice()
+            ->with(
+                'session.ui.submitFusionFeedbackDetail',
+                Mockery::on(fn ($params) => $params === [
+                    'requestId' => 'fusion-123',
+                    'detail' => 'The answer missed the point.',
+                    'sessionId' => 'session-abc',
+                ]),
+            )
+            ->andReturn([], []);
+
+        $pending = new PendingUi($client, 'session-abc');
+        $pending->submitFusionFeedbackDetail(new SessionUiSubmitFusionFeedbackDetailRequest(
+            requestId: 'fusion-123',
+            detail: 'The answer missed the point.',
+        ));
+        $pending->submitFusionFeedbackDetail([
+            'requestId' => 'fusion-123',
+            'detail' => 'The answer missed the point.',
+        ]);
     });
 
     it('calls session.ui.handlePendingElicitation with array params', function () {
