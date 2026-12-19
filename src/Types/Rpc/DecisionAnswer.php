@@ -14,7 +14,7 @@ use Illuminate\Contracts\Support\Arrayable;
 readonly class DecisionAnswer implements Arrayable
 {
     /**
-     * @param  ?array<int, DecisionOptionProbability>  $probabilities
+     * @param  ?array<int, DecisionOptionProbability|DecisionLevelProbability>  $probabilities
      */
     public function __construct(
         public string $kind,
@@ -25,6 +25,8 @@ readonly class DecisionAnswer implements Arrayable
         public ?float $confidence = null,
         public ?float $vendorConfidence = null,
         public ?array $probabilities = null,
+        public ?float $score = null,
+        public ?string $level = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -47,6 +49,20 @@ readonly class DecisionAnswer implements Arrayable
                     $data['probabilities'],
                 ),
             ),
+            'score' => new self(
+                kind: 'score',
+                name: $data['name'],
+                tied: $data['tied'],
+                confidence: $data['confidence'],
+                vendorConfidence: $data['vendorConfidence'] ?? null,
+                probabilities: array_map(
+                    fn (array $probability) => DecisionLevelProbability::fromArray($probability),
+                    $data['probabilities'],
+                ),
+                score: $data['score'],
+                level: $data['level'],
+            ),
+            'refused' => new self(kind: 'refused', name: $data['name']),
             default => throw new \ValueError('Unknown decision answer kind.'),
         };
     }
@@ -73,6 +89,22 @@ readonly class DecisionAnswer implements Arrayable
                         $this->probabilities,
                     ),
             ], fn ($value) => $value !== null),
+            'score' => array_filter([
+                'kind' => 'score',
+                'name' => $this->name,
+                'score' => $this->score,
+                'level' => $this->level,
+                'tied' => $this->tied,
+                'confidence' => $this->confidence,
+                'vendorConfidence' => $this->vendorConfidence,
+                'probabilities' => $this->probabilities === null
+                    ? null
+                    : array_map(
+                        fn (DecisionLevelProbability $probability) => $probability->toArray(),
+                        $this->probabilities,
+                    ),
+            ], fn ($value) => $value !== null),
+            'refused' => ['kind' => 'refused', 'name' => $this->name],
             default => throw new \ValueError('Unknown decision answer kind.'),
         };
     }
