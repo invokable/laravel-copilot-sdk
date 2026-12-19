@@ -87,7 +87,7 @@ steps:
             --jq '.[] | "#\(.number) \(.title) \(.url)"' > /tmp/gh-aw/open-sdk-sync-issues.txt
     - name: Set up PHP (if changes detected)
       if: steps.changes.outputs.status == 'changes-detected'
-      uses: shivammathur/setup-php@2.40.0
+      uses: shivammathur/setup-php@2.41.0
       with:
           php-version: 8.5
           extensions: mbstring, xml, phar, dom, tokenizer, iconv
