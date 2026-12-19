@@ -3,8 +3,40 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\SessionEventType;
+use Revolution\Copilot\Types\SessionEvent;
 
 describe('SessionEventType', function () {
+    it('recognizes the additional session event types', function () {
+        $types = [
+            'session.autopilot_objective_changed' => SessionEventType::SESSION_AUTOPILOT_OBJECTIVE_CHANGED,
+            'session.escalated' => SessionEventType::SESSION_ESCALATED,
+            'session.escalation_reset' => SessionEventType::SESSION_ESCALATION_RESET,
+            'session.feedback_nudge' => SessionEventType::SESSION_FEEDBACK_NUDGE,
+            'session.fusion_feedback_requested' => SessionEventType::SESSION_FUSION_FEEDBACK_REQUESTED,
+            'session.fusion_feedback_completed' => SessionEventType::SESSION_FUSION_FEEDBACK_COMPLETED,
+            'session.fusion_feedback_detail_submitted' => SessionEventType::SESSION_FUSION_FEEDBACK_DETAIL_SUBMITTED,
+            'session.journal_link' => SessionEventType::SESSION_JOURNAL_LINK,
+            'session.permissions_changed' => SessionEventType::SESSION_PERMISSIONS_CHANGED,
+            'session.sandbox_state_changed' => SessionEventType::SESSION_SANDBOX_STATE_CHANGED,
+            'session.sensitivity_label_observation' => SessionEventType::SESSION_SENSITIVITY_LABEL_OBSERVATION,
+            'session.service_tier_changed' => SessionEventType::SESSION_SERVICE_TIER_CHANGED,
+            'assistant.service_tier_wait' => SessionEventType::ASSISTANT_SERVICE_TIER_WAIT,
+            'hook.progress' => SessionEventType::HOOK_PROGRESS,
+            'ide.add_file_reference' => SessionEventType::IDE_ADD_FILE_REFERENCE,
+            'ide.connection_changed' => SessionEventType::IDE_CONNECTION_CHANGED,
+            'ide.elicitation_complete' => SessionEventType::IDE_ELICITATION_COMPLETE,
+            'ide.selection_changed' => SessionEventType::IDE_SELECTION_CHANGED,
+            'mcp.oauth_recovery_completed' => SessionEventType::MCP_OAUTH_RECOVERY_COMPLETED,
+            'next_action_prediction.changed' => SessionEventType::NEXT_ACTION_PREDICTION_CHANGED,
+        ];
+
+        foreach ($types as $value => $type) {
+            expect($type->value)->toBe($value)
+                ->and(SessionEventType::from($value))->toBe($type)
+                ->and(SessionEvent::fromArray(['type' => $value])->type)->toBe($type);
+        }
+    });
+
     it('has auto tier and completion receipt events', function () {
         expect(SessionEventType::SESSION_AUTO_TIER_SWITCH_FAILED->value)->toBe('session.auto_tier_switch_failed')
             ->and(SessionEventType::SESSION_COMPLETION_RECEIPT->value)->toBe('session.completion_receipt')

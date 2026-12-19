@@ -41,6 +41,33 @@ echo $response->type()// 'assistant.message'
 
 Autopilotが特定のリクエストの継続を停止した時に発生します。`$event->data['requestId']`で対象のメッセージID、`$event->data['reason']`で停止理由を確認できます。セッション全体がidleになったことを意味するイベントではありません。
 
+## その他のセッションイベント
+
+以下のイベントも `SessionEventType` で判別できます。ペイロードは他のイベントと同様に `$event->data` から取得します。
+
+| イベント | 内容 |
+|---|---|
+| `session.autopilot_objective_changed` | Autopilotの目標状態ファイルの操作による変更 |
+| `session.escalated` | より強いモデルまたはFusionプランへのエスカレーション |
+| `session.escalation_reset` | 固定されたエスカレーションの解除 |
+| `session.feedback_nudge` | 不満の兆候を受けた、セッション共有フィードバックのライブ限定の提案 |
+| `session.fusion_feedback_requested` | Fusion評価のライブ限定の依頼。クライアントでの表示を保証しない |
+| `session.fusion_feedback_completed` | 元の依頼のコンテキストを伴う、受理済みFusion評価のライブ通知 |
+| `session.fusion_feedback_detail_submitted` | 受理済みの否定的なFusion評価に添えられた詳細。保存・再生されない |
+| `session.journal_link` | 再生ヘッドと先行する番号付きジャーナルアーカイブの関連付け |
+| `session.permissions_changed` | 権限モードの遷移 |
+| `session.sandbox_state_changed` | ポリシー遷移後のライブセッションの読み取り専用サンドボックス状態 |
+| `session.sensitivity_label_observation` | モデルリクエスト単位のプロバイダー報告による感度ラベルの観測。セッション全体のラベル設定ではない |
+| `session.service_tier_changed` | セッションのサービスティア設定の変更。再開時に復元される |
+| `assistant.service_tier_wait` | サービスティアの容量拒否後、モデルリクエストを再試行するまでの一時的な待機 |
+| `hook.progress` | 実行中のフックプロセスからの一時的な進捗通知 |
+| `ide.add_file_reference` | ファイルまたは選択範囲をcomposerに添付するIDEからの要求 |
+| `ide.connection_changed` | IDEのライブ接続状態の変更 |
+| `ide.elicitation_complete` | IDEからのelicitation完了通知 |
+| `ide.selection_changed` | ライブIDEからの検証済みの選択または選択解除 |
+| `mcp.oauth_recovery_completed` | ランタイム管理MCP OAuth回復の最終結果 |
+| `next_action_prediction.changed` | メモリー内のみの現在の提案。`(epoch, revision)` が最大のスナップショットを保持 |
+
 ## failed() / successful()
 
 `SESSION_ERROR`イベントタイプの場合にfailedになります。successfulは反対です。  
