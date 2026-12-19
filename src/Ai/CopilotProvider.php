@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Revolution\Copilot\Ai;
 
 use Illuminate\Contracts\Events\Dispatcher;
+use Laravel\Ai\Contracts\Gateway\ClassificationGateway;
 use Laravel\Ai\Contracts\Gateway\StepTextGateway;
+use Laravel\Ai\Contracts\Providers\ClassificationProvider;
 use Laravel\Ai\Contracts\Providers\TextProvider;
+use Laravel\Ai\Providers\Concerns\Classifies;
 use Laravel\Ai\Providers\Concerns\GeneratesText;
+use Laravel\Ai\Providers\Concerns\HasClassificationGateway;
 use Laravel\Ai\Providers\Concerns\HasTextGateway;
 use Laravel\Ai\Providers\Concerns\StreamsText;
 use Laravel\Ai\Providers\Provider;
@@ -15,9 +19,11 @@ use Laravel\Ai\Providers\Provider;
 /**
  * Laravel AI SDK Integration.
  */
-class CopilotProvider extends Provider implements TextProvider
+class CopilotProvider extends Provider implements ClassificationProvider, TextProvider
 {
+    use Classifies;
     use GeneratesText;
+    use HasClassificationGateway;
     use HasTextGateway;
     use StreamsText;
 
@@ -25,6 +31,16 @@ class CopilotProvider extends Provider implements TextProvider
         protected array $config,
         protected Dispatcher $events,
     ) {}
+
+    public function classificationGateway(): ClassificationGateway
+    {
+        return $this->classificationGateway ??= new CopilotClassificationGateway;
+    }
+
+    public function defaultClassificationModel(): string
+    {
+        return $this->config['models']['classification']['default'] ?? 'gpt-6-luna-decisions';
+    }
 
     /**
      * Get the provider's text gateway.

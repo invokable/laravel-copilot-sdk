@@ -15,6 +15,7 @@ readonly class DecisionQuestion implements Arrayable
 {
     /**
      * @param  ?array<int, DecisionOption>  $options
+     * @param  ?array<int, DecisionLevel>  $levels
      */
     public function __construct(
         public string $kind,
@@ -23,6 +24,7 @@ readonly class DecisionQuestion implements Arrayable
         public ?string $whenTrue = null,
         public ?string $whenFalse = null,
         public ?array $options = null,
+        public ?array $levels = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -44,6 +46,12 @@ readonly class DecisionQuestion implements Arrayable
                     $data['options'],
                 ),
             ),
+            'score' => new self(
+                kind: 'score',
+                name: $data['name'],
+                instructions: $data['instructions'],
+                levels: array_map(fn (array $level) => DecisionLevel::fromArray($level), $data['levels']),
+            ),
             default => throw new \ValueError('Unknown decision question kind.'),
         };
     }
@@ -62,6 +70,11 @@ readonly class DecisionQuestion implements Arrayable
                         fn (DecisionOption $option) => $option->toArray(),
                         $this->options,
                     ),
+            ],
+            'score' => [
+                'levels' => $this->levels === null
+                    ? null
+                    : array_map(fn (DecisionLevel $level) => $level->toArray(), $this->levels),
             ],
             default => throw new \ValueError('Unknown decision question kind.'),
         };

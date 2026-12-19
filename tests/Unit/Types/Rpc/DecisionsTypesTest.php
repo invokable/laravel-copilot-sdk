@@ -37,6 +37,21 @@ describe('DecisionContext', function () {
 });
 
 describe('DecisionQuestion', function () {
+    it('round trips score levels and options without descriptions', function () {
+        $question = [
+            'kind' => 'score',
+            'name' => 'severity',
+            'instructions' => 'How severe?',
+            'levels' => [
+                ['label' => 'low'],
+                ['label' => 'high', 'description' => 'Needs attention'],
+            ],
+        ];
+
+        expect(DecisionQuestion::fromArray($question)->toArray())->toBe($question)
+            ->and(DecisionOption::fromArray(['value' => 'other'])->toArray())->toBe(['value' => 'other']);
+    });
+
     it('parses boolean and choice questions by kind', function () {
         $questions = array_map(
             fn (array $question) => DecisionQuestion::fromArray($question),
@@ -86,6 +101,29 @@ describe('DecisionQuestion', function () {
 });
 
 describe('DecisionAnswer', function () {
+    it('round trips score and refused answers', function () {
+        $answers = [
+            [
+                'kind' => 'score',
+                'name' => 'severity',
+                'score' => 0.0,
+                'level' => 'low',
+                'tied' => false,
+                'confidence' => 0.8,
+                'vendorConfidence' => 0.9,
+                'probabilities' => [
+                    ['label' => 'low', 'probability' => 0.8],
+                    ['label' => 'high', 'probability' => 0.2],
+                ],
+            ],
+            ['kind' => 'refused', 'name' => 'sensitive'],
+        ];
+
+        foreach ($answers as $answer) {
+            expect(DecisionAnswer::fromArray($answer)->toArray())->toBe($answer);
+        }
+    });
+
     it('parses boolean and choice answers by kind', function () {
         $answers = array_map(
             fn (array $answer) => DecisionAnswer::fromArray($answer),
