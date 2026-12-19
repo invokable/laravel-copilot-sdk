@@ -15,7 +15,6 @@ use Laravel\Ai\Responses\ClassificationResponse;
 use Laravel\Ai\Responses\Data\BooleanAnswer;
 use Laravel\Ai\Responses\Data\ChoiceAnswer;
 use Laravel\Ai\Responses\Data\Meta;
-use Laravel\Ai\Responses\Data\ScoreAnswer;
 use Laravel\Ai\Responses\Data\TextUsage;
 use LogicException;
 use Revolution\Copilot\Facades\Copilot;
@@ -66,7 +65,7 @@ class CopilotClassificationGateway implements ClassificationGateway
                     array_column(array_map(fn ($item) => $item->toArray(), $answer->probabilities), 'probability', 'value'),
                     $answer->confidence,
                 ),
-                'score' => new ScoreAnswer(
+                'score' => new CopilotScoreAnswer(
                     $answer->score,
                     array_column(array_map(fn ($item) => $item->toArray(), $answer->probabilities), 'probability', 'label'),
                     ($questions[$answer->name] ?? null) instanceof Score ? $questions[$answer->name]->levels : [],

@@ -12,6 +12,7 @@ use Laravel\Ai\Responses\Data\ChoiceAnswer;
 use Laravel\Ai\Responses\Data\ScoreAnswer;
 use Revolution\Copilot\Ai\CopilotClassificationGateway;
 use Revolution\Copilot\Ai\CopilotProvider;
+use Revolution\Copilot\Ai\CopilotScoreAnswer;
 use Revolution\Copilot\Contracts\CopilotClient;
 use Revolution\Copilot\Exceptions\DecisionError;
 use Revolution\Copilot\Exceptions\JsonRpcException;
@@ -108,6 +109,8 @@ describe('Copilot classification', function () {
             ->and($response['severity']->probabilities)->toBe(['low' => 0.2, 'high' => 0.8])
             ->and($response['severity']->legend)->toBe($levels)
             ->and($response['severity']->confidence)->toBe(0.8)
+            ->and($response['severity']->level())->toBe(1)
+            ->and($response['severity']->label())->toBe($levels[1])
             ->and($response->usage->inputTokens)->toBe(10)
             ->and($response->usage->outputTokens)->toBe(4)
             ->and($response->usage->cacheReadInputTokens)->toBe(2)
@@ -132,6 +135,16 @@ describe('Copilot classification', function () {
 
         expect($response->usage->inputTokens)->toBe(0)
             ->and($response->usage->outputTokens)->toBe(0);
+    });
+
+    it('uses the first level on ties and falls back to the score without probabilities', function () {
+        $tied = new CopilotScoreAnswer(0.5, ['low' => 0.5, 'high' => 0.5], ['low', 'high']);
+        $empty = new CopilotScoreAnswer(0.8, [], ['low', 'high']);
+
+        expect($tied->level())->toBe(0)
+            ->and($tied->label())->toBe('low')
+            ->and($empty->level())->toBe(1)
+            ->and($empty->label())->toBe('high');
     });
 
     it('supports configurable defaults and replaceable gateways', function () {
