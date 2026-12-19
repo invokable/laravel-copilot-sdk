@@ -15,6 +15,18 @@ enum SessionEventType: string
     case SESSION_ERROR = 'session.error';
     case SESSION_IDLE = 'session.idle';
     case SESSION_AUTOPILOT_STOPPED = 'session.autopilot_stopped';
+    case SESSION_AUTOPILOT_OBJECTIVE_CHANGED = 'session.autopilot_objective_changed';
+    case SESSION_ESCALATED = 'session.escalated';
+    case SESSION_ESCALATION_RESET = 'session.escalation_reset';
+    case SESSION_FEEDBACK_NUDGE = 'session.feedback_nudge';
+    case SESSION_FUSION_FEEDBACK_REQUESTED = 'session.fusion_feedback_requested';
+    case SESSION_FUSION_FEEDBACK_COMPLETED = 'session.fusion_feedback_completed';
+    case SESSION_FUSION_FEEDBACK_DETAIL_SUBMITTED = 'session.fusion_feedback_detail_submitted';
+    case SESSION_JOURNAL_LINK = 'session.journal_link';
+    case SESSION_PERMISSIONS_CHANGED = 'session.permissions_changed';
+    case SESSION_SANDBOX_STATE_CHANGED = 'session.sandbox_state_changed';
+    case SESSION_SENSITIVITY_LABEL_OBSERVATION = 'session.sensitivity_label_observation';
+    case SESSION_SERVICE_TIER_CHANGED = 'session.service_tier_changed';
     case SESSION_TITLE_CHANGED = 'session.title_changed';
     case SESSION_INDEXED_SEARCH = 'session.indexed_search';
     case SESSION_MODEL_DESELECTED = 'session.model_deselected';
@@ -96,6 +108,7 @@ enum SessionEventType: string
     case ASSISTANT_MESSAGE_DELTA = 'assistant.message_delta';
     case ASSISTANT_TURN_END = 'assistant.turn_end';
     case ASSISTANT_USAGE = 'assistant.usage';
+    case ASSISTANT_SERVICE_TIER_WAIT = 'assistant.service_tier_wait';
     case ASSISTANT_FUSION_PHASE_ACTIVITY = 'assistant.fusion_phase_activity';
 
     // Abort
@@ -165,6 +178,7 @@ enum SessionEventType: string
     // MCP OAuth events
     case MCP_OAUTH_REQUIRED = 'mcp.oauth_required';
     case MCP_OAUTH_COMPLETED = 'mcp.oauth_completed';
+    case MCP_OAUTH_RECOVERY_COMPLETED = 'mcp.oauth_recovery_completed';
 
     // MCP headers events
     case MCP_HEADERS_REFRESH_REQUIRED = 'mcp.headers_refresh_required';
@@ -197,7 +211,17 @@ enum SessionEventType: string
 
     // Hook events
     case HOOK_START = 'hook.start';
+    case HOOK_PROGRESS = 'hook.progress';
     case HOOK_END = 'hook.end';
+
+    // IDE events
+    case IDE_ADD_FILE_REFERENCE = 'ide.add_file_reference';
+    case IDE_CONNECTION_CHANGED = 'ide.connection_changed';
+    case IDE_ELICITATION_COMPLETE = 'ide.elicitation_complete';
+    case IDE_SELECTION_CHANGED = 'ide.selection_changed';
+
+    // Next action prediction events
+    case NEXT_ACTION_PREDICTION_CHANGED = 'next_action_prediction.changed';
 
     case INSTRUCTION_UPDATE = 'instruction.update';
 
