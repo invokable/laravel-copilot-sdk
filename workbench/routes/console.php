@@ -5,6 +5,10 @@ declare(strict_types=1);
 use Illuminate\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Concurrency;
+use Laravel\Ai\Classification;
+use Laravel\Ai\Classification\Boolean;
+use Laravel\Ai\Classification\Choice;
+use Laravel\Ai\Classification\Score;
 use Revolution\Copilot\Contracts\CopilotSession;
 use Revolution\Copilot\Facades\Copilot;
 use Revolution\Copilot\Support\PermissionDecision;
@@ -426,4 +430,28 @@ Artisan::command('copilot:ai-sdk', function () {
     )->prompt('Tell me about Laravel', provider: 'copilot', model: 'gpt-6-luna');
 
     $this->info($response->text);
+});
+
+// vendor/bin/testbench copilot:ai-sdk:decision
+Artisan::command('copilot:ai-sdk:decision', function () {
+    $response = Classification::of(['message' => 'サービスに障害が発生'])
+        ->questions([
+            'urgent' => new Boolean('緊急ですか？'),
+            'team' => new Choice('担当チームは？', ['platform' => '基盤', 'product' => '製品']),
+            'severity' => new Score('重大度は？', ['低', '中', '高']),
+        ])
+        ->classify(provider: 'copilot');
+
+    $urgent = $response->answer('urgent')->probability;
+    $team = $response->collect()->get('team')->choice;
+    $severity = $response['severity']->score;
+
+    $this->info('Urgent: '.$urgent);
+    $this->info('Team: '.$team);
+    $this->info('Severity: '.$severity);
+
+    // response example
+    // Urgent: 0.77
+    // Team: platform
+    // Severity: 1.4
 });
