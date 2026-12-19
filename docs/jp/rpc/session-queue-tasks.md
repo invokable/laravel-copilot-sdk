@@ -11,8 +11,11 @@ RPC 全体の概要とページ一覧は [RPC](../rpc.md) を参照してくだ�
 
 `lifetime: turn`は`system` / `developer`のみで使用でき、そのバッチが開始したターンのモデルリクエストに適用され、ターン終了時に削除されます。セッションイベント・履歴・再開セッションには記録されず、後続ターンやサブエージェントには渡りません。Mission Control のリモートセッションでは`sendMessages()`を使用できません。
 
+`position`は`system` / `developer`ロールのホスト指示にのみ指定できます。省略時または`end`は従来どおりバッチ順で末尾に追加され、`start`はランタイムの system prefix の後、既存の会話履歴の前に配置されます。`start`には`lifetime: turn`が必要です。
+
 ```php
 use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessagePosition;
 use Revolution\Copilot\Enums\SendMessageRole;
 use Revolution\Copilot\Types\Rpc\SendMessageItem;
 use Revolution\Copilot\Types\Rpc\SendMessagesRequest;
@@ -22,6 +25,7 @@ $result = $session->rpc()->sendMessages(new SendMessagesRequest(messages: [
         prompt: 'Answer concisely for this turn.',
         role: SendMessageRole::Developer,
         lifetime: SendMessageLifetime::Turn,
+        position: SendMessagePosition::Start,
     ),
     new SendMessageItem(prompt: 'Explain the changes.'),
 ]));

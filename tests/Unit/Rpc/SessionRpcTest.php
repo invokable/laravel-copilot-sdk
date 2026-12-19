@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessagePosition;
 use Revolution\Copilot\Enums\SendMessageRole;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingAgent;
@@ -279,13 +280,13 @@ describe('SessionRpc', function () {
             ->and($result->interrupted)->toBeTrue();
     });
 
-    it('sends message roles and lifetimes with typed or array requests', function (SendMessagesRequest|array $params) {
+    it('sends message roles, lifetimes, and positions with typed or array requests', function (SendMessagesRequest|array $params) {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')
             ->once()
             ->with('session.sendMessages', [
                 'messages' => [
-                    ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn'],
+                    ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn', 'position' => 'start'],
                     ['prompt' => 'Hello'],
                 ],
                 'sessionId' => 'test-session',
@@ -297,11 +298,16 @@ describe('SessionRpc', function () {
         expect($result->messageIds)->toBe(['one', 'two']);
     })->with([
         [new SendMessagesRequest(messages: [
-            new SendMessageItem(prompt: 'Instruction', role: SendMessageRole::Developer, lifetime: SendMessageLifetime::Turn),
+            new SendMessageItem(
+                prompt: 'Instruction',
+                role: SendMessageRole::Developer,
+                lifetime: SendMessageLifetime::Turn,
+                position: SendMessagePosition::Start,
+            ),
             new SendMessageItem(prompt: 'Hello'),
         ])],
         [['messages' => [
-            ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn'],
+            ['prompt' => 'Instruction', 'role' => 'developer', 'lifetime' => 'turn', 'position' => 'start'],
             ['prompt' => 'Hello'],
         ]]],
     ]);

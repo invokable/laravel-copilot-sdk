@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Revolution\Copilot\Enums\SendMessageLifetime;
+use Revolution\Copilot\Enums\SendMessagePosition;
 use Revolution\Copilot\Enums\SendMessageRole;
 use Revolution\Copilot\Types\Rpc\JsonSchemaResponseFormat;
 use Revolution\Copilot\Types\Rpc\ResponseFormat;
@@ -19,7 +20,8 @@ describe('SendMessageItem', function () {
             ->and($item->attachments)->toBeNull()
             ->and($item->requiredTool)->toBeNull()
             ->and($item->role)->toBeNull()
-            ->and($item->lifetime)->toBeNull();
+            ->and($item->lifetime)->toBeNull()
+            ->and($item->position)->toBeNull();
     });
 
     it('can be created from array', function () {
@@ -70,6 +72,25 @@ describe('SendMessageItem', function () {
         expect($item->role)->toBe('future-role')
             ->and($item->lifetime)->toBe('future-lifetime')
             ->and($item->toArray())->toBe($data);
+    });
+
+    it('round trips positions', function (SendMessagePosition $position) {
+        $data = ['prompt' => 'Instructions', 'position' => $position->value];
+        $item = SendMessageItem::fromArray($data);
+
+        expect($item->position)->toBe($position)
+            ->and($item->toArray())->toBe($data);
+    })->with([
+        SendMessagePosition::Start,
+        SendMessagePosition::End,
+    ]);
+
+    it('omits an unset position and preserves unknown position strings', function () {
+        $data = ['prompt' => 'Instructions', 'position' => 'future-position'];
+
+        expect((new SendMessageItem(prompt: 'Instructions'))->toArray())->toBe(['prompt' => 'Instructions'])
+            ->and(SendMessageItem::fromArray($data)->position)->toBe('future-position')
+            ->and(SendMessageItem::fromArray($data)->toArray())->toBe($data);
     });
 
     it('preserves existing positional arguments', function () {
