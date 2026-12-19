@@ -1,7 +1,7 @@
 # Laravel AI SDK Integration
 
 - 実験的な実装
-- テキスト生成のみ対応。他の機能は対応していません。
+- テキスト生成とClassificationに対応しています。他の機能は対応していません。
 
 Laravel AI SDKをインストールしている時のみ有効化されるオプトイン機能です。
 
@@ -55,3 +55,30 @@ foreach ($stream as $event) {
 ```
 
 Agentクラスを作る通常のLaravel AI SDKの使い方も可能ですが一部の機能にしか対応していません。
+
+## Classification
+
+Copilotのdecision modelを使い、共通のテキストまたは配列の状態について複数の質問に回答できます。decision modelおよびこの連携は **@experimental** であり、APIは変更される可能性があります。
+
+```php
+use Laravel\Ai\Classification;
+use Laravel\Ai\Classification\Boolean;
+use Laravel\Ai\Classification\Choice;
+use Laravel\Ai\Classification\Score;
+
+$response = Classification::of(['message' => 'サービスに障害が発生'])
+    ->questions([
+        'urgent' => new Boolean('緊急ですか？'),
+        'team' => new Choice('担当チームは？', ['platform' => '基盤', 'product' => '製品']),
+        'severity' => new Score('重大度は？', ['低', '中', '高']),
+    ])
+    ->classify(provider: 'copilot');
+
+$urgent = $response['urgent']->probability;
+$team = $response['team']->choice;
+$severity = $response['severity']->score;
+```
+
+既定モデルは `gpt-6-luna-decisions` です。`config/ai.php` の `providers.copilot.models.classification.default` で変更できます。添付ファイルには対応していません。拒否された質問の回答は結果に含まれません。
+
+`withProviderOptions()` の `purpose`、`selectionId`、`gitHubToken` は `decisions.ask` に渡されます。タイムアウトは `timeout()` で秒単位で指定します。質問数などのモデル制限違反は `DecisionError` として伝播します。
