@@ -9,8 +9,6 @@ use Illuminate\Support\Arr;
 
 /**
  * Installed plugin record accepted by the server-level sessions API.
- *
- * @see https://github.com/github/copilot-sdk/blob/b96cd2b54f7eb87458fd50f485a751c712e88f62/nodejs/src/generated/rpc.ts
  */
 readonly class InstalledPlugin implements Arrayable
 {
@@ -32,10 +30,10 @@ readonly class InstalledPlugin implements Arrayable
         return new self(
             name: Arr::string($data, 'name'),
             marketplace: Arr::string($data, 'marketplace'),
-            version: $data['version'] ?? null,
             installedAt: Arr::string($data, 'installed_at'),
             enabled: Arr::boolean($data, 'enabled'),
             cachePath: isset($data['cache_path']) ? Arr::string($data, 'cache_path') : null,
+            version: $data['version'] ?? null,
             source: $data['source'] ?? null,
             sourceSha: $data['source_sha'] ?? null,
             installedFrom: $data['installed_from'] ?? null,
