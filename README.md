@@ -230,6 +230,7 @@ Only JSON-RPC requests are prevented, so starting a client is not prevented.
 
 - [docs/jp](./docs/jp)
 - [Laravel Copilot SDK Documentation](https://kawax.biz/jp/packages/laravel-copilot-sdk)
+- [Laravel Copilot SDK入門 (Zenn book, Japanese)](https://zenn.dev/kawax/books/laravel-copilot-sdk)
 
 ## Our other packages
 - [laravel-boost-copilot-cli](https://github.com/invokable/laravel-boost-copilot-cli)
