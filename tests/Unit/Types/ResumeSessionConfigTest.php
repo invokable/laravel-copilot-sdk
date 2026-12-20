@@ -12,6 +12,7 @@ use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\CanvasProviderIdentity;
+use Revolution\Copilot\Types\CopilotExpAssignmentResponse;
 use Revolution\Copilot\Types\ExtensionSources;
 use Revolution\Copilot\Types\ImageGenerationConfig;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
@@ -857,5 +858,37 @@ describe('ResumeSessionConfig', function () {
             ->toHaveKey('fusionFeedback', false)
             ->and((new ResumeSessionConfig)->toArray())
             ->not->toHaveKey('fusionFeedback');
+    });
+});
+
+describe('expAssignments in ResumeSessionConfig', function () {
+    it('accepts expAssignments', function () {
+        $config = new ResumeSessionConfig(
+            expAssignments: ['flag' => 'val'],
+        );
+
+        expect($config->expAssignments)->toBe(['flag' => 'val']);
+    });
+
+    it('roundtrips expAssignments', function () {
+        $config = ResumeSessionConfig::fromArray([
+            'expAssignments' => [
+                'Features' => ['ff_abc'],
+                'AssignmentContext' => 'resume',
+            ],
+        ]);
+
+        expect($config->expAssignments)->toBeInstanceOf(CopilotExpAssignmentResponse::class);
+        expect($config->toArray()['expAssignments'])->toBe([
+            'Features' => ['ff_abc'],
+            'Flights' => [],
+            'Configs' => [],
+            'AssignmentContext' => 'resume',
+        ]);
+    });
+
+    it('omits expAssignments when null', function () {
+        $config = new ResumeSessionConfig;
+        expect($config->toArray())->not->toHaveKey('expAssignments');
     });
 });

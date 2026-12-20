@@ -11,6 +11,7 @@ use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
+use Revolution\Copilot\Types\CopilotExpAssignmentResponse;
 use Revolution\Copilot\Types\ExtensionSources;
 use Revolution\Copilot\Types\InfiniteSessionConfig;
 use Revolution\Copilot\Types\MemoryConfiguration;
@@ -1001,4 +1002,43 @@ it('round-trips the Fusion feedback opt-in and preserves false', function () {
         ->toHaveKey('fusionFeedback', false)
         ->and((new SessionConfig)->toArray())
         ->not->toHaveKey('fusionFeedback');
+});
+
+describe('expAssignments in SessionConfig', function () {
+    it('accepts expAssignments', function () {
+        $config = new SessionConfig(
+            model: 'gpt-5',
+            expAssignments: ['flag_a' => true, 'flag_b' => 'value'],
+        );
+
+        expect($config->expAssignments)->toBe(['flag_a' => true, 'flag_b' => 'value']);
+    });
+
+    it('defaults expAssignments to null', function () {
+        $config = new SessionConfig(model: 'gpt-5');
+        expect($config->expAssignments)->toBeNull();
+    });
+
+    it('roundtrips expAssignments', function () {
+        $config = SessionConfig::fromArray([
+            'model' => 'gpt-5',
+            'expAssignments' => [
+                'Features' => ['ff_new_feature'],
+                'AssignmentContext' => 'session',
+            ],
+        ]);
+
+        expect($config->expAssignments)->toBeInstanceOf(CopilotExpAssignmentResponse::class);
+        expect($config->toArray()['expAssignments'])->toBe([
+            'Features' => ['ff_new_feature'],
+            'Flights' => [],
+            'Configs' => [],
+            'AssignmentContext' => 'session',
+        ]);
+    });
+
+    it('omits expAssignments when null', function () {
+        $config = new SessionConfig(model: 'gpt-5');
+        expect($config->toArray())->not->toHaveKey('expAssignments');
+    });
 });

@@ -51,3 +51,24 @@ describe('SystemMessageSection', function () {
         }
     });
 });
+
+describe('SystemMessageSection preamble', function () {
+    it('has preamble case', function () {
+        expect(SystemMessageSection::PREAMBLE->value)->toBe('preamble');
+    });
+
+    it('has updated identity description', function () {
+        expect(SystemMessageSection::IDENTITY->value)->toBe('identity');
+        $descriptions = SystemMessageSection::descriptions();
+        expect($descriptions['preamble'])->toBe('Agent identity preamble and mode statement')
+            ->and($descriptions['identity'])->toContain('Section group');
+    });
+
+    it('has 12 cases', function () {
+        expect(SystemMessageSection::cases())->toHaveCount(12);
+    });
+
+    it('preamble is in descriptions', function () {
+        expect(SystemMessageSection::descriptions())->toHaveKey('preamble');
+    });
+});

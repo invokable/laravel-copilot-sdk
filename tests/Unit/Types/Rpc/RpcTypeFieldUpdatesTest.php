@@ -9,7 +9,7 @@ use Revolution\Copilot\Types\Rpc\ModelSwitchToRequest;
 use Revolution\Copilot\Types\Rpc\ModelSwitchToResult;
 use Revolution\Copilot\Types\Rpc\PermissionsResetSessionApprovalsRequest;
 
-describe('AgentInfo prompt field (copilot-sdk #2140)', function () {
+describe('AgentInfo prompt field', function () {
     it('carries the optional prompt', function () {
         $info = AgentInfo::fromArray([
             'name' => 'reviewer',
@@ -30,7 +30,7 @@ describe('AgentInfo prompt field (copilot-sdk #2140)', function () {
     });
 });
 
-describe('EventLogReadRequest includeEphemeral (copilot-sdk #2140)', function () {
+describe('EventLogReadRequest includeEphemeral', function () {
     it('forwards includeEphemeral', function () {
         $request = EventLogReadRequest::fromArray(['includeEphemeral' => true]);
 
@@ -39,7 +39,7 @@ describe('EventLogReadRequest includeEphemeral (copilot-sdk #2140)', function ()
     });
 });
 
-describe('ModelSwitchToRequest deferIfModelChangeQueued (copilot-sdk #2140)', function () {
+describe('ModelSwitchToRequest deferIfModelChangeQueued', function () {
     it('forwards the flag', function () {
         $request = ModelSwitchToRequest::fromArray([
             'modelId' => 'gpt',
@@ -51,7 +51,7 @@ describe('ModelSwitchToRequest deferIfModelChangeQueued (copilot-sdk #2140)', fu
     });
 });
 
-describe('ModelSwitchToResult deferred (copilot-sdk #2140)', function () {
+describe('ModelSwitchToResult deferred', function () {
     it('forwards the deferred flag', function () {
         $result = ModelSwitchToResult::fromArray(['modelId' => 'gpt', 'deferred' => true]);
 
@@ -60,7 +60,7 @@ describe('ModelSwitchToResult deferred (copilot-sdk #2140)', function () {
     });
 });
 
-describe('HistoryTruncateResult checkpoint cleanup (copilot-sdk #2140)', function () {
+describe('HistoryTruncateResult checkpoint cleanup', function () {
     it('carries checkpoint cleanup metadata', function () {
         $result = HistoryTruncateResult::fromArray([
             'eventsRemoved' => 4,
@@ -81,7 +81,7 @@ describe('HistoryTruncateResult checkpoint cleanup (copilot-sdk #2140)', functio
     });
 });
 
-describe('PermissionsResetSessionApprovalsRequest includeLocation (copilot-sdk #2140)', function () {
+describe('PermissionsResetSessionApprovalsRequest includeLocation', function () {
     it('forwards includeLocation', function () {
         $request = PermissionsResetSessionApprovalsRequest::fromArray(['includeLocation' => true]);
 

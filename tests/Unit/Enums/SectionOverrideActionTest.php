@@ -25,3 +25,17 @@ describe('SectionOverrideAction', function () {
         expect(SectionOverrideAction::cases())->toHaveCount(6);
     });
 });
+
+describe('SectionOverrideAction preserve', function () {
+    it('has preserve case', function () {
+        expect(SectionOverrideAction::PRESERVE->value)->toBe('preserve');
+    });
+
+    it('has 6 cases', function () {
+        expect(SectionOverrideAction::cases())->toHaveCount(6);
+    });
+
+    it('can be created from string', function () {
+        expect(SectionOverrideAction::from('preserve'))->toBe(SectionOverrideAction::PRESERVE);
+    });
+});
