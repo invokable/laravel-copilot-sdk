@@ -96,6 +96,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  SessionHooks|array|null  $hooks  Hook handlers for intercepting session lifecycle events.
      *                                          When provided, enables hooks callback allowing custom logic at various points.
      * @param  ?string  $workingDirectory  Working directory for the session. Tool operations will be relative to this directory.
+     * @param  TrustedRoot[]|null  $trustedRoots  Explicit local directory roots trusted for this session only.
      * @param  ?array  $additionalDirectories  Additional directories the agent may access beyond the working directory.
      *                                         Relative paths are resolved against the session's working directory.
      *                                         Re-supply these directories when resuming a session.
@@ -344,6 +345,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?bool $includeAdditionalDirectoryInstructions = null,
         public ?bool $parkOnAutopilotBlock = null,
         public ?array $disabledExtensions = null,
+        public ?array $trustedRoots = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -619,6 +621,12 @@ readonly class ResumeSessionConfig implements Arrayable
                 : null,
             fusionFeedback: $data['fusionFeedback'] ?? null,
             parkOnAutopilotBlock: $data['parkOnAutopilotBlock'] ?? null,
+            trustedRoots: isset($data['trustedRoots'])
+                ? array_map(
+                    fn (TrustedRoot|array $root): TrustedRoot => $root instanceof TrustedRoot ? $root : TrustedRoot::fromArray($root),
+                    $data['trustedRoots'],
+                )
+                : null,
         );
     }
 
@@ -733,6 +741,12 @@ readonly class ResumeSessionConfig implements Arrayable
             'enableGitHubTelemetryForwarding' => $this->enableGitHubTelemetryForwarding,
             'hooks' => $hooks,
             'workingDirectory' => $this->workingDirectory,
+            'trustedRoots' => $this->trustedRoots === null
+                ? null
+                : array_map(
+                    fn (TrustedRoot|array $root): array => $root instanceof TrustedRoot ? $root->toArray() : $root,
+                    $this->trustedRoots,
+                ),
             'additionalDirectories' => $this->additionalDirectories,
             'streaming' => $this->streaming,
             'includeSubAgentStreamingEvents' => $this->includeSubAgentStreamingEvents,

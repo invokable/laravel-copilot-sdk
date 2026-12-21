@@ -9,6 +9,7 @@ use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
 use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Enums\TrustedRootScope;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\CanvasProviderIdentity;
@@ -28,6 +29,7 @@ use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
 use Revolution\Copilot\Types\ToolSearchConfig;
+use Revolution\Copilot\Types\TrustedRoot;
 
 describe('ResumeSessionConfig', function () {
     it('round-trips parkOnAutopilotBlock including false', function () {
@@ -103,6 +105,23 @@ describe('ResumeSessionConfig', function () {
             ->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory')
             ->and(fn () => ResumeSessionConfig::fromArray(['trustWorkingDirectory' => 'invalid']))
             ->toThrow(InvalidArgumentException::class, 'trustWorkingDirectory');
+    });
+
+    it('round-trips trusted roots and preserves an explicit empty list', function () {
+        $roots = [new TrustedRoot('/workspace/shared', TrustedRootScope::Session)];
+        $fromArray = ResumeSessionConfig::fromArray(['trustedRoots' => [['path' => '/workspace/shared', 'scope' => 'session']]]);
+        $arrayConfig = new ResumeSessionConfig(trustedRoots: [['path' => '/workspace/shared', 'scope' => 'session']]);
+        $empty = ResumeSessionConfig::fromArray(['trustedRoots' => []]);
+
+        expect((new ResumeSessionConfig(trustedRoots: $roots))->toArray())
+            ->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($fromArray->trustedRoots[0])->toBeInstanceOf(TrustedRoot::class)
+            ->and($fromArray->toArray())->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($arrayConfig->toArray())->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($empty->trustedRoots)->toBe([])
+            ->and($empty->toArray())->toHaveKey('trustedRoots', [])
+            ->and(ResumeSessionConfig::fromArray([])->trustedRoots)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('trustedRoots');
     });
 
     it('round-trips host hooks and lifecycle mode', function () {

@@ -560,6 +560,32 @@ $config = new SessionConfig(
 
 `trustWorkingDirectory`は作成時には`WorkingDirectoryTrust::Session`または`WorkingDirectoryTrust::User`を指定できます。再開時の`ResumeSessionConfig`では`Session`スコープのみ指定でき、明示的な絶対パスのローカル`workingDirectory`が必要です。`Session`は現在のランタイム内だけ有効な信頼です。ランタイム再起動後に同じ信頼を付与するには再指定してください。省略時は信頼状態を変更しません。この設定はツールやシークレットへのアクセス権を付与しません。
 
+`trustedRoots`では、作業ディレクトリとは別に、セッションだけで信頼する既存のローカルディレクトリを複数指定できます。各要素は絶対パスの`path`と`TrustedRootScope::Session`の`scope`を持ち、ルート自身と物理的な子孫を対象にします（祖先・兄弟は含みません）。
+
+```php
+use Revolution\Copilot\Enums\TrustedRootScope;
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Support\PermissionHandler;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+use Revolution\Copilot\Types\TrustedRoot;
+
+$roots = [new TrustedRoot('/workspace/shared', TrustedRootScope::Session)];
+$session = Copilot::client()->createSession(new SessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    trustedRoots: $roots,
+));
+
+$session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    onPermissionRequest: PermissionHandler::approveAll(),
+    trustedRoots: $roots,
+));
+```
+
+配列では`trustedRoots: [['path' => '/workspace/shared', 'scope' => 'session']]`のように指定できます。これは信頼の宣言だけで、探索ルートの追加、ファイルアクセス権、sandboxの迂回、ツール権限、環境変数、シークレット、MCP探索ルートは付与しません。`requireRepositoryTrust: true`と組み合わせると、リポジトリ設定で認可された拡張機能を読み込む前に信頼を付与できます。
+
+ウォーム再開時に省略すると読み込み済みルートを保持し、同じ集合の再指定もできますが、変更した集合は拒否されます。コールド再開時は現在のルートを再指定してください。変更する場合もコールド再開が必要です。無効な指定はランタイムから`session_filesystem_trust_rejected`エラーとして返されます。
+
 `skillDirectories`、`agentDirectories`、`hookDirectories`、`instructionDirectories` は、それぞれスキル・カスタムエージェント・ファイルフック・カスタム指示の**検出専用ルート**です。これらを指定しても、エージェントに一般的なファイルアクセス権限は付与されません。通常のファイルアクセス先を追加する場合は `additionalDirectories` を使います。
 
 `includeAdditionalDirectoryInstructions: true` を指定すると、`additionalDirectories` の各ディレクトリ直下にある常時有効な指示ファイル（`.github/copilot-instructions.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/CLAUDE.md`、`GEMINI.md`）も読み込みます。既定は `false` で、Session FS セッションでは使用できません。作成時と再開時の両方で指定できます。

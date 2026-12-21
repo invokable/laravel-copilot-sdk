@@ -9,6 +9,7 @@ use Revolution\Copilot\Enums\PermissionMode;
 use Revolution\Copilot\Enums\ReasoningEffort;
 use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Enums\TrustedRootScope;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Support\ToolSet;
 use Revolution\Copilot\Types\CopilotExpAssignmentResponse;
@@ -27,6 +28,7 @@ use Revolution\Copilot\Types\Rpc\SessionLimitsConfig;
 use Revolution\Copilot\Types\SessionConfig;
 use Revolution\Copilot\Types\SessionHooks;
 use Revolution\Copilot\Types\SystemMessageConfig;
+use Revolution\Copilot\Types\TrustedRoot;
 
 describe('SessionConfig', function () {
     it('round-trips parkOnAutopilotBlock including false', function () {
@@ -166,6 +168,23 @@ describe('SessionConfig', function () {
         }
 
         expect((new SessionConfig)->toArray())->not->toHaveKey('trustWorkingDirectory');
+    });
+
+    it('round-trips trusted roots and preserves an explicit empty list', function () {
+        $roots = [new TrustedRoot('/workspace/shared', TrustedRootScope::Session)];
+        $fromArray = SessionConfig::fromArray(['trustedRoots' => [['path' => '/workspace/shared', 'scope' => 'session']]]);
+        $arrayConfig = new SessionConfig(trustedRoots: [['path' => '/workspace/shared', 'scope' => 'session']]);
+        $empty = SessionConfig::fromArray(['trustedRoots' => []]);
+
+        expect((new SessionConfig(trustedRoots: $roots))->toArray())
+            ->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($fromArray->trustedRoots[0])->toBeInstanceOf(TrustedRoot::class)
+            ->and($fromArray->toArray())->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($arrayConfig->toArray())->toHaveKey('trustedRoots', [['path' => '/workspace/shared', 'scope' => 'session']])
+            ->and($empty->trustedRoots)->toBe([])
+            ->and($empty->toArray())->toHaveKey('trustedRoots', [])
+            ->and(SessionConfig::fromArray([])->trustedRoots)->toBeNull()
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('trustedRoots');
     });
 
     it('round-trips a session name', function () {
