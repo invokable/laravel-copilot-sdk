@@ -81,6 +81,7 @@ use Revolution\Copilot\Types\SessionEvent;
 use Revolution\Copilot\Types\SessionFsConfig;
 use Revolution\Copilot\Types\ToolTargetBinding;
 use Revolution\Copilot\Types\TranscriptRecovery;
+use Revolution\Copilot\Types\TrustedRoot;
 use RuntimeException;
 use SensitiveParameter;
 use stdClass;
@@ -1011,6 +1012,12 @@ class Client implements CopilotClient
                 'trustWorkingDirectory' => ($config['trustWorkingDirectory'] ?? null) instanceof WorkingDirectoryTrust
                     ? $config['trustWorkingDirectory']->value
                     : ($config['trustWorkingDirectory'] ?? null),
+                'trustedRoots' => isset($config['trustedRoots'])
+                    ? array_map(
+                        fn (TrustedRoot|array $root): array => $root instanceof TrustedRoot ? $root->toArray() : $root,
+                        $config['trustedRoots'],
+                    )
+                    : null,
                 'additionalDirectories' => $config['additionalDirectories'] ?? null,
                 'streaming' => $config['streaming'] ?? null,
                 'includeSubAgentStreamingEvents' => $config['includeSubAgentStreamingEvents'] ?? null,
@@ -1359,6 +1366,12 @@ class Client implements CopilotClient
                 'trustWorkingDirectory' => ($config['trustWorkingDirectory'] ?? null) instanceof WorkingDirectoryTrust
                     ? $config['trustWorkingDirectory']->value
                     : ($config['trustWorkingDirectory'] ?? null),
+                'trustedRoots' => isset($config['trustedRoots'])
+                    ? array_map(
+                        fn (TrustedRoot|array $root): array => $root instanceof TrustedRoot ? $root->toArray() : $root,
+                        $config['trustedRoots'],
+                    )
+                    : null,
                 'additionalDirectories' => $config['additionalDirectories'] ?? null,
                 'streaming' => $config['streaming'] ?? null,
                 'includeSubAgentStreamingEvents' => $config['includeSubAgentStreamingEvents'] ?? null,

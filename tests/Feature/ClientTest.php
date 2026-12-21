@@ -9,6 +9,7 @@ use Revolution\Copilot\Enums\ConnectionState;
 use Revolution\Copilot\Enums\InstallationDecision;
 use Revolution\Copilot\Enums\ServiceTier;
 use Revolution\Copilot\Enums\SessionLifecycleMode;
+use Revolution\Copilot\Enums\TrustedRootScope;
 use Revolution\Copilot\Enums\WorkingDirectoryTrust;
 use Revolution\Copilot\Events\Session\ResumeSession;
 use Revolution\Copilot\Exceptions\JsonRpcException;
@@ -44,6 +45,7 @@ use Revolution\Copilot\Types\Tool;
 use Revolution\Copilot\Types\ToolSearchConfig;
 use Revolution\Copilot\Types\ToolTargetArguments;
 use Revolution\Copilot\Types\ToolTargetBinding;
+use Revolution\Copilot\Types\TrustedRoot;
 
 beforeEach(function () {
     Copilot::clearResolvedInstances();
@@ -1588,6 +1590,45 @@ describe('Client', function () {
         expect($payloads[0])->toHaveKey('trustWorkingDirectory', 'session')
             ->and($payloads[1])->toHaveKey('trustWorkingDirectory', 'session')
             ->and($payloads[2])->not->toHaveKey('trustWorkingDirectory');
+    });
+
+    it('forwards trusted roots when creating and resuming sessions', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        foreach (['session.create', 'session.resume'] as $method) {
+            $rpc->shouldReceive('request')
+                ->with($method, Mockery::on(function (array $params) use (&$payloads, $method): bool {
+                    $payloads[$method][] = $params;
+
+                    return true;
+                }))
+                ->times(4)
+                ->andReturnUsing(fn (string $method, array $params): array => ['sessionId' => $params['sessionId'] ?? 'trusted-root-session']);
+        }
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        $handler = PermissionHandler::approveAll();
+        $typedRoot = new TrustedRoot('/workspace/shared', TrustedRootScope::Session);
+        $payloadRoot = ['path' => '/workspace/shared', 'scope' => 'session'];
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler, trustedRoots: [$typedRoot]));
+        $client->createSession(['onPermissionRequest' => $handler, 'trustedRoots' => [$payloadRoot]]);
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler, trustedRoots: []));
+        $client->createSession(new SessionConfig(onPermissionRequest: $handler));
+        $client->resumeSession('resume-trusted-root-1', new ResumeSessionConfig(onPermissionRequest: $handler, trustedRoots: [$typedRoot]));
+        $client->resumeSession('resume-trusted-root-2', ['onPermissionRequest' => $handler, 'trustedRoots' => [$payloadRoot]]);
+        $client->resumeSession('resume-trusted-root-3', new ResumeSessionConfig(onPermissionRequest: $handler, trustedRoots: []));
+        $client->resumeSession('resume-trusted-root-4', new ResumeSessionConfig(onPermissionRequest: $handler));
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('trustedRoots', [$payloadRoot])
+                ->and($payloads[$method][1])->toHaveKey('trustedRoots', [$payloadRoot])
+                ->and($payloads[$method][2])->toHaveKey('trustedRoots', [])
+                ->and($payloads[$method][3])->not->toHaveKey('trustedRoots');
+        }
     });
 
     it('rejects unsupported working directory trust scopes before resuming', function () {
