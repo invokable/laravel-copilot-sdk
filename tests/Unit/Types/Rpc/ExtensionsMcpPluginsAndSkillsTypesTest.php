@@ -18,6 +18,7 @@ use Revolution\Copilot\Types\Rpc\ExtensionInfo;
 use Revolution\Copilot\Types\Rpc\ExtensionList;
 use Revolution\Copilot\Types\Rpc\ExtensionsDisableRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionsEnableRequest;
+use Revolution\Copilot\Types\Rpc\ExtensionsSetDisabledRequest;
 use Revolution\Copilot\Types\Rpc\InstalledPlugin;
 use Revolution\Copilot\Types\Rpc\InstalledPluginInfo;
 use Revolution\Copilot\Types\Rpc\LocalSkillDefinition;
@@ -810,6 +811,23 @@ describe('ExtensionsDisableRequest', function () {
     it('can be created from array', function () {
         $params = ExtensionsDisableRequest::fromArray(['id' => 'user:auth-helper']);
         expect($params->id)->toBe('user:auth-helper');
+    });
+});
+
+describe('ExtensionsSetDisabledRequest', function () {
+    it('can be created and converted', function () {
+        $params = new ExtensionsSetDisabledRequest(ids: ['user:my-ext', 'project:another-ext']);
+        expect($params->toArray())->toBe(['ids' => ['user:my-ext', 'project:another-ext']]);
+    });
+
+    it('can be created from array', function () {
+        $params = ExtensionsSetDisabledRequest::fromArray(['ids' => ['user:auth-helper']]);
+        expect($params->ids)->toBe(['user:auth-helper']);
+    });
+
+    it('preserves an empty list', function () {
+        expect(ExtensionsSetDisabledRequest::fromArray(['ids' => []])->toArray())
+            ->toBe(['ids' => []]);
     });
 });
 

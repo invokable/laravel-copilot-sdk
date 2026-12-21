@@ -162,6 +162,7 @@ readonly class ResumeSessionConfig implements Arrayable
      * @param  LargeToolOutputConfig|array|null  $largeOutput  Configuration for handling large tool outputs.
      * @param  ?string  $extensionSdkPath  Optional override path to a `copilot-sdk/` folder to inject into extension subprocesses.
      * @param  ?bool  $requireRepositoryTrust  Require repository trust before loading repository-authorized extensions.
+     * @param  list<string>|null  $disabledExtensions  Source-qualified extension IDs to disable for this session only. Not persisted; re-supply on cold resume, and [] clears the session-only override.
      * @param  ?bool  $enableMcpApps  Enable MCP Apps (SEP-1865) UI passthrough on this session. Experimental.
      * @param  GitHubMcpToolConfig|array|null  $githubMcpToolConfig  Configuration for the built-in GitHub MCP server.
      * @param  ?string  $mcpOAuthTokenStorage  Controls how MCP OAuth tokens are stored ("persistent" or "in-memory").
@@ -342,6 +343,7 @@ readonly class ResumeSessionConfig implements Arrayable
         public ?bool $fusionFeedback = null,
         public ?bool $includeAdditionalDirectoryInstructions = null,
         public ?bool $parkOnAutopilotBlock = null,
+        public ?array $disabledExtensions = null,
     ) {
         if ($maxToolTurns !== null && ($maxToolTurns < 0 || $maxToolTurns > 4294967295)) {
             throw new \InvalidArgumentException('maxToolTurns must be an unsigned 32-bit integer.');
@@ -535,6 +537,7 @@ readonly class ResumeSessionConfig implements Arrayable
             requestCanvasRenderer: $data['requestCanvasRenderer'] ?? null,
             requestExtensions: $data['requestExtensions'] ?? null,
             requireRepositoryTrust: $data['requireRepositoryTrust'] ?? null,
+            disabledExtensions: $data['disabledExtensions'] ?? null,
             extensionSources: $extensionSources,
             extensionPaths: $data['extensionPaths'] ?? null,
             onEvent: $data['onEvent'] ?? null,
@@ -768,6 +771,7 @@ readonly class ResumeSessionConfig implements Arrayable
             'requestCanvasRenderer' => $this->requestCanvasRenderer,
             'requestExtensions' => $this->requestExtensions,
             'requireRepositoryTrust' => $this->requireRepositoryTrust,
+            'disabledExtensions' => $this->disabledExtensions,
             'extensionSources' => $extensionSources,
             'extensionPaths' => $this->extensionPaths,
             'onEvent' => $this->onEvent,

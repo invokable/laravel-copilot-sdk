@@ -145,6 +145,21 @@ describe('ResumeSessionConfig', function () {
             ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('extensionPaths')->not->toHaveKey('extensionSources');
     });
 
+    it('round-trips session disabled extensions and preserves an explicit empty list', function () {
+        $ids = ['user:my-ext', 'project:another-ext'];
+        $typed = new ResumeSessionConfig(disabledExtensions: $ids);
+        $fromArray = ResumeSessionConfig::fromArray(['disabledExtensions' => $ids]);
+        $empty = ResumeSessionConfig::fromArray(['disabledExtensions' => []]);
+
+        expect($typed->toArray())->toHaveKey('disabledExtensions', $ids)
+            ->and($fromArray->disabledExtensions)->toBe($ids)
+            ->and($fromArray->toArray())->toHaveKey('disabledExtensions', $ids)
+            ->and($empty->disabledExtensions)->toBe([])
+            ->and($empty->toArray())->toHaveKey('disabledExtensions', [])
+            ->and(ResumeSessionConfig::fromArray([])->disabledExtensions)->toBeNull()
+            ->and((new ResumeSessionConfig)->toArray())->not->toHaveKey('disabledExtensions');
+    });
+
     it('round-trips service tier and distinguishes a cleared default provider', function () {
         $options = ['tier' => 'flex', 'timeoutSeconds' => 0];
         $typed = new ResumeSessionConfig(serviceTier: new ServiceTierOptions(ServiceTier::FLEX, 0), defaultProvider: 'my-provider');

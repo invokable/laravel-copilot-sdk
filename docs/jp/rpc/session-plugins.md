@@ -55,6 +55,13 @@ $policy = $session->rpc()->extensions()->getPolicy(); // ExtensionManagedPolicy
 $session->rpc()->extensions()->list();
 $session->rpc()->extensions()->enable(new ExtensionsEnableRequest(id: 'project:my-ext'));
 $session->rpc()->extensions()->disable(new ExtensionsDisableRequest(id: 'project:my-ext'));
+use Revolution\Copilot\Types\Rpc\ExtensionsSetDisabledRequest;
+
+$disabled = $session->rpc()->extensions()->setDisabled(
+    new ExtensionsSetDisabledRequest(ids: ['user:my-ext']),
+); // ExtensionList
+// セッション単位の上書きであり永続化されません。全体の無効化とmanaged policyが優先されます
+// コールド再開時は再指定してください。空配列はこのセッションの上書きだけを消します
 $session->rpc()->extensions()->reconcile(); // host-only: 実効membershipを再同期し、settled listを返す
 $session->rpc()->extensions()->reload();
 ```

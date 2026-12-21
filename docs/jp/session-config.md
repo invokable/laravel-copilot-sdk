@@ -460,6 +460,28 @@ $session = Copilot::client()->resumeSession($session->id(), new ResumeSessionCon
 
 作成時は`trustWorkingDirectory`で作業ディレクトリに信頼を付与できます。セッション途中では[folder-trust RPC](./rpc/session-tools.md)で信頼を付与した後、`$session->rpc()->extensions()->reconcile()`を呼んで拡張機能を再同期します。
 
+## セッション単位の拡張機能無効化
+
+`disabledExtensions`には、セッションだけで無効化するsource-qualified ID（例: `user:my-ext`）を指定できます。永続化されたユーザー設定や保存済み起動承認は変更されず、永続化された全体の無効化とenterprise managed policyは、より制限的な設定として常に優先されます。
+
+```php
+use Revolution\Copilot\Facades\Copilot;
+use Revolution\Copilot\Types\ResumeSessionConfig;
+use Revolution\Copilot\Types\SessionConfig;
+
+$config = new SessionConfig(
+    workingDirectory: '/workspace/project',
+    disabledExtensions: ['user:my-ext'],
+);
+
+$session = Copilot::client()->createSession($config);
+$session = Copilot::client()->resumeSession($session->id(), new ResumeSessionConfig(
+    disabledExtensions: ['user:my-ext'],
+));
+```
+
+配列でも`['disabledExtensions' => ['user:my-ext']]`と指定できます。コールド再開時には同じリストを再指定してください。ウォーム再開時に省略すると読み込み済みのセッション単位上書きを保持し、明示的な空配列`[]`はそのセッションの上書きだけを消します。
+
 ## ホストフックとセッション終了タイミング
 
 `enableHostHooks`は既定で`true`です。`false`にすると、ユーザーフック（`$COPILOT_HOME/hooks/*.json`と`$COPILOT_HOME/settings.json`の`hooks`）とプラグインフックを停止します。これには起動時プロンプトや、検出されたユーザー／プラグインのカスタムエージェント内のフックも含まれます。Managed Policyのフック、PHPコールバックの`hooks`、明示的な`hookDirectories`、`enableFileHooks`で制御するリポジトリ由来フックには影響しません。

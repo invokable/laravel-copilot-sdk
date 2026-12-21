@@ -10,6 +10,7 @@ use Revolution\Copilot\Types\Rpc\ExtensionManagedPolicy;
 use Revolution\Copilot\Types\Rpc\ExtensionsDisableRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionsEnableRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionsGetPolicyRequest;
+use Revolution\Copilot\Types\Rpc\ExtensionsSetDisabledRequest;
 use Revolution\Copilot\Types\Rpc\SendAttachmentsToMessageParams;
 
 /**
@@ -85,6 +86,24 @@ class PendingExtensions
         $paramsArray['sessionId'] = $this->sessionId;
 
         return $this->client->request('session.extensions.disable', $paramsArray);
+    }
+
+    /**
+     * Replace the session-only list of disabled extensions without persisting user settings or launch approvals.
+     *
+     * Persisted global disables and enterprise managed policy continue to take precedence, and only the session
+     * owner may call this method.
+     *
+     * @experimental This method is experimental and may change or be removed.
+     */
+    public function setDisabled(ExtensionsSetDisabledRequest|array $params): ExtensionList
+    {
+        $paramsArray = ($params instanceof ExtensionsSetDisabledRequest ? $params : ExtensionsSetDisabledRequest::fromArray($params))->toArray();
+        $paramsArray['sessionId'] = $this->sessionId;
+
+        return ExtensionList::fromArray(
+            $this->client->request('session.extensions.setDisabled', $paramsArray),
+        );
     }
 
     /**

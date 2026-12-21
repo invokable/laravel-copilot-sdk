@@ -9,6 +9,7 @@ use Revolution\Copilot\Types\Rpc\ExtensionList;
 use Revolution\Copilot\Types\Rpc\ExtensionManagedPolicy;
 use Revolution\Copilot\Types\Rpc\ExtensionsDisableRequest;
 use Revolution\Copilot\Types\Rpc\ExtensionsEnableRequest;
+use Revolution\Copilot\Types\Rpc\ExtensionsSetDisabledRequest;
 use Revolution\Copilot\Types\Rpc\SendAttachmentsToMessageParams;
 
 describe('PendingExtensions', function () {
@@ -157,6 +158,44 @@ describe('PendingExtensions', function () {
         $result = $pending->disable(['id' => 'user:auth-helper']);
 
         expect($result)->toBe([]);
+    });
+
+    it('sets the session disabled extensions with typed params and returns a typed result', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.extensions.setDisabled', [
+                'ids' => ['user:my-ext', 'project:another-ext'],
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn([
+                'extensions' => [
+                    ['id' => 'user:my-ext', 'name' => 'my-ext', 'source' => 'user', 'status' => 'disabled'],
+                ],
+            ]);
+
+        $result = (new PendingExtensions($client, 'session-abc'))
+            ->setDisabled(new ExtensionsSetDisabledRequest(ids: ['user:my-ext', 'project:another-ext']));
+
+        expect($result)->toBeInstanceOf(ExtensionList::class)
+            ->and($result->extensions[0]->id)->toBe('user:my-ext');
+    });
+
+    it('sets the session disabled extensions with array params and replaces the session ID', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')
+            ->once()
+            ->with('session.extensions.setDisabled', [
+                'ids' => [],
+                'sessionId' => 'session-abc',
+            ])
+            ->andReturn(['extensions' => []]);
+
+        $result = (new PendingExtensions($client, 'session-abc'))
+            ->setDisabled(['ids' => [], 'sessionId' => 'untrusted-session']);
+
+        expect($result)->toBeInstanceOf(ExtensionList::class)
+            ->and($result->extensions)->toBe([]);
     });
 
     it('calls session.extensions.reload', function () {
