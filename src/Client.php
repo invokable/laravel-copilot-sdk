@@ -1041,6 +1041,7 @@ class Client implements CopilotClient
                 'requestCanvasRenderer' => $config['requestCanvasRenderer'] ?? null,
                 'requestExtensions' => $config['requestExtensions'] ?? null,
                 'requireRepositoryTrust' => $config['requireRepositoryTrust'] ?? null,
+                'disabledExtensions' => $config['disabledExtensions'] ?? null,
                 'extensionSources' => ($config['extensionSources'] ?? null) === []
                     ? new stdClass
                     : ($config['extensionSources'] ?? null),
@@ -1390,6 +1391,7 @@ class Client implements CopilotClient
                 'requestCanvasRenderer' => $config['requestCanvasRenderer'] ?? null,
                 'requestExtensions' => $config['requestExtensions'] ?? null,
                 'requireRepositoryTrust' => $config['requireRepositoryTrust'] ?? null,
+                'disabledExtensions' => $config['disabledExtensions'] ?? null,
                 'extensionSources' => ($config['extensionSources'] ?? null) === []
                     ? new stdClass
                     : ($config['extensionSources'] ?? null),

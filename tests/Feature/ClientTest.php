@@ -1217,6 +1217,49 @@ describe('Client', function () {
         }
     });
 
+    it('forwards session disabled extensions and preserves empty lists on create and resume', function () {
+        $payloads = [];
+        $rpc = Mockery::mock(JsonRpcClient::class);
+        $rpc->shouldReceive('request')
+            ->with(Mockery::any(), Mockery::type('array'))
+            ->times(8)
+            ->andReturnUsing(function (string $method, array $params) use (&$payloads): array {
+                $payloads[$method][] = $params;
+
+                return ['sessionId' => $params['sessionId'] ?? 'created-session'];
+            });
+
+        $client = new Client;
+        $reflection = new ReflectionClass($client);
+        $reflection->getProperty('rpcClient')->setValue($client, $rpc);
+        $reflection->getProperty('state')->setValue($client, ConnectionState::CONNECTED);
+
+        foreach ([SessionConfig::class, ResumeSessionConfig::class] as $configClass) {
+            $permission = PermissionHandler::approveAll();
+            $configs = [
+                new $configClass(onPermissionRequest: $permission, disabledExtensions: ['user:my-ext']),
+                ['onPermissionRequest' => $permission, 'disabledExtensions' => []],
+                new $configClass(onPermissionRequest: $permission),
+                ['onPermissionRequest' => $permission, 'disabledExtensions' => ['project:another-ext']],
+            ];
+
+            foreach ($configs as $index => $config) {
+                if ($configClass === SessionConfig::class) {
+                    $client->createSession($config);
+                } else {
+                    $client->resumeSession("resume-{$index}", $config);
+                }
+            }
+        }
+
+        foreach (['session.create', 'session.resume'] as $method) {
+            expect($payloads[$method][0])->toHaveKey('disabledExtensions', ['user:my-ext'])
+                ->and($payloads[$method][1])->toHaveKey('disabledExtensions', [])
+                ->and($payloads[$method][2])->not->toHaveKey('disabledExtensions')
+                ->and($payloads[$method][3])->toHaveKey('disabledExtensions', ['project:another-ext']);
+        }
+    });
+
     it('forwards interactive user configuration when creating and resuming sessions', function () {
         $rpc = Mockery::mock(JsonRpcClient::class);
         $rpc->shouldReceive('request')

@@ -122,6 +122,21 @@ describe('SessionConfig', function () {
             ->and((new SessionConfig)->toArray())->not->toHaveKey('extensionPaths')->not->toHaveKey('extensionSources');
     });
 
+    it('round-trips session disabled extensions and preserves an explicit empty list', function () {
+        $ids = ['user:my-ext', 'project:another-ext'];
+        $typed = new SessionConfig(disabledExtensions: $ids);
+        $fromArray = SessionConfig::fromArray(['disabledExtensions' => $ids]);
+        $empty = SessionConfig::fromArray(['disabledExtensions' => []]);
+
+        expect($typed->toArray())->toHaveKey('disabledExtensions', $ids)
+            ->and($fromArray->disabledExtensions)->toBe($ids)
+            ->and($fromArray->toArray())->toHaveKey('disabledExtensions', $ids)
+            ->and($empty->disabledExtensions)->toBe([])
+            ->and($empty->toArray())->toHaveKey('disabledExtensions', [])
+            ->and(SessionConfig::fromArray([])->disabledExtensions)->toBeNull()
+            ->and((new SessionConfig)->toArray())->not->toHaveKey('disabledExtensions');
+    });
+
     it('round-trips service tier and distinguishes a cleared default provider', function () {
         $options = ['tier' => 'flex', 'timeoutSeconds' => 0];
         $typed = new SessionConfig(serviceTier: new ServiceTierOptions(ServiceTier::FLEX, 0), defaultProvider: 'my-provider');
