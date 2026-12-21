@@ -75,6 +75,7 @@ tools:
         mode: gh-proxy
         toolsets: [repos, issues, pull_requests, discussions]
     edit: false
+    bash: ["jq:*", "ls:*", "cat:*", "grep:*", "head:*", "tail:*", "wc:*", "diff:*", "git show:*", "git diff:*", "git log:*", "git rev-parse:*", "git status:*"]
 
 safe-outputs:
     activation-comments: false
@@ -104,6 +105,10 @@ network:
 # SDK Sync Audit
 
 This is an **audit only**. Read and apply the SDK Sync Issue Creation skill before assessing candidates. Create up to five separate issues for verified, novel, feasible implementation gaps, and publish one audit report discussion; do not implement changes, edit files, commit, update the submodule, or create PRs or comments.
+
+## Command constraints
+
+Bash is limited to read-only commands (`jq`, `ls`, `cat`, `grep`, `head`, `tail`, `wc`, `diff`, `git show/diff/log/rev-parse/status`). Run one standalone command per bash call; do not use `&&`, `;`, pipes, redirection, heredocs, loops, or command substitution. This audit must not write files through bash or any other means.
 
 ## Previous audit report
 
