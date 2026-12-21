@@ -32,6 +32,8 @@ The available models may change depending on Copilot CLI updates and your organi
  │ gemini-4-carbon   │ Gemini 4 Carbon             │ 1000000            │ Yes            │ Yes                       │ No                          │
  │ grok-4.7          │ Grok 4.7                    │ 500000             │ Yes            │ Yes                       │ Yes                         │
  │ kimi-k3.1-pro     │ Kimi K3.1 Pro               │ 1048576            │ Yes            │ Yes                       │ Yes                         │
+ │ claude-opus-5.6   │ Claude Opus 5.6             │ 1000000            │ Yes            │ Yes                       │ Yes                         │
+ │ claude-sonnet-5.6 │ Claude Sonnet 5.6           │ 1000000            │ Yes            │ Yes                       │ Yes                         │
  │ gemini-helium     │ Gemini Helium               │ 1048576            │ Yes            │ Yes                       │ No                          │
  │ mai-code-2.1      │ MAI Code 2.1 (Early Access) │ 1050000            │ Yes            │ Yes                       │ Yes                         │
  └───────────────────┴─────────────────────────────┴────────────────────┴────────────────┴───────────────────────────┴─────────────────────────────┘
