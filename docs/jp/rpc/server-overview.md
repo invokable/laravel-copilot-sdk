@@ -8,7 +8,7 @@ ServerRpc のメソッドをカテゴリー別にまとめた概要です。使�
 
 ## 接続・モデル・ツール・アカウント
 
-`ping()`と`connect()`で接続を確認・開始し、`registerExtensionLaunchProvider()`で拡張機能の起動プロバイダーを登録します。モデル一覧・価格単位・組み込みカタログは`models()`、利用可能なツール一覧は`tools()`から取得できます。`account()->list()`では接続で利用可能なアカウントを、`account()->authProvider()->list()`では認証プロバイダーとサインイン対応状況を取得できます。`account()`ではクォータ、認証状態、ログイン・ログアウトも扱います。
+`ping()`と`connect()`で接続を確認・開始し、`registerExtensionLaunchProvider()`で拡張機能の起動プロバイダーを登録します。モデル一覧・価格単位・組み込みカタログは`models()`、利用可能なツール一覧は`tools()`から取得できます。`account()->list()`では接続で利用可能なアカウントを、`account()->authProvider()->list()`では認証プロバイダーとサインイン対応状況を取得できます。`account()->getQuota()`では既定アカウント、保存済みの`accountId`、または明示した`gitHubToken`のクォータを、`cachePolicy`付きで取得できます。クォータAPIはexperimentalです。
 
 `decisions()->ask()`はセッションを作成せずdecision modelに質問する実験的APIです。クライアントの`listDecisionModels()`で専用モデルを取得でき、対象のRPCエラーは`DecisionError`の`kind`で分岐できます。使用例は[モデル・ツール・アカウント](server-models.md#decision-modelsexperimental)を参照してください。
 

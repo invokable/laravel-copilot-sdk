@@ -41,9 +41,21 @@ if ($currentAuth->authInfo !== null) {
 }
 // getAllUsersの各要素はauthInfoとは別にtokenを持つ場合がある
 
-Copilot::client()->rpc()->account()->getQuota();
-// セッションごとのGitHubトークンで取得
-Copilot::client()->rpc()->account()->getQuota(new AccountGetQuotaRequest(gitHubToken: $token));
+// 接続の既定アカウント、またはアカウント選択
+$quota = Copilot::client()->rpc()->account()->getQuota();
+$quota = Copilot::client()->rpc()->account()->getQuota([
+    'accountId' => $accountId, // account()->list()で取得した保存済みアカウント
+    'cachePolicy' => 'refresh', // default, cacheOnly, refresh
+]);
+// セッションごとのGitHubトークンで取得（accountIdと併用しない）
+$quota = Copilot::client()->rpc()->account()->getQuota([
+    'gitHubToken' => $token,
+    'cachePolicy' => 'refresh',
+]);
+// $quota->meters は既知の許容量、$quota->details はprovider固有の詳細
+foreach ($quota->meters as $meter) {
+    // $meter->id / percentRemaining / unlimited / resetsAt / windowDuration / windowDisplayName
+}
 
 // 設定されたGitHubホスト名から絶対URLを解決（認証不要）
 $hostUrl = Copilot::client()->rpc()->account()->getHostUrl([
@@ -67,6 +79,12 @@ $signedOut = Copilot::client()->rpc()->account()->logoutCurrent();
 // tools largeOutput (experimental: 期限切れの大きなツール出力の整理)
 Copilot::client()->rpc()->tools()->largeOutput()->cleanup();
 ```
+
+`accountId`は`account()->list()`で取得した保存済みアカウント、`gitHubToken`はマルチテナントで使うユーザー固有のトークンです。両方を同時に指定せず、どちらも省略した場合は接続の既定アカウントを使います。`cachePolicy`は省略または`default`で最近の読取値を再利用し、不足または期限切れのデータを取得します。`cacheOnly`はローカル観測値だけを読み、`refresh`はProviderから最新値を取得します。
+
+`meters`はProviderごとに報告された既知の許容量です。空配列は枯渇ではありません。特に`cacheOnly`のキャッシュミスでは`meters`が空になり、`details`も省略される場合があります。`details.provider`が`copilot`なら`details->snapshots`でGitHub Copilotの予算を確認し、`m365`ならMicrosoft 365 Copilotの`snapshot`、`admission`、`acquisitionStatus`を確認します。
+
+`quotaSnapshots`は非推奨です。許容量には`meters`を、GitHub Copilotの予算には`details->snapshots`を使います。このクォータAPIはexperimentalで、将来のSDKまたはCLIリリースで変更または削除される可能性があります。
 
 ## Decision models（experimental）
 

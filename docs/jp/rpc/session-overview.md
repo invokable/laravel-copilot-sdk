@@ -60,7 +60,7 @@ SessionRpc のメソッドをカテゴリー別にまとめた概要です。使
 
 ## 履歴・キュー・ログ・使用量
 
-`history()`は会話の圧縮（圧縮設定を含む）・中断・引き継ぎ要約・切り詰め、`queue()`は保留項目の挿入・移動・編集・削除・即時送信を提供します。`log()`、`eventLog()`、`usage()`、`quota()`、`limitPrediction()`でログやイベント、使用量と上限情報を扱います。`schedule()`ではスケジュール済みプロンプトを確認・停止できます。
+`history()`は会話の圧縮（圧縮設定を含む）・中断・引き継ぎ要約・切り詰め、`queue()`は保留項目の挿入・移動・編集・削除・即時送信を提供します。`log()`、`eventLog()`、`usage()`、`limitPrediction()`でログやイベント、使用量と上限予測を扱います。`account()->getQuota()`はセッションの現在のアカウントのクォータを読み、クォータ警告は`session.warning`イベントで取得できます。これらのクォータRPCはexperimentalで変更または削除される可能性があります。`schedule()`ではスケジュール済みプロンプトを確認・停止できます。
 
 `eventLog()->evict()`は履歴やモデルコンテキストを変更せず、永続化済みイベントのインメモリコピーの解放を試みます（experimental）。使用例は [ログ・シェル・使用量・テレメトリ・認証](session-activity.md#eventlogexperimental) を参照してください。
 
