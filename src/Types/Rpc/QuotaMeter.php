@@ -43,7 +43,9 @@ readonly class QuotaMeter implements Arrayable
             'unlimited' => $this->unlimited,
             'windowDisplayName' => $this->windowDisplayName,
             'windowDuration' => $this->windowDuration,
-        ], fn ($value, $key) => $value !== null || in_array($key, $this->presentFields, true), ARRAY_FILTER_USE_BOTH);
+        ], fn ($value, $key) => $value !== null
+            || $key === 'percentRemaining'
+            || in_array($key, $this->presentFields, true), ARRAY_FILTER_USE_BOTH);
     }
 
     private static function number(mixed $value): int|float

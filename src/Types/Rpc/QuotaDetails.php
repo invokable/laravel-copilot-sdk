@@ -25,11 +25,29 @@ readonly class QuotaDetails implements Arrayable
         public M365QuotaSnapshot|array|null $snapshot = null,
         private array $presentFields = [],
         private array $additionalProperties = [],
+        private ?array $rawUnknownProviderData = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
         $provider = $data['provider'] ?? '';
+
+        if (! in_array($provider, ['copilot', 'm365'], true)) {
+            return new self(
+                provider: is_string($provider) ? $provider : '',
+                snapshots: is_array($data['snapshots'] ?? null) ? $data['snapshots'] : [],
+                acquisitionError: is_string($data['acquisitionError'] ?? null) ? $data['acquisitionError'] : null,
+                acquisitionStatus: is_string($data['acquisitionStatus'] ?? null)
+                    ? $data['acquisitionStatus']
+                    : null,
+                admission: is_array($data['admission'] ?? null) ? $data['admission'] : null,
+                httpStatus: is_int($data['httpStatus'] ?? null) ? $data['httpStatus'] : null,
+                providerId: is_string($data['providerId'] ?? null) ? $data['providerId'] : null,
+                snapshot: is_array($data['snapshot'] ?? null) ? $data['snapshot'] : null,
+                rawUnknownProviderData: $data,
+            );
+        }
+
         $snapshots = $data['snapshots'] ?? [];
         $acquisitionStatus = $data['acquisitionStatus'] ?? null;
         $knownFields = [
@@ -76,6 +94,10 @@ readonly class QuotaDetails implements Arrayable
 
     public function toArray(): array
     {
+        if ($this->rawUnknownProviderData !== null) {
+            return $this->rawUnknownProviderData;
+        }
+
         $data = [
             'provider' => $this->provider,
             'snapshots' => $this->snapshots !== []

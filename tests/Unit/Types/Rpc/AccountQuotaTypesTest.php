@@ -56,6 +56,13 @@ describe('QuotaSnapshot', function () {
 });
 
 describe('AccountGetQuotaResult', function () {
+    it('preserves empty meters and omitted or null details', function () {
+        expect(AccountGetQuotaResult::fromArray(['quotaSnapshots' => [], 'meters' => []])->toArray())
+            ->toBe(['quotaSnapshots' => [], 'meters' => []])
+            ->and(AccountGetQuotaResult::fromArray(['quotaSnapshots' => [], 'meters' => [], 'details' => null])->toArray())
+            ->toBe(['quotaSnapshots' => [], 'meters' => [], 'details' => null]);
+    });
+
     it('can be created from array', function () {
         $result = AccountGetQuotaResult::fromArray([
             'quotaSnapshots' => [

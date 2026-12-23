@@ -8,6 +8,8 @@ use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Types\Rpc\Account;
 use Revolution\Copilot\Types\Rpc\AccountSetActiveRequest;
 use Revolution\Copilot\Types\Rpc\AuthValidationError;
+use Revolution\Copilot\Types\Rpc\Quota;
+use Revolution\Copilot\Types\Rpc\SessionAccountGetQuotaRequest;
 
 class PendingSessionAccount
 {
@@ -18,6 +20,20 @@ class PendingSessionAccount
         $result = $this->client->request('session.account.getActive', ['sessionId' => $this->sessionId]);
 
         return $result === null ? null : Account::fromArray($result);
+    }
+
+    /**
+     * Read quota for the session's current account.
+     *
+     * @experimental
+     */
+    public function getQuota(SessionAccountGetQuotaRequest|array|null $params = null): Quota
+    {
+        $params = $params === null ? [] : (
+            $params instanceof SessionAccountGetQuotaRequest ? $params : SessionAccountGetQuotaRequest::fromArray($params)
+        )->toArray();
+
+        return Quota::fromArray($this->client->request('session.account.getQuota', [...$params, 'sessionId' => $this->sessionId]));
     }
 
     /** @return array<AuthValidationError> */

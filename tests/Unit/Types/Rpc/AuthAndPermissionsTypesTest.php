@@ -16,11 +16,25 @@ use Revolution\Copilot\Types\Rpc\PermissionsResetSessionApprovalsRequest;
 use Revolution\Copilot\Types\Rpc\PermissionsResetSessionApprovalsResult;
 use Revolution\Copilot\Types\Rpc\PermissionsSetApproveAllRequest;
 use Revolution\Copilot\Types\Rpc\PermissionsSetApproveAllResult;
+use Revolution\Copilot\Types\Rpc\SessionAccountGetQuotaRequest;
 use Revolution\Copilot\Types\Rpc\SessionAuthStatus;
 use Revolution\Copilot\Types\Rpc\SessionSetCredentialsParams;
 use Revolution\Copilot\Types\Rpc\SessionSetCredentialsResult;
 
 describe('AccountGetQuotaRequest', function () {
+    it('round trips a saved account and unknown cache policy', function () {
+        $request = AccountGetQuotaRequest::fromArray(['accountId' => 'saved', 'cachePolicy' => 'future']);
+
+        expect($request->cachePolicy)->toBe('future')
+            ->and($request->toArray())->toBe(['accountId' => 'saved', 'cachePolicy' => 'future']);
+    });
+
+    it('round trips session quota cache policies', function () {
+        expect(SessionAccountGetQuotaRequest::fromArray([])->toArray())->toBe([])
+            ->and(SessionAccountGetQuotaRequest::fromArray(['cachePolicy' => 'cacheOnly'])->toArray())->toBe(['cachePolicy' => 'cacheOnly'])
+            ->and(SessionAccountGetQuotaRequest::fromArray(['cachePolicy' => 'future'])->cachePolicy)->toBe('future');
+    });
+
     it('can be created with gitHubToken', function () {
         $req = AccountGetQuotaRequest::fromArray(['gitHubToken' => 'ghs_abc123']);
 
