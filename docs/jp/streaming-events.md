@@ -111,7 +111,11 @@ API呼び出し単位の使用量情報。
 - `model`（必須）
 - `inputTokens` / `outputTokens` / `cost` / `duration`（任意）
 - `apiCallId` / `providerCallId`（任意）
-- `quotaSnapshots` / `copilotUsage`（任意）
+- `quota` / `copilotUsage`（任意）
+
+`quota`はアカウントの最新クォータ情報です。`meters`は既知の許容量（プレミアムインタラクションなど）で、空配列は枯渇ではありません。`details`はprovider固有の詳細で、`details.provider === 'copilot'`なら`details.snapshots`にGitHub Copilotの予算を、`m365`ならMicrosoft 365 Copilotの状態と残量を確認します。
+
+`quotaSnapshots`は非推奨です。許容量には`quota.meters`を、GitHub Copilotの予算には`quota.details.snapshots`を使用してください。`quotaSnapshots`はこのレスポンスに含まれるGitHub Copilotの月次スナップショットだけを保持する旧フィールドです。新しい実装では`quotaSnapshots`に依存しないでください。
 
 BYOKの場合、`providerType` には `openai` / `azure` / `anthropic` / `local_model` / `winml` / `other` の固定カテゴリが含まれることがあります。呼び出し元が設定したプロバイダー名は含まれません。
 

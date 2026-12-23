@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Revolution\Copilot\Enums\QuotaCachePolicy;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\PendingServerAccount;
 use Revolution\Copilot\Rpc\ServerRpc;
@@ -19,6 +20,33 @@ use Revolution\Copilot\Types\Rpc\AuthProviderDescriptor;
 use Revolution\Copilot\Types\Rpc\QuotaSnapshot;
 
 describe('PendingServerAccount', function () {
+    it('reads selected account quotas with cache policy and provider details', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()
+            ->with('account.getQuota', ['accountId' => 'saved', 'cachePolicy' => 'cacheOnly'])
+            ->andReturn([
+                'meters' => [['id' => 'monthly', 'percentRemaining' => null, 'unlimited' => true]],
+                'details' => ['provider' => 'copilot', 'snapshots' => []],
+                'quotaSnapshots' => [],
+            ]);
+        $client->shouldReceive('request')->once()
+            ->with('account.getQuota', ['accountId' => 'saved', 'cachePolicy' => 'future'])
+            ->andReturn([
+                'meters' => [],
+                'details' => ['provider' => 'm365', 'providerId' => 'tenant', 'snapshot' => ['hasQuota' => null]],
+                'quotaSnapshots' => [],
+            ]);
+        $account = (new ServerRpc($client))->account();
+        $copilot = $account->getQuota(new AccountGetQuotaRequest(accountId: 'saved', cachePolicy: QuotaCachePolicy::CACHE_ONLY));
+        $m365 = $account->getQuota(['accountId' => 'saved', 'cachePolicy' => 'future']);
+
+        expect($copilot->meters[0]->percentRemaining)->toBeNull()
+            ->and($copilot->details->provider)->toBe('copilot')
+            ->and($copilot->toArray()['details']['snapshots'])->toBe([])
+            ->and($m365->meters)->toBe([])
+            ->and($m365->details->snapshot->toArray())->toBe(['hasQuota' => null]);
+    });
+
     it('lists saved accounts and authentication providers through server RPC', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')->twice()->with('account.list', [])

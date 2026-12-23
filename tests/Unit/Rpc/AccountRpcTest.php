@@ -4,14 +4,30 @@ declare(strict_types=1);
 
 use Revolution\Copilot\Enums\AccountKind;
 use Revolution\Copilot\Enums\AuthenticateMethod;
+use Revolution\Copilot\Enums\QuotaCachePolicy;
 use Revolution\Copilot\JsonRpc\JsonRpcClient;
 use Revolution\Copilot\Rpc\ServerRpc;
 use Revolution\Copilot\Rpc\SessionRpc;
 use Revolution\Copilot\Types\Rpc\AccountAuthenticateAdvanceRequest;
 use Revolution\Copilot\Types\Rpc\AccountAuthenticateBeginRequest;
 use Revolution\Copilot\Types\Rpc\AccountSetActiveRequest;
+use Revolution\Copilot\Types\Rpc\SessionAccountGetQuotaRequest;
 
 describe('account RPC', function () {
+    it('reads quota using the session account and overrides an injected session id', function () {
+        $client = Mockery::mock(JsonRpcClient::class);
+        $client->shouldReceive('request')->once()->with('session.account.getQuota', ['sessionId' => 's'])
+            ->andReturn(['meters' => []]);
+        $client->shouldReceive('request')->twice()->with('session.account.getQuota', ['cachePolicy' => 'refresh', 'sessionId' => 's'])
+            ->andReturn(['meters' => [['id' => 'monthly', 'percentRemaining' => null, 'unlimited' => true]]]);
+        $account = (new SessionRpc($client, 's'))->account();
+
+        expect($account->getQuota()->meters)->toBe([])
+            ->and($account->getQuota(new SessionAccountGetQuotaRequest(QuotaCachePolicy::REFRESH))->meters[0]->percentRemaining)->toBeNull()
+            ->and($account->getQuota(['cachePolicy' => 'refresh', 'sessionId' => 'wrong'])->meters[0]->id)->toBe('monthly')
+            ->and(method_exists(new SessionRpc($client, 's'), 'quota'))->toBeFalse();
+    });
+
     it('uses the session account wire methods and overrides the session id', function () {
         $client = Mockery::mock(JsonRpcClient::class);
         $client->shouldReceive('request')->twice()->with('session.account.getActive', ['sessionId' => 's'])

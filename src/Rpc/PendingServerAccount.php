@@ -58,6 +58,8 @@ class PendingServerAccount
     /**
      * Get account quota.
      *
+     * @experimental
+     *
      * @param  AccountGetQuotaRequest|array|null  $params  Optional params. When gitHubToken is provided,
      *                                                     resolves that token for per-user quota instead of global auth.
      */

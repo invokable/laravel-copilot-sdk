@@ -98,6 +98,12 @@ $account = $session->rpc()->account();
 $active = $account->getActive();
 // $active は選択中のAccount。選択されていない場合はnull
 
+// セッションが推論に使う現在のアカウントのクォータ
+$quota = $account->getQuota(['cachePolicy' => 'refresh']);
+// cachePolicyは省略時または'default'で最近の値を再利用し、不足・期限切れ時は取得
+// 'cacheOnly'はローカル観測値だけ、'refresh'はプロバイダーから最新値を取得
+// $quota->meters は既知の許容量、$quota->details はprovider固有の詳細
+
 // account()->list()で取得したaccountIdを使って切り替え
 $account->setActive(new AccountSetActiveRequest(accountId: $accountId));
 $errors = $account->lastErrors(); // 直近の認証試行の検証エラー
@@ -106,4 +112,10 @@ $errors = $account->lastErrors(); // 直近の認証試行の検証エラー
 $account->logout();
 ```
 
-`getActive()`は選択状態を読むだけで、資格情報の発見や適用は行いません。`setActive()`には`account()->list()`で取得した不透明なアカウントIDを指定し、外部資格情報は選択しません。`logout()`は値を返さず、別のアカウントへ自動で切り替えません。別の保存済みアカウントのログアウトにはServerRpcの`account()->logout()`を使います。対話型ログインは[サーバー側の認証フロー](server-models.md#対話型ログインexperimental)を参照してください。
+`getActive()`は選択状態を読むだけで、資格情報の発見や適用は行いません。`setActive()`には`account()->list()`で取得した不透明なアカウントIDを指定し、外部資格情報は選択しません。`logout()`は値を返さず、別のアカウントへ自動で切り替えません。別の保存済みアカウントのログアウトにはServerRpcの`account()->logout()`を使います。
+
+`getQuota()`はセッションが推論に使用するアカウントのクォータを読みます。セッションだけが所有する資格情報も含みます。`meters`はProviderごとに報告される既知の許容量で、空配列は枯渇を意味しません。クォータ枯渇は`details`と警告イベントを確認してください。`details`が省略される場合は利用可能なprovider情報がありません。
+
+`cacheOnly`で`meters`が空か`details`がない場合はローカル読取ミスであり、枯渇の証拠ではありません。`details->provider === 'copilot'`なら`details->snapshots`でGitHub Copilotの予算を確認し、`m365`なら`details->snapshot`や`details->admission`と`acquisitionStatus`を確認します。
+
+これらのクォータRPCはexperimentalで、将来のSDKまたはCLIリリースで変更または削除される可能性があります。対話型ログインは[サーバー側の認証フロー](server-models.md#対話型ログインexperimental)を参照してください。
