@@ -46,6 +46,30 @@ try {
 }
 ```
 
+## DecisionError
+
+`decisions.ask`（decision modelへの質問、experimental）が失敗するとスローされます。`JsonRpcException`のサブクラスなので、両方を捕捉する場合は`DecisionError`を先に書きます。
+
+失敗の分類は`kind`プロパティで取得でき、既知の分類は`DecisionErrorKind`（`NotEnabled`、`NoModel`、`Unauthenticated`、`InvalidRequest`、`TooLarge`、`UpstreamProtocol`、`RateLimited`、`Timeout`、`Unavailable`、`Overloaded`）、未知の分類は文字列のまま入ります。`data`には必要に応じて`statusCode`、`retryAfterMs`、`violations`が含まれます。
+
+```php
+use Revolution\Copilot\Enums\DecisionErrorKind;
+use Revolution\Copilot\Exceptions\DecisionError;
+use Revolution\Copilot\Exceptions\JsonRpcException;
+
+try {
+    // decisions()->ask() など
+} catch (DecisionError $e) {
+    if ($e->kind === DecisionErrorKind::RateLimited) {
+        $retryAfterMs = $e->data->retryAfterMs;
+    }
+} catch (JsonRpcException $e) {
+    // その他のRPCエラー
+}
+```
+
+`decisions.ask`自体の使い方は[モデル・ツール・アカウント](rpc/server-models.md#decision-modelsexperimental)を参照してください。
+
 ## SessionFsSqliteTransactionFailure
 
 SessionFsのSQLiteプロバイダーを実装する場合に使う例外です。捕捉するものではなく、プロバイダーの`transaction()`からスローして失敗の分類をランタイムへ伝えます。分類は`errorClass`で指定します。
