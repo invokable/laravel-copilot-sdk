@@ -551,7 +551,7 @@ describe('SessionFs SQLite callbacks', function () {
     });
 });
 
-describe('SessionFs legacy provider compatibility', function () {
+describe('SessionFs two-method provider compatibility', function () {
     it('keeps two-method providers working for reads and writes', function () {
         $session = sessionFsTestSession(sessionFsLegacyProvider());
 
