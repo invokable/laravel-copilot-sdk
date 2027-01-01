@@ -32,9 +32,9 @@ jobs:
           submodules: recursive
 
       - name: Install gh-aw CLI
-        uses: github/gh-aw-actions/setup-cli@29b01478ccbdb65ea27177feaa565e847ff2c698 # v1.5.6
+        uses: github/gh-aw-actions/setup-cli@02143a4a506f066de7127bbe151c649bf983ff4e # v1.5.7
         with:
-          version: v1.5.6
+          version: v1.5.7
 
       - name: Set up PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
