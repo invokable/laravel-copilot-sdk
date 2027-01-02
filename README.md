@@ -1,4 +1,4 @@
-# Microsoft(GitHub) Copilot SDK for Laravel
+# Microsoft Copilot SDK for Laravel
 
 [![tests](https://github.com/invokable/laravel-copilot-sdk/actions/workflows/tests.yml/badge.svg)](https://github.com/invokable/laravel-copilot-sdk/actions/workflows/tests.yml)
 [![Maintainability](https://qlty.sh/badges/ef9130cf-a953-4d14-ac02-9eafb4c40a0c/maintainability.svg)](https://qlty.sh/gh/invokable/projects/laravel-copilot-sdk)
